@@ -1,0 +1,430 @@
+extends Node
+## Both panes use the same runtime API available to games.
+const Stage := preload("stage.gd")
+const Elbow := preload("res://examples/elbow/elbow.tscn")
+const WORLD := 2857927792
+const SURFACE := Color("142234")
+const BASE := Color("0c1623")
+const INSET := Color("203248")
+const LINE := Color("30445a")
+const BRIGHT := Color("f1f4f5")
+const MUTED := Color("a3b8ca")
+const GREEN := Color("75e2c6")
+const AMBER := Color("ffc17f")
+const FORMS := ["Joint guide", "Skeleton", "Robot", "Compare"]
+const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT]
+const AREA := Vector2i(1052, 708)
+var ui := Control.new()
+var world := SubViewport.new()
+var camera := Camera3D.new()
+var lab: Control
+var bodies := []
+var stages := []
+var names := []
+var form_buttons := []
+var motion_buttons := []
+var tabs := []
+var id_field := LineEdit.new()
+var build := OptionButton.new()
+var play := Button.new()
+var speed := Button.new()
+var time := HSlider.new()
+var progress: Label
+var stats := []
+var copy := Button.new()
+var form := 3
+var lifting := false
+var paused := false
+var slow := false
+var phase := .055
+var cycles := 0
+var yaw := .36
+var zoom := 1.
+var dragging := false
+var sequence := 0
+var identity := "port/00"
+var generator := BTBodies.new()
+
+
+func put(parent: Node, item: Control, x: float, y: float, w: float, h: float):
+	parent.add_child(item)
+	item.position = Vector2(x, y)
+	item.size = Vector2(w, h)
+
+
+func panel(parent: Node, x, y, w, h, hue: Color):
+	var rect := ColorRect.new()
+	rect.color = hue
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(parent, rect, x, y, w, h)
+
+
+func label(parent: Node, x, y, w, h, words: String, pt: int, hue: Color, center := false) -> Label:
+	var item := Label.new()
+	item.add_theme_font_size_override("font_size", pt)
+	item.add_theme_color_override("font_color", hue)
+	item.text = words
+	item.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if center:
+		item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	put(parent, item, x, y, w, h)
+	return item
+
+
+func style(color: Color, edge: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = edge
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(7)
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	return box
+
+
+func decorate(item: Button):
+	item.focus_mode = Control.FOCUS_NONE
+	item.add_theme_font_size_override("font_size", 16)
+	item.add_theme_color_override("font_color", BRIGHT)
+	item.add_theme_color_override("font_hover_color", GREEN)
+	item.add_theme_color_override("font_pressed_color", GREEN)
+	item.add_theme_color_override("font_hover_pressed_color", GREEN)
+	item.add_theme_stylebox_override("normal", style(INSET, LINE))
+	item.add_theme_stylebox_override("hover", style(Color("283e54"), MUTED))
+	for state in ["pressed", "hover_pressed"]:
+		item.add_theme_stylebox_override(state, style(Color("173e40"), GREEN))
+
+
+func button(
+	parent: Node, x, y, w, h, words: String, action: Callable, item := Button.new()
+) -> Button:
+	decorate(item)
+	item.text = words
+	item.pressed.connect(action)
+	put(parent, item, x, y, w, h)
+	return item
+
+
+func select(buttons: Array, index: int):
+	for i in buttons.size():
+		buttons[i].toggle_mode = true
+		buttons[i].set_pressed_no_signal(index == i)
+
+
+func _ready():
+	panel(self, 0, 0, 1440, 900, BASE)
+	# Header and navigation stay available in both studies.
+	var brand := label(self, 32, 12, 184, 50, "BTBodies", 32, GREEN)
+	brand.add_theme_constant_override("outline_size", 1)
+	panel(self, 200, 25, 1, 26, LINE)
+	label(self, 222, 18, 220, 40, "W O R K S H O P", 15, MUTED)
+	tabs.append(button(self, 1080, 16, 154, 43, "Body motion", open_lab.bind(false)))
+	tabs.append(button(self, 1244, 16, 160, 43, "Elbow lab", open_lab.bind(true)))
+	select(tabs, 0)
+	panel(self, 0, 75, 1440, 1, LINE)
+	put(self, ui, 0, 76, 1440, 824)
+	create_stage()
+	create_controls()
+	rebuild()
+
+
+func create_stage():
+	var container := SubViewportContainer.new()
+	put(ui, container, 0, 0, AREA.x, AREA.y)
+	world.size = AREA
+	world.own_world_3d = true
+	world.msaa_3d = Viewport.MSAA_2X
+	container.add_child(world)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.position = Vector3(0, 1.56, 6)
+	camera.rotation.x = -.108
+	world.add_child(camera)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("101d2d")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("cfddfc")
+	env.ambient_light_energy = .46
+	camera.environment = env
+	for i in 2:
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = Vector3(-32, -36, 0) if i == 0 else Vector3(14, 132, 0)
+		light.light_energy = 1.05 if i == 0 else .72
+		world.add_child(light)
+		var stage := Stage.new()
+		world.add_child(stage)
+		stages.append(stage)
+		names.append(label(ui, 0, 642, 260, 36, "", 18, AMBER if i == 0 else GREEN, true))
+	label(ui, 30, 14, 560, 32, "Drag to orbit     /     Scroll to zoom", 15, MUTED)
+	button(ui, 903, 13, 120, 38, "Reset view", reset_view)
+
+
+func create_controls():
+	panel(ui, 1052, 0, 388, 824, SURFACE)
+	panel(ui, 1052, 0, 1, 824, LINE)
+	label(ui, 1084, 20, 320, 40, "Body settings", 25, BRIGHT)
+	label(ui, 1084, 72, 320, 24, "Person ID", 15, MUTED)
+	id_field.add_theme_stylebox_override("normal", style(BASE, LINE))
+	id_field.add_theme_stylebox_override("focus", style(BASE, GREEN))
+	id_field.add_theme_color_override("font_color", BRIGHT)
+	id_field.text = identity
+	id_field.max_length = 72
+	id_field.text_submitted.connect(change_id)
+	id_field.focus_exited.connect(func(): change_id(id_field.text))
+	put(ui, id_field, 1084, 103, 230, 44)
+	button(ui, 1324, 103, 82, 44, "Next", next_id)
+	label(ui, 1084, 162, 320, 24, "Build", 15, MUTED)
+	decorate(build)
+	build.add_item("From seed")
+	for shape in BTBodies.Motion.TYPES:
+		build.add_item(shape[0])
+	build.select(1)
+	build.item_selected.connect(func(_i): rebuild())
+	put(ui, build, 1084, 192, 322, 44)
+	label(ui, 1084, 254, 320, 24, "Body", 15, MUTED)
+	for i in 4:
+		form_buttons.append(
+			button(
+				ui,
+				1084 + 166 * (i % 2),
+				284 + 51 * floori(i * .5),
+				156,
+				42,
+				FORMS[i],
+				set_form.bind(i)
+			)
+		)
+	label(ui, 1084, 394, 320, 24, "Motion", 15, MUTED)
+	for i in 2:
+		motion_buttons.append(
+			button(
+				ui, 1084 + i * 166, 424, 156, 44, ["Walk", "Lift case"][i], set_motion.bind(i == 1)
+			)
+		)
+	panel(ui, 1084, 496, 322, 1, LINE)
+	label(ui, 1084, 512, 322, 32, "Measurements", 19, BRIGHT)
+	for i in 4:
+		var y := 557 + i * 35
+		label(
+			ui, 1084, y, 190, 27, ["Height", "Shoulder span", "Stride", "Walk cycle"][i], 16, MUTED
+		)
+		var value := label(ui, 1260, y, 146, 27, "", 16, BRIGHT)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		stats.append(value)
+	button(ui, 1084, 735, 322, 48, "Copy example", copy_example, copy)
+	panel(ui, 0, 708, 1052, 1, LINE)
+	button(ui, 32, 742, 110, 44, "Pause", toggle_play, play)
+	button(ui, 154, 742, 89, 44, "1×", toggle_speed, speed)
+	time.min_value = 0.
+	time.max_value = 1.
+	time.step = .001
+	time.focus_mode = Control.FOCUS_NONE
+	time.value_changed.connect(scrub)
+	put(ui, time, 275, 746, 633, 36)
+	progress = label(ui, 924, 742, 100, 44, "", 17, BRIGHT, true)
+
+
+func change_id(value: String):
+	var clean := value.strip_edges()
+	if clean != "" and clean != identity:
+		identity = clean
+		rebuild()
+	id_field.text = identity
+	id_field.release_focus()
+
+
+func next_id():
+	sequence += 1
+	if identity == "port/%02d" % sequence:
+		sequence += 1
+	change_id("port/%02d" % sequence)
+
+
+func rebuild():
+	for body in bodies:
+		body.free()
+	bodies.clear()
+	var person := Seedpath.create(WORLD).child("person", identity)
+	for i in 2:
+		var body := generator.generate(person, BTBodies.Form.SKELETON, build.selected - 1)
+		world.add_child(body)
+		bodies.append(body)
+	var rig: BTBodies.Motion = bodies[0].rig
+	stats[0].text = "%d cm" % roundi(rig.height * 100.)
+	stats[1].text = "%.1f cm" % (rig.span * 100.)
+	stats[2].text = "%.2f m" % rig.stride
+	stats[3].text = "%.2f s" % rig.period
+	set_form(form)
+	set_motion(lifting)
+
+
+func set_form(index: int):
+	form = index
+	select(form_buttons, form)
+	for i in 2:
+		var shown := i == 0 or form == 3
+		var variant: int = i + 1 if form == 3 else form
+		bodies[i].visible = shown
+		stages[i].visible = shown
+		names[i].visible = shown
+		names[i].text = FORMS[variant].to_upper()
+		bodies[i].set_form(VIEWS[variant])
+	refresh()
+
+
+func set_motion(is_lift: bool):
+	lifting = is_lift
+	select(motion_buttons, int(lifting))
+	for body in bodies:
+		body.lifting = lifting
+	refresh()
+
+
+func refresh():
+	copy.text = "Copy example"
+	if bodies.is_empty():
+		return
+	var rig: BTBodies.Motion = bodies[0].rig
+	camera.size = 2.49 * rig.height / 1.74 / zoom
+	camera.position.y = (
+		.646 + (.91 if zoom <= 1. else lerpf(.91, 1.38, (zoom - 1.) / 1.35)) * rig.height / 1.74
+	)
+	for i in 2:
+		var body: BTBodies.Body = bodies[i]
+		if not body.visible:
+			continue
+		var stage: Stage = stages[i]
+		var offset: float = (i - .5) * 460. if form == 3 else 0.
+		body.position.x = offset * camera.size / AREA.y
+		body.rotation.y = PI + yaw
+		stage.position = body.position
+		stage.rotation.y = yaw
+		names[i].position.x = AREA.x * .5 + offset - 130.
+		pose(i)
+
+
+func pose(i: int):
+	var body: BTBodies.Body = bodies[i]
+	body.seek(phase)
+	var travel := 0. if lifting else (phase + cycles) * body.rig.stride
+	stages[i].draw_stage(body.pose, travel, body.rig.height / 1.74)
+
+
+func advance():
+	for i in bodies.size():
+		if bodies[i].visible:
+			pose(i)
+	time.set_value_no_signal(phase)
+	progress.text = "%d %%" % roundi(phase * 100.)
+
+
+func _process(dt: float):
+	if not ui.visible or paused:
+		return
+	var cycle: float = 4. if lifting else bodies[0].rig.period
+	phase += dt * (.25 if slow else 1.) / cycle
+	cycles += floori(phase)
+	phase = fposmod(phase, 1.)
+	advance()
+
+
+func scrub(value: float):
+	phase = value
+	if not paused:
+		toggle_play()
+	advance()
+
+
+func toggle_play():
+	paused = not paused
+	play.text = "Play" if paused else "Pause"
+
+
+func toggle_speed():
+	slow = not slow
+	speed.text = "0.25×" if slow else "1×"
+
+
+func reset_view():
+	yaw = .36
+	zoom = 1.
+	refresh()
+
+
+func open_lab(active: bool):
+	select(tabs, int(active))
+	ui.visible = not active
+	if active and lab == null:
+		lab = Elbow.instantiate()
+		put(self, lab, 80, 128, 1280, 720)
+	elif not active and lab != null:
+		lab.free()
+		lab = null
+
+
+func example() -> String:
+	var index := 1 if form == 3 else form
+	var code := (
+		'var person := Seedpath.create(%d).child("person", %s)\n'
+		% [WORLD, JSON.stringify(identity)]
+	)
+	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
+	for i in 2 if form == 3 else 1:
+		var key: String = BTBodies.Form.find_key(VIEWS[index + i])
+		var variable := key.to_lower()
+		code += (
+			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s)\n"
+			% [variable, key, build_name]
+		)
+		code += "add_child(%s)\n" % variable
+		if form == 3:
+			code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]
+		code += "%s.%s()\n" % [variable, "lift" if lifting else "walk"]
+	return code
+
+
+func copy_example():
+	DisplayServer.clipboard_set(example())
+	copy.text = "Copied"
+
+
+func _input(event):
+	if not ui.visible:
+		return
+	if id_field.has_focus():
+		if (
+			event is InputEventMouseButton
+			and event.pressed
+			and not id_field.get_global_rect().has_point(event.position)
+		):
+			id_field.release_focus()
+		else:
+			return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE:
+				toggle_play()
+			KEY_HOME:
+				reset_view()
+			KEY_LEFT, KEY_RIGHT:
+				scrub(fposmod(phase + (.01 if event.keycode == KEY_RIGHT else -.01), 1.))
+			KEY_S:
+				toggle_speed()
+	if event is InputEventMouseButton:
+		var inside := Rect2(0, 134, 1052, 650).has_point(event.position)
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = inside and event.pressed
+		if (
+			inside
+			and event.pressed
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+		):
+			zoom = clampf(
+				zoom * (1.11 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1. / 1.11),
+				.8,
+				2.35
+			)
+			refresh()
+	if event is InputEventMouseMotion and dragging:
+		yaw += event.relative.x * .009
+		refresh()

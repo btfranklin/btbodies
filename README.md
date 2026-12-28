@@ -1,0 +1,46 @@
+# BTBodies
+
+![BTBodies skeleton and hydraulic robot](.github/social%20preview/btbodies_social_preview.jpg)
+
+BTBodies generates humanoids and animates them in Godot 4.8 or later.
+Give a skeleton and a robot the same [Seedpath](https://github.com/btfranklin/seedpath)
+identity to see the same gait expressed by bones and hydraulic linkages.
+Use the joint guide to inspect the motion underneath.
+
+The project is experimental. You can use the three rigid forms in a game
+today. Human skin is a separate elbow experiment in the workshop.
+
+## Run the workshop
+
+From the project directory, run the following commands, or open
+`project.godot` and press F5 after installing Seedpath.
+
+```sh
+python3 tools/setup.py
+godot --headless --import
+godot
+```
+
+![Workshop comparing two bodies at the same point in a stride](docs/images/workshop.jpg)
+
+Choose a build or let the seed pick one. Pause and drag the timeline to
+inspect planted feet or watch the pistons retract. **Copy example** gives
+you GDScript for the current selection. **Elbow lab** compares ordinary
+skinning with five corrective poses.
+
+## Use the library
+
+Install Seedpath for Godot 0.1.0 or later and copy
+[`addons/btbodies`](addons/btbodies/README.md) into your project's
+`addons` folder. The library works without the workshop, Python or BTFaces.
+No autoload or editor plugin is required.
+
+```gdscript
+var person := Seedpath.create(2857927792).child("person", "port/00")
+var body := BTBodies.new().generate(person, BTBodies.Form.SKELETON)
+add_child(body)
+body.walk()
+```
+
+See the [guides](docs/README.md) for controls, tests, source geometry
+and packaging. BTBodies is available under the [MIT license](LICENSE).
