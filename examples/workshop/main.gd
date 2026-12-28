@@ -4,7 +4,8 @@ const Stage := preload("stage.gd")
 const Elbow := preload("res://examples/elbow/elbow.tscn")
 const Shoulder := preload("res://examples/shoulder/shoulder.tscn")
 const Reach := preload("res://examples/shoulder/reach.tscn")
-enum Tab { MOTION, ELBOW, SHOULDER, REACH }
+const Leg := preload("res://examples/leg/leg.tscn")
+enum Tab { MOTION, ELBOW, SHOULDER, REACH, LEG }
 const WORLD := 2857927792
 const SURFACE := Color("142234")
 const BASE := Color("0c1623")
@@ -29,6 +30,7 @@ var motion_buttons := []
 var tabs := []
 var id_field := LineEdit.new()
 var build := OptionButton.new()
+var pelvis := OptionButton.new()
 var play := Button.new()
 var speed := Button.new()
 var time := HSlider.new()
@@ -121,9 +123,11 @@ func _ready():
 	brand.add_theme_constant_override("outline_size", 1)
 	panel(self, 200, 25, 1, 26, LINE)
 	label(self, 222, 18, 220, 40, "W O R K S H O P", 15, MUTED)
-	for i in 4:
-		var title := ["Body motion", "Elbow lab", "Shoulder lab", "Reach lab"][i] as String
-		tabs.append(button(self, 758 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
+	for i in 5:
+		var title := (
+			["Body motion", "Elbow lab", "Shoulder lab", "Reach lab", "Hip & knee"][i] as String
+		)
+		tabs.append(button(self, 594 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
 	select(tabs, 0)
 	panel(self, 0, 75, 1440, 1, LINE)
 	put(self, ui, 0, 76, 1440, 824)
@@ -184,7 +188,13 @@ func create_controls():
 		build.add_item(shape[0])
 	build.select(1)
 	build.item_selected.connect(func(_i): rebuild())
-	put(ui, build, 1084, 192, 322, 44)
+	put(ui, build, 1084, 192, 156, 44)
+	label(ui, 1250, 162, 156, 24, "Pelvis", 15, MUTED)
+	decorate(pelvis)
+	for preset in ["From seed", "Male", "Female"]:
+		pelvis.add_item(preset)
+	pelvis.item_selected.connect(func(_i): rebuild())
+	put(ui, pelvis, 1250, 192, 156, 44)
 	label(ui, 1084, 254, 320, 24, "Body", 15, MUTED)
 	for i in 4:
 		form_buttons.append(
@@ -207,10 +217,17 @@ func create_controls():
 		)
 	panel(ui, 1084, 496, 322, 1, LINE)
 	label(ui, 1084, 512, 322, 32, "Measurements", 19, BRIGHT)
-	for i in 4:
-		var y := 557 + i * 35
+	for i in 5:
+		var y := 555 + i * 32
 		label(
-			ui, 1084, y, 190, 27, ["Height", "Shoulder span", "Stride", "Walk cycle"][i], 16, MUTED
+			ui,
+			1084,
+			y,
+			190,
+			27,
+			["Height", "Shoulder span", "Stride", "Walk cycle", "Hip joint span"][i],
+			16,
+			MUTED
 		)
 		var value := label(ui, 1260, y, 146, 27, "", 16, BRIGHT)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -250,7 +267,9 @@ func rebuild():
 	bodies.clear()
 	var person := Seedpath.create(WORLD).child("person", identity)
 	for i in 2:
-		var body := generator.generate(person, BTBodies.Form.SKELETON, build.selected - 1)
+		var body := generator.generate(
+			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected
+		)
 		world.add_child(body)
 		bodies.append(body)
 	var rig: BTBodies.Motion = bodies[0].rig
@@ -258,6 +277,7 @@ func rebuild():
 	stats[1].text = "%.1f cm" % (rig.span * 100.)
 	stats[2].text = "%.2f m" % rig.stride
 	stats[3].text = "%.2f s" % rig.period
+	stats[4].text = "%.1f cm" % (rig.width * 100.)
 	set_form(form)
 	set_motion(lifting)
 
@@ -362,7 +382,11 @@ func open_lab(tab: Tab):
 		lab.free()
 		lab = null
 	if not ui.visible:
-		lab = [Elbow, Shoulder, Reach][tab - 1].instantiate()
+		lab = [Elbow, Shoulder, Reach, Leg][tab - 1].instantiate()
+		if tab == Tab.LEG:
+			lab.rig = bodies[0].rig
+			lab.person = Seedpath.create(WORLD).child("person", identity)
+			lab.subject = BTBodies.Motion.TYPES[lab.rig.type][0].to_upper()
 		put(self, lab, 80, 128, 1280, 720)
 
 
@@ -373,12 +397,13 @@ func example() -> String:
 		% [WORLD, JSON.stringify(identity)]
 	)
 	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
+	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
 	for i in 2 if form == 3 else 1:
 		var key: String = BTBodies.Form.find_key(VIEWS[index + i])
 		var variable := key.to_lower()
 		code += (
-			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s)\n"
-			% [variable, key, build_name]
+			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s)\n"
+			% [variable, key, build_name, profile]
 		)
 		code += "add_child(%s)\n" % variable
 		if form == 3:

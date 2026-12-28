@@ -20,11 +20,17 @@ func _ready():
 
 ## Controls
 
-- `generate(person, form, build)` returns a new node owned by the caller.
+- `generate(person, form, build, pelvis)` returns a new node owned by the caller.
   The default form is `Form.SKELETON`. Other choices are `Form.ROBOT`
   and `Form.GUIDES`. A null person or unknown selection returns null.
 - Use `BTBodies.Build.GENERATED` for a seeded build, the default. Override
   it with `BALANCED`, `LONG_LEGS`, `LONG_TORSO`, `BROAD`, `COMPACT` or `TALL`.
+- The optional fourth argument defaults to `BTBodies.Pelvis.GENERATED`.
+  Use `BTBodies.Pelvis.MALE` or `BTBodies.Pelvis.FEMALE` to bias hip joint
+  spacing toward narrower or wider proportions. The ranges overlap.
+  Spacing affects foot placement and pelvic roll. The presets describe
+  geometry only and do not assign gender. Read `body.rig.width` for the
+  distance between the hip joints in metres.
 - Call `body.walk()` or `body.lift()` to start a looping action at phase zero.
   Both actions move the shoulder sockets with the collarbones and shoulder
   blades. Lift assumes a two-handed grip already in place. Supply your own

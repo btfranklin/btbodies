@@ -9,7 +9,7 @@ Use the joint guide to inspect the motion underneath.
 
 The project is experimental. You can use the three rigid forms in a game
 today. The workshop has separate human skin studies for the elbow,
-shoulder and reaching arm.
+shoulder, reaching arm, hip and knee.
 
 ## Run the workshop
 
@@ -30,7 +30,9 @@ you GDScript for the current selection. **Elbow lab** compares ordinary
 skinning with five corrective poses. **Shoulder lab** shows a lateral
 raise from the front and back. Press **2** there to see how the collarbone
 and shoulder blade move the socket. **Reach lab** shows a forward reach,
-a sweep across the chest and upper arm rotation.
+a sweep across the chest and upper arm rotation. **Hip & knee** uses
+your selected body to show how the leg deforms in a squat and stride.
+Press **4** there to compare two pelvic proportions in motion.
 
 ## Use the library
 

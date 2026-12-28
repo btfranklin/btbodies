@@ -5,6 +5,7 @@ uniform vec2 bone;
 uniform float load;
 uniform bool show_lines;
 uniform bool shoulder;
+uniform float leg_length;
 varying vec3 local;
 varying vec3 bind;
 void vertex(){
@@ -40,6 +41,19 @@ void fragment(){
 	if(shoulder) flush=.27*exp(-abs(p.x-24.)/72.);
 	vec3 skin=mix(vec3(.777,.506,.354),vec3(.769,.412,.305),flush);
 	skin+=mottling*vec3(.027,.041,.046)+grain*.045+pore*.050-freckle*vec3(.096,.112,.09);
+	if(leg_length>0.){
+		float knee=exp(-pow(abs(p.x-leg_length)/44.,2.));
+		skin+=vec3(.012,-.043,-.032)*knee;
+		// A close-fitting fabric panel follows the hip surface.
+		float hem=p.x-140.+8.*bind.y;
+		float seam=abs(v+1.57+.12*sin(p.x*.013));
+		vec3 cloth=vec3(.24,.46,.52)+grain*.029+mottling*.025;
+		cloth*=1.-.18*exp(-seam*15.);
+		cloth+=vec3(.25,.33,.32)*(1.-smoothstep(.012,.028,abs(seam-.068)));
+		cloth*=.73+.27*(1.-smoothstep(-18.,-14.,hem));
+		cloth+=vec3(.21,.32,.30)*(1.-smoothstep(.7,1.7,abs(hem+5.)));
+		skin=mix(cloth,skin,smoothstep(-.8,.8,hem));
+	}
 	vec3 n=normalize(NORMAL);
 	vec3 sun=normalize(vec3(-.36,.8,.51));
 	float key=clamp((dot(n,sun)+.39)/1.39,0.,1.);
@@ -55,7 +69,11 @@ void fragment(){
 	float gap=length(local-other*projection)-39.;
 	float contact=(1.-smoothstep(-2.,41.,gap))*smoothstep(0.,45.,projection);
 	float valley=exp(-abs(p.x)/17.)*smoothstep(-.18,.65,bind.y);
-	if(shoulder){
+	if(leg_length>0.){
+		float hip=bone.x*exp(-abs(p.x)/37.)*smoothstep(.08,.92,bind.y);
+		float knee=bone.y*exp(-abs(p.x-leg_length)/21.)*smoothstep(.12,.84,-bind.y);
+		rgb*=1.-(hip+knee)*vec3(.45,.54,.59);
+	}else if(shoulder){
 		float fold=exp(-abs(p.x-6.)/32.)*smoothstep(.3,.98,-bind.y);
 		rgb*=1.-fold*(.7-.47*load)*vec3(.76,.9,1.);
 	}else rgb*=1.-load*(contact*vec3(.44,.51,.57)+valley*vec3(.25,.38,.43));

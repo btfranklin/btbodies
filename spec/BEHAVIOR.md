@@ -3,7 +3,7 @@
 Pass the same person node to BTBodies and [BTFaces](https://github.com/btfranklin/btfaces).
 The workshop uses world `2857927792` and starts at `port/00`. Its Balanced
 selection fixes the build. Choose **From seed** for the library default.
-A person's identity and explicit build selection together reproduce the body.
+A person's identity, build and pelvis selections reproduce the body.
 
 The runtime samples the person's `body` child. Separate keys select the
 build, femur fraction, pelvis width, arm length, stride, tempo and arm swing.
@@ -11,6 +11,22 @@ Each key uses its own stream. Drawing facial traits, sampling a different
 person or changing the body form leaves the motion unchanged.
 There are six proportional presets. The height and shoulder span fields
 are rig dimensions, so a robot antenna can extend beyond the nominal height.
+
+## Pelvic proportions and gait
+
+Hip span measures the distance between the socket centers. The default
+is 10.5% of height with a seeded variation of up to 0.8 percentage points
+in either direction. The male and female presets center that same
+variation on 10% and 11% respectively. These are illustrative design
+values with overlapping ranges. They do not determine gender or predict
+an individual's gait.
+
+The distance between heel tracks starts at 6.7% of height and takes up
+a quarter of the change in hip span from the default center. The angle
+from half the remaining difference and thigh length drives the amplitude
+of pelvic roll, scaled by 0.72. The knee solver connects each moving
+socket to the ankle. Changing the pelvis keeps the person's stride length,
+period and arm swing settings intact.
 
 ## Motion
 
@@ -53,7 +69,7 @@ Each body owns its own pose and playback clock.
 
 The [elbow, shoulder and reach labs](../docs/workshop.md) use the balanced
 `port/00` reference body. They run independently of the selected identity
-and the walk and lift solvers. Each compares linear blend skinning
+and build. Each compares linear blend skinning
 with and without corrective shapes.
 
 The shoulder study raises the right arm sideways from 0° to 150°. A
@@ -95,3 +111,21 @@ twist along the upper arm and adjusts chest depth to recover resting
 volume at each key. It interpolates offsets after skinning separately
 for lift, sweep and twist. The study does not combine arbitrary rotations
 or simulate contact between the arm and chest.
+
+## Leg surface
+
+The [hip and knee study](../docs/workshop.md#hip-and-knee) generates
+197 rings of 64 vertices from waist to calf. The thigh length sets the
+distance between joint rings. Hip breadth follows the selected socket
+span. The waistband tilts with the hip axis and takes half the lean of
+the lower spine. The thigh and shin use the runtime hinge frames. The
+displayed angles measure the bends between these adjacent frames.
+
+Both panes start with the same profiles, skin weights and pose. The
+correction follows the plane bisecting each bend and distributes twist
+between the two bones. It wraps the outer contour and limits how far
+the inner surfaces can squeeze together. A final width adjustment along
+the thigh's lateral axis restores the volume measured with the ends
+capped. It leaves the joint rings and end rings in place. The fitted
+shorts are a material on the same surface. The study runs on the CPU
+in the workshop and does not simulate cloth, muscle forces or collisions.

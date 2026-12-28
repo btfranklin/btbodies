@@ -2,6 +2,7 @@ extends RefCounted
 ## Orthogonal coordinates, +Y up, +Z forward, metres. One cycle is two steps.
 ## The six envelopes are deliberate stress cases, with independent seeded traits.
 const Girdle := preload("shoulder.gd")
+enum Pelvis { GENERATED, MALE, FEMALE }
 const TYPES := [
 	["Balanced", 1.74, .477, .206],
 	["Long legs", 1.83, .506, .200],
@@ -20,6 +21,8 @@ var shin: float
 var arm: float
 var span: float
 var width: float
+var track: float
+var roll_amplitude: float
 var stride: float
 var period: float
 var swing: float
@@ -33,7 +36,7 @@ func variation(key: String) -> float:
 	return seed.child(key).random().random() * 2.0 - 1.0
 
 
-func _init(person: Seedpath.Seed, index: int) -> void:
+func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED) -> void:
 	type = index
 	var shape: Array = TYPES[index]
 	seed = person.child("body")
@@ -42,7 +45,13 @@ func _init(person: Seedpath.Seed, index: int) -> void:
 	thigh = legs * (.505 + variation("femur") * .012)
 	shin = legs - thigh
 	span = height * shape[3]
-	width = height * (.105 + .008 * variation("pelvis"))
+	# Overlapping proportions, with the same individual variation in each preset.
+	var bias: float = [0., -.005, .005][pelvis]
+	width = height * (.105 + bias + .008 * variation("pelvis"))
+	# Feet fall closer to the midline than the sockets. Let the femur
+	# take up most of a change in span while the stance foot stays planted.
+	track = height * .067 + .25 * (width - height * .105)
+	roll_amplitude = atan2(.5 * (width - track), thigh) * .72
 	arm = height * (.34 + .012 * variation("arm"))
 	foot = height * .148
 	trunk = height * .775 - legs
@@ -130,7 +139,7 @@ func step(p: float, side: float) -> Dictionary:
 		]
 	)
 	var heel := Vector3(
-		side * (width * .32 + .015 * sin(PI * clampf((p - .6) / .4, 0., 1.)) ** 2),
+		side * (.5 * track + .015 * sin(PI * clampf((p - .6) / .4, 0., 1.)) ** 2),
 		lift * height / 1.74,
 		stride * (.216 + travel)
 	)
@@ -160,7 +169,7 @@ func walk(cycle: float) -> Dictionary:
 	var pelvis := Vector3(
 		width * .167 * weight, legs + .322 * foot - legs * (.022 + .018 * cos(2. * t - .62)), 0.
 	)
-	var tilt := Basis(UP, .165 * cos(t)) * Basis(FORWARD, .056 * weight)
+	var tilt := Basis(UP, .165 * cos(t)) * Basis(FORWARD, roll_amplitude * weight)
 	var sides := []
 	for i in 2:
 		var side := 2. * i - 1.

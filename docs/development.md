@@ -52,6 +52,14 @@ To capture the Reach lab, use the same commands with a fresh directory,
 `res://examples/shoulder/reach.tscn` and `reach.mp4`. A second argument
 selects eleven preview frames. The movie shows the grid during the twist.
 
+To capture the 16-second hip and knee comparison, use the same commands
+with a fresh directory, `res://examples/leg/leg.tscn` and `leg.mp4`.
+A second argument selects fourteen stills. Run
+`godot --headless --script tests/check_leg.gd` to compare joint sections
+and capped volume at the bottom of the lift. The aggregate check also
+runs this test. It samples gait, end attachments and triangle orientation
+across six builds and both pelvis presets.
+
 ## Source geometry
 
 The rigid assemblies are original shapes built by

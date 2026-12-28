@@ -10,6 +10,7 @@ const FPS := 30
 const PANEL := Vector2i(596, 436)
 var rig := Motion.new(Seedpath.create(2857927792).child("person", "port/00"), 0)
 var joint: String
+var subject := "PORT 00"
 var limit: float
 var length_seconds: float
 var scene_times: Array
@@ -90,7 +91,7 @@ func _ready():
 	skin_material.shader = SkinShader
 	box(0, 0, 1280, 720, INK)
 	text_at(36, 15, 200, "Human skin", 28, TEAL)
-	text_at(224, 27, 350, joint + "    /    PORT 00", 15, DIM)
+	text_at(224, 27, 350, joint + "    /    " + subject, 15, DIM)
 	stage = text_at(606, 21, 637, "", 23, LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
 	box(36, 66, 1208, 1, Color("3d5168"))
 	for i in 2:
@@ -180,7 +181,9 @@ func _input(event):
 				lines = not lines
 			KEY_S:
 				speed = 1. if speed < 1. else .25
-			KEY_HOME, KEY_1, KEY_2, KEY_3:
+			KEY_HOME, KEY_1, KEY_2, KEY_3, KEY_4:
+				if event.keycode == KEY_4 and scene_times.size() < 4:
+					return
 				yaw = 0.
 				tilt = 0.
 				manual = -1.

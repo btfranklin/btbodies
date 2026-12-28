@@ -28,6 +28,7 @@ func run():
 		assert(app.bodies[0].pose == app.bodies[1].pose)
 		if build:
 			assert(app.bodies[0].rig.type == build - 1)
+	app.pelvis.select(BTBodies.Pelvis.FEMALE)
 	app.change_id('Ada "J"')
 	var script := GDScript.new()
 	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
@@ -36,6 +37,7 @@ func run():
 	root.add_child(consumer)
 	assert(consumer.get_child_count() == 2)
 	assert(consumer.get_child(0).rig.seed.equals(app.bodies[0].rig.seed))
+	assert(consumer.get_child(0).rig.width == app.bodies[0].rig.width)
 	consumer.free()
 	app.open_lab(app.Tab.ELBOW)
 	assert(app.lab.visible and not app.ui.visible)
@@ -69,6 +71,18 @@ func run():
 	event.keycode = KEY_RIGHT
 	app.lab._input(event)
 	assert(app.lab.current_angle == 1.)
+	app.open_lab(app.Tab.LEG)
+	assert(app.lab.rig == app.bodies[0].rig)
+	app.lab.scrub(640.)
+	app.lab.draw_pose()
+	assert(app.lab.current_angle == 60. and app.lab.objects[1].mesh != null)
+	event.keycode = KEY_4
+	app.lab._input(event)
+	assert(app.lab.guides[1].visible and app.lab.clock == 12.)
+	assert(app.lab.profiles[1].width == app.bodies[0].rig.width)
+	event.keycode = KEY_2
+	app.lab._input(event)
+	assert(app.lab.objects[0].visible and app.lab.clock == 4.)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	app.free()

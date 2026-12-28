@@ -5,14 +5,18 @@
 The two figures in **Compare** share identity, build and phase. Enter a
 person ID and press Enter, or click **Next** to advance through port IDs.
 The six named builds fix proportions while allowing seeded variation.
-Use **From seed** to generate the build too. Change forms at any time.
+Use **From seed** to generate the build too. The **Pelvis** selector
+sets hip joint spacing independently of the build. Leave it at **From
+seed** for the natural range of the generator or choose **Male** or
+**Female** to shift that range. Read **Hip joint span** to see the
+distance between the sockets. Change forms at any time.
 
 - Drag horizontally to orbit. Scroll to zoom. Home resets the view.
 - Press Space to pause or resume and S to toggle quarter speed.
 - Drag the slider or tap an arrow key to pause and inspect a pose.
 - Choose **Lift case** to inspect hand contact and knee flexion.
 - **Copy example** copies statements to paste inside a Node3D method.
-  They recreate the identity, body selection and motion. Supply a camera,
+  They recreate the identity, build, pelvis, form and motion. Supply a camera,
   lighting, world translation and any case or floor in your scene.
 
 To inspect the shoulders, choose **Skeleton** or **Joint guide**,
@@ -95,3 +99,30 @@ The [reach model](../spec/BEHAVIOR.md#reach-and-twist) isolates the
 arm movements on a single right shoulder. The [walk and lift](../spec/BEHAVIOR.md#motion)
 use the same collarbone and blade calculation on both sides. The skin
 patch and its corrective shapes stay in the lab.
+
+## Hip and knee
+
+Choose an identity, build and pelvis in **Body motion**, then open
+**Hip & knee**. The first three views show the selected right leg.
+The left pane uses standard skinning and the right applies corrections.
+Press a number to restart a view.
+
+1. **Knee during a lift** tracks the kneecap. Scrub to 50% for the
+   deepest bend and inspect the crease behind the knee.
+2. **Hip during a lift** follows the same squat at the hip. The stripe
+   on the fitted shorts follows the surface as it bends.
+3. **Walking stride** shows both joints in one continuous patch.
+4. **Pelvic proportions** compares the male and female presets for the
+   same person and build. The gold line shows the tilt between the hip
+   joints. The teal lines follow the knees and ankles. Both figures keep
+   the same pace. See [how proportions affect gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait).
+
+![Knee in the deepest part of the squat](images/knee.jpg)
+![Hip during the same squat](images/hip.jpg)
+![Pelvis and leg alignment during a stride](images/gait.jpg)
+
+The scale shows progress through one cycle. Drag to pause or tap an
+arrow to step by 1/120 of a cycle. Drag over either pane to orbit.
+G toggles a grid on the skin. Space resumes, S toggles quarter speed
+and Home restarts the first view. The patch has open ends at the waist
+and calf. They can come into view while orbiting.
