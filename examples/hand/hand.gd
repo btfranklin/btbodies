@@ -66,6 +66,23 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 	normals.clear()
 	uv.clear()
 	colors.clear()
+	var wrist := palm_points(arm, correct, approach, contact)
+	points.append_array(wrist)
+	normals.append_array(palm.normals(wrist))
+	for i in 5:
+		var chain := Grip.thumb(close) if i == 4 else Grip.finger(i, close)
+		digit(i, chain, approach, correct, contact)
+
+
+func palm_points(
+	arm: Vector3,
+	correct: bool,
+	approach: Vector3,
+	contact: bool,
+	first := 0,
+	step := 1,
+	sides := 64
+) -> PackedVector3Array:
 	var forearm := frame(arm, Vector3.RIGHT)
 	var hand := frame(PALM, Vector3.RIGHT)
 	if not contact:
@@ -73,7 +90,7 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 		forearm = Basis(Vector3.BACK, turn) * hand
 	var compression := 1. - forearm.y.dot(hand.y)
 	var wrist := PackedVector3Array()
-	for i in palm.rings:
+	for i in range(first, palm.rings, step):
 		var d := float(i - WRIST_RING) * (3. if i < WRIST_RING else 2.)
 		var transform := section(forearm, hand, d, 45., correct)
 		# Flatten the palm into a fan across the four knuckles.
@@ -94,8 +111,8 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 		var taper := sqrt(maxf(.0001, 1. - pow(maxf(0., (d - 58.) / 16.), 2.)))
 		var depth := (17. + 18. * smoothstep(7., 175., -d) - 5. * fan) * taper
 		var width := (26. + 14. * smoothstep(12., 187., -d) + 17. * smoothstep(0., 44., d)) * taper
-		for j in palm.sides:
-			var angle := TAU * (float(j) / palm.sides - .5)
+		for j in sides:
+			var angle := TAU * (float(j) / sides - .5)
 			var x := cos(angle)
 			var z := sin(angle)
 			var tendon := pow(maxf(x, 0.), 2.) * Surface.bell(d - 39., 34.)
@@ -108,14 +125,12 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 			radial.x *= 1. + .42 * z * z * fan
 			var p := center + basis * radial
 			wrist.append(press(p) if contact and correct else p)
+			if step > 1:
+				continue
 			var line := Surface.bell(d - 9. + z * 4., 1.9) * maxf(-x, 0.)
 			colors.append(Color(1., 0., line))
 			uv.append(Vector2(d, angle * 35.))
-	points.append_array(wrist)
-	normals.append_array(palm.normals(wrist))
-	for i in 5:
-		var chain := Grip.thumb(close) if i == 4 else Grip.finger(i, close)
-		digit(i, chain, approach, correct, contact)
+	return wrist
 
 
 # The compressed pad follows the round bar. Smooth the transition to free skin.

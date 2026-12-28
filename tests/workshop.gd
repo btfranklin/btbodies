@@ -109,6 +109,18 @@ func run():
 	app.lab._input(event)
 	assert(app.lab.other[1].visible and app.lab.other[1].mesh != null)
 	assert(app.lab.meters[3].visible and app.lab.clock == 12.)
+	app.open_lab(app.Tab.FULL)
+	assert(app.lab.rig == app.bodies[0].rig)
+	assert(app.lab.heads[0].mesh == app.lab.heads[1].mesh)
+	assert(not app.lab.props[0].visible)
+	for scene in [KEY_3, KEY_4]:
+		event.keycode = scene
+		app.lab._input(event)
+		app.lab.scrub(640.)
+		app.lab.draw_pose()
+		assert(app.lab.current_angle == 60. and app.lab.stopped)
+		for i in 2:
+			assert(app.lab.props[i].visible and app.lab.objects[i].mesh != null)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	app.free()

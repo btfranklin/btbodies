@@ -183,3 +183,30 @@ use the arrows to step by 1/120 of the view. Drag the picture to orbit,
 press G for the grid, S for quarter speed and Space to resume. Home
 restarts the first view. The [foot study](../spec/BEHAVIOR.md#foot-roll)
 measures geometry. The colors do not indicate force or pressure.
+
+## Full body
+
+Choose a person, build and pelvis in **Body motion** and open **Full body**.
+The left pane shows standard skinning. The right adds joint corrections
+to the same pose. Both use a fixed [BTFaces head](development.md#reference-head).
+Press a number to replay any of the four views.
+
+1. **Walking stride** slows one complete stride to four seconds.
+   Look at the arm opposite the landing heel.
+2. **Walking pace** follows the selected person's natural tempo.
+   The camera moves across the front as the shoulders and pelvis turn.
+3. **Case lift** starts in a squat. Follow both hands as the case rises
+   from the stand, pauses at waist height and returns.
+4. **Lift from behind** shows the shoulder contours, the back of the
+   shorts and the creases behind the knees.
+
+![Full stride at heel strike](images/walk-body.jpg)
+![Two-handed case lift from the stand](images/lift-body.jpg)
+
+Scroll over a joint in either pane to zoom both views. Drag to orbit.
+Drag the scale to pause or use the arrows to step by 1/120 of a view.
+Press G for the grid, S for quarter speed and Space to resume. Home
+resets the camera and restarts the first stride.
+
+The [joined surface](../spec/BEHAVIOR.md#full-body-surface) runs on
+the CPU. At close range you may see seams around the neck and digits.

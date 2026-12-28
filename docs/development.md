@@ -16,7 +16,7 @@ The aggregate check includes it and works in a disposable copy. It checks
 25 identities, foot contact, limb dimensions and grips across six builds,
 collarbone and blade attachments, upper arm rotation, 48,048 actuator
 positions, corrective deformation, finger lengths, handle contact,
-sole clearance, planted skin drift, workshop state and generated example
+sole clearance, planted skin drift, full-body seams, workshop state and generated example
 code. Godot errors and leak reports fail the check.
 It installs the ZIP into a clean game and compares a pose signature
 before and after exporting and running a pack. The add-on ZIP contains
@@ -75,6 +75,13 @@ for a table of heel, ball and toe clearances. The aggregate check
 includes this test. It samples both feet across six builds and checks
 skin contact, triangle orientation and movement relative to the ground.
 
+For the 16-second full-body comparison use
+`res://examples/body/body.tscn` and `body.mp4`. The preview captures
+eighteen stills. Run `godot --headless --script tests/check_body.gd`
+to check shared edges, edge lengths,
+ground clearance and two-handed contact. The test samples both
+motions across all six builds.
+
 ## Source geometry
 
 The rigid assemblies are original shapes built by
@@ -89,6 +96,22 @@ work="$(mktemp -d)"
 (cd "$work" && python3 "$root/tools/model/parts.py")
 godot --headless --script tools/model/pack.gd -- "$work/parts.bin"
 python3 tools/check.py
+```
+
+## Reference head
+
+The workshop uses a single neutral head generated with
+[BTFaces](https://github.com/btfranklin/btfaces/tree/638c5951a0ac876507deb5672c33b7dc6187a3a4).
+The [baker](../tools/model/head.gd) saves geometry and vertex colors.
+The mesh carries the [BTFaces license](../examples/body/BTFaces-LICENSE.txt),
+[ICT-FaceKit license](../examples/body/ICT-LICENSE.txt) and
+[contributor credits](../examples/body/ICT-CREDITS.txt).
+
+To rebuild it, set up and import the BTFaces project with Seedpath
+in a sibling directory named `btfaces`. Run this from BTBodies.
+
+```sh
+godot --headless --path ../btfaces --script "$PWD/tools/model/head.gd" -- "$PWD/examples/body/head.res"
 ```
 
 ## GitHub

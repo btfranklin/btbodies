@@ -8,8 +8,9 @@ identity to see the same gait expressed by bones and hydraulic linkages.
 Use the joint guide to inspect the motion underneath.
 
 The project is experimental. You can use the three rigid forms in a game
-today. The workshop has separate human skin studies for the elbow,
-shoulder, reaching arm, hip, knee, wrist, hand, ankle and foot.
+today. In the workshop, [Full body](docs/workshop.md#full-body) brings
+the human skin studies together on one moving figure. The individual
+labs let you examine each joint up close.
 
 ## Run the workshop
 
@@ -38,6 +39,12 @@ a case handle. Press **3** to inspect contact along the bar.
 Open **Ankle & foot** for the roll from heel to toe. Press **3** to
 see contact from below or **4** to watch both feet during a stride.
 
+Choose **Full body** for a slow stride and a walk at the selected
+person's pace. Press **3** or **4** for the two views of the case lift.
+Scroll over a joint to zoom both panes together.
+
+![Full body at the start of the lift](docs/images/lift-body.jpg)
+
 ## Use the library
 
 Install Seedpath for Godot 0.1.0 or later and copy
@@ -54,3 +61,6 @@ body.walk()
 
 See the [guides](docs/README.md) for controls, tests, source geometry
 and packaging. BTBodies is available under the [MIT license](LICENSE).
+
+The workshop includes a [reference head](docs/development.md#reference-head)
+from BTFaces. Its MIT notices accompany the mesh.

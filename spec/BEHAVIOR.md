@@ -187,3 +187,25 @@ The bottom view colors the surface by height. The stride readouts sample
 the lowest vertex in each region. The skin runs in the workshop only.
 Its open calf boundary and toe seams may show when orbiting. The model
 uses a flat floor and does not simulate forces or independent toe joints.
+
+## Full body surface
+
+The [full-body study](../docs/workshop.md#full-body) evaluates the
+selected rig once per frame. Both panes share its pose, camera, case
+and floor. The torso follows the chest and pelvis. Its armholes and
+lower edge share vertices with both sleeves and the upper legs.
+A shared inseam connects the legs. The calf blends into the ankle
+along the shin, and the forearm turns into the wrist around the
+elbow-to-wrist axis. Normals span the joins.
+
+The study samples the joint surfaces at reduced resolution. On the
+right, rotating shoulder sections preserve the cap through the arm
+swing. The elbow and leg corrections follow each joint's bend plane.
+The hands curl loosely during the walk and close around the bars
+throughout the lift. The feet follow the heel, ball and toe pivots.
+Corrections change the surface while the joint positions stay fixed.
+
+The shirt and shorts use vertex colors. Each finger and toe retains
+its own patch. A fixed head follows the skull and pitches down toward
+the load. The workshop builds the meshes on the CPU. The installable
+add-on still provides the joint guide, skeleton and robot.

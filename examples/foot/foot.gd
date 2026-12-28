@@ -41,8 +41,8 @@ const DIGITS := [
 ]
 const STEPS := 6
 
-var sole := Surface.new((SECTIONS.size() - 1) * STEPS + 1, 64)
-var toe := Surface.new(35, 32)
+var sole: Surface
+var toe: Surface
 var rest := PackedVector3Array()
 var weights := PackedVector2Array()
 var offsets := PackedVector3Array()
@@ -51,11 +51,13 @@ var uv := PackedVector2Array()
 var indices := PackedInt32Array()
 
 
-func _init():
+func _init(steps := STEPS, resolution := 64, toe_rings := 35, toe_sides := 32):
+	sole = Surface.new((SECTIONS.size() - 1) * steps + 1, resolution)
+	toe = Surface.new(toe_rings, toe_sides)
 	indices = sole.indices.duplicate()
 	for i in sole.rings:
-		var k := mini(i / STEPS, SECTIONS.size() - 2)
-		var f := float(i - k * STEPS) / STEPS
+		var k := mini(i / steps, SECTIONS.size() - 2)
+		var f := float(i - k * steps) / steps
 		var profile := PackedFloat32Array()
 		for j in 5:
 			profile.append(
@@ -67,7 +69,7 @@ func _init():
 					f
 				)
 			)
-		cross_section(profile, float(i) / STEPS)
+		cross_section(profile, float(i) / steps)
 	for digit in DIGITS:
 		var start := rest.size()
 		for index in toe.indices:

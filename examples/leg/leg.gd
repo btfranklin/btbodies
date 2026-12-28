@@ -11,6 +11,8 @@ var weights := PackedFloat32Array()
 var thigh: float
 var unit: float
 var rest_volume: float
+var hip_ring: int
+var knee_ring: int
 
 
 # Ring profiles with distinct anterior, posterior and lateral landmarks.
@@ -54,12 +56,14 @@ static func profile(d: float, k: float, a: float) -> Vector3:
 	return Vector3((width + relief) * x, 0., offset + (depth + relief) * z)
 
 
-func _init(rig):
-	super(RINGS, SIDES)
+func _init(rig, interval := 1, resolution := SIDES):
+	super((RINGS - 1) / interval + 1, resolution)
+	hip_ring = HIP / interval
+	knee_ring = KNEE / interval
 	thigh = rig.thigh * 1000.
 	unit = rig.height / 1.74
 	var hip_scale: float = sqrt(rig.width / (.105 * rig.height))
-	for i in RINGS:
+	for i in range(0, RINGS, interval):
 		var d := float(i - HIP) / (KNEE - HIP) * thigh
 		if i < HIP:
 			d = (i - HIP) * 5. * unit
@@ -70,8 +74,8 @@ func _init(rig):
 		var distance := d if hip else d - thigh
 		weights.append(smoothstep(-radius, radius, distance))
 		var breadth := lerpf(hip_scale, 1., smoothstep(0., thigh * .6, d))
-		for j in SIDES:
-			var a := TAU * (float(j) / SIDES - .5)
+		for j in sides:
+			var a := TAU * (float(j) / sides - .5)
 			var point := profile(d / unit, (d - thigh) / unit, a) * unit
 			point.x *= breadth
 			point.y = -d
@@ -103,7 +107,7 @@ func frames(body: Dictionary) -> Dictionary:
 func pose(bones: Dictionary, correct: bool) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	points.resize(rest.size())
-	var split := (HIP + KNEE) / 2
+	var split := (hip_ring + knee_ring + 1) / 2
 	bend(points, 0, split, Vector3.ZERO, bones.waist, bones.upper, correct)
 	bend(points, split, rings, bones.knee, bones.upper, bones.lower, correct)
 	if correct:
@@ -154,7 +158,7 @@ func bend(
 	var a := Basis(Quaternion(upper.y, -down)) * upper
 	var b := Basis(Quaternion(lower.y, -down)) * lower
 	for i in range(start, end):
-		var d := 0. if i == HIP or i == KNEE else -rest[i * sides].y - center
+		var d := 0. if i == hip_ring or i == knee_ring else -rest[i * sides].y - center
 		var u := absf(d)
 		var w := weights[i]
 		var raw := Basis(
