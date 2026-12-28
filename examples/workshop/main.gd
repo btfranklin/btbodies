@@ -2,6 +2,8 @@ extends Node
 ## Both panes use the same runtime API available to games.
 const Stage := preload("stage.gd")
 const Elbow := preload("res://examples/elbow/elbow.tscn")
+const Shoulder := preload("res://examples/shoulder/shoulder.tscn")
+enum Tab { MOTION, ELBOW, SHOULDER }
 const WORLD := 2857927792
 const SURFACE := Color("142234")
 const BASE := Color("0c1623")
@@ -118,8 +120,9 @@ func _ready():
 	brand.add_theme_constant_override("outline_size", 1)
 	panel(self, 200, 25, 1, 26, LINE)
 	label(self, 222, 18, 220, 40, "W O R K S H O P", 15, MUTED)
-	tabs.append(button(self, 1080, 16, 154, 43, "Body motion", open_lab.bind(false)))
-	tabs.append(button(self, 1244, 16, 160, 43, "Elbow lab", open_lab.bind(true)))
+	for i in 3:
+		var title := ["Body motion", "Elbow lab", "Shoulder lab"][i] as String
+		tabs.append(button(self, 922 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
 	select(tabs, 0)
 	panel(self, 0, 75, 1440, 1, LINE)
 	put(self, ui, 0, 76, 1440, 824)
@@ -351,15 +354,15 @@ func reset_view():
 	refresh()
 
 
-func open_lab(active: bool):
-	select(tabs, int(active))
-	ui.visible = not active
-	if active and lab == null:
-		lab = Elbow.instantiate()
-		put(self, lab, 80, 128, 1280, 720)
-	elif not active and lab != null:
+func open_lab(tab: Tab):
+	select(tabs, tab)
+	ui.visible = tab == Tab.MOTION
+	if lab != null:
 		lab.free()
 		lab = null
+	if not ui.visible:
+		lab = (Elbow if tab == Tab.ELBOW else Shoulder).instantiate()
+		put(self, lab, 80, 128, 1280, 720)
 
 
 func example() -> String:

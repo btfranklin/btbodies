@@ -4,6 +4,7 @@ render_mode unshaded, cull_back;
 uniform vec2 bone;
 uniform float load;
 uniform bool show_lines;
+uniform bool shoulder;
 varying vec3 local;
 varying vec3 bind;
 void vertex(){
@@ -30,11 +31,13 @@ void fragment(){
 	vec2 p=UV;
 	float v=atan(bind.z,bind.y);
 	vec3 st=bind*vec3(1.,36.,36.);
+	if(shoulder) st*=vec3(1.55,2.,2.);
 	float mottling=noise(st*.09)-.5;
 	float grain=noise(st*.67)-.5;
 	float pore=noise(st*1.65)-.5;
 	float freckle=smoothstep(.805,.927,grain+.5)*smoothstep(.27,.65,noise(st*.05));
 	float flush=exp(-pow(abs(p.x-2.)/39.,2.))*(.56-.42*cos(v));
+	if(shoulder) flush=.27*exp(-abs(p.x-24.)/72.);
 	vec3 skin=mix(vec3(.777,.506,.354),vec3(.769,.412,.305),flush);
 	skin+=mottling*vec3(.027,.041,.046)+grain*.045+pore*.050-freckle*vec3(.096,.112,.09);
 	vec3 n=normalize(NORMAL);
@@ -52,7 +55,10 @@ void fragment(){
 	float gap=length(local-other*projection)-39.;
 	float contact=(1.-smoothstep(-2.,41.,gap))*smoothstep(0.,45.,projection);
 	float valley=exp(-abs(p.x)/17.)*smoothstep(-.18,.65,bind.y);
-	rgb*=1.-load*(contact*vec3(.44,.51,.57)+valley*vec3(.25,.38,.43));
+	if(shoulder){
+		float fold=exp(-abs(p.x-6.)/32.)*smoothstep(.3,.98,-bind.y);
+		rgb*=1.-fold*(.7-.47*load)*vec3(.76,.9,1.);
+	}else rgb*=1.-load*(contact*vec3(.44,.51,.57)+valley*vec3(.25,.38,.43));
 	if(show_lines){
 		vec2 uv=vec2(p.x/10.,v*20./6.283185);
 		vec2 edge=abs(fract(uv+.5)-.5)/max(fwidth(uv),vec2(.0001));

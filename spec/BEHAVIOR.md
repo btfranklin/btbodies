@@ -33,4 +33,27 @@ cable collisions. Skeletons have simplified extremities and a fixed jaw.
 The three forms pool mesh instances and share immutable part geometry.
 Each body owns its own pose and playback clock.
 
-See the [workshop](../docs/workshop.md) for the separate human skin study.
+## Workshop skin studies
+
+The [elbow and shoulder labs](../docs/workshop.md) use the balanced
+`port/00` reference body. They run independently of the selected identity
+and the walk and lift solvers. Both compare the same linear blend skinning
+with and without corrective shapes.
+
+The shoulder study raises the right arm sideways from 0° to 150°. A
+fixed sternum anchors the clavicle. The shoulder blade turns around the
+outer end of the clavicle and carries the upper arm socket with it.
+The blade starts gradually over the first 30° and reaches 48° of
+upward rotation, including 16.32° of clavicle elevation. At the top,
+the upper arm has turned 102° relative to the blade. The fixed-socket
+comparison holds both supporting bones still at the same absolute
+arm angle. These angles describe one prescribed motion in one plane.
+
+The shoulder patch has 121 rings of 80 vertices. A cubic spline joins
+the chest and upper arm along each strip. Six poses, 30° apart, shape
+the deltoid, armpit, collarbone and shoulder blade. Each pose adjusts
+chest depth to recover the resting volume, measured by closing the
+open ends with triangle fans. The lab interpolates the differences
+from ordinary skinning with cubic curves and applies them after
+skinning. The chest boundary stays fixed and the arm boundary follows
+the humerus. The elbow instead stores its offsets in bind space.

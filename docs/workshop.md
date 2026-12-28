@@ -35,3 +35,31 @@ volume enclosed by the mesh with planar end caps. The test measures
 intermediate angles as well. These checks measure geometry on one synthetic
 arm. They cannot establish human anatomical accuracy. The lab rebuilds the
 surface on the CPU, so it stays outside the runtime package.
+
+## Shoulder lab
+
+Both panes use the same balanced reference body. Press a number to
+restart the raise in one of three views.
+
+1. **Lateral raise** shows the front. Watch the top of the shoulder as
+   the arm passes horizontal. Both sockets move. Only the right pane
+   applies corrective shapes.
+2. **Shoulder girdle** shows the underlying motion from behind. The
+   left socket stays fixed. On the right, the gold collarbone lifts
+   and the teal shoulder blade rotates. The ivory upper arm reaches
+   the same angle in both panes.
+3. **Rear view** returns to the skin comparison. Follow the ridge of
+   the shoulder blade and the fold under the arm.
+
+Drag the scale to inspect an angle or step by one degree with the arrow
+keys. Drag across a pane to turn both views. G toggles the skin grid.
+Space pauses or resumes playback, S toggles quarter speed and Home
+restarts the first view. Select **Body motion** to return to your figure.
+
+![Standard and corrected skin at the top of a shoulder raise](images/shoulder.jpg)
+
+The [shoulder model](../spec/BEHAVIOR.md#workshop-skin-studies) uses one
+synthetic patch. Its cut edges can be visible when orbiting. The study
+measures how the mesh deforms during a sideways raise. It does not
+simulate muscle forces or collisions, and it does not change the
+runtime skeleton or robot.

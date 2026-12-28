@@ -1,10 +1,11 @@
 # Future work
 
-The [motion system](../spec/BEHAVIOR.md) and [elbow experiment](workshop.md#elbow-lab)
+The [motion system](../spec/BEHAVIOR.md) and [skin studies](workshop.md)
 suggest the following investigations.
 
-1. Study shoulder movement during a reach. Compare coordinated clavicle,
-   shoulder blade and upper arm motion with a fixed shoulder socket.
+1. Extend the [shoulder lab](workshop.md#shoulder-lab) to forward and
+   cross-body reaches. Test upper arm twist and blade motion around the
+   rib cage before adapting the walk and lift to a moving socket.
 2. Extend skin tests to hips, knees, wrists, hands and feet, then join
    surfaces and test different builds under motion.
 3. Fit BTFaces heads to a shared neck attachment, including skin tone,

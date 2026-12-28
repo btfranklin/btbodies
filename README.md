@@ -8,7 +8,8 @@ identity to see the same gait expressed by bones and hydraulic linkages.
 Use the joint guide to inspect the motion underneath.
 
 The project is experimental. You can use the three rigid forms in a game
-today. Human skin is a separate elbow experiment in the workshop.
+today. The workshop has separate human skin studies for the elbow and
+shoulder.
 
 ## Run the workshop
 
@@ -26,7 +27,9 @@ godot
 Choose a build or let the seed pick one. Pause and drag the timeline to
 inspect planted feet or watch the pistons retract. **Copy example** gives
 you GDScript for the current selection. **Elbow lab** compares ordinary
-skinning with five corrective poses.
+skinning with five corrective poses. **Shoulder lab** shows a lateral
+raise from the front and back. Press **2** there to see how the collarbone
+and shoulder blade move the socket.
 
 ## Use the library
 

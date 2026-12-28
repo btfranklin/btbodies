@@ -27,6 +27,23 @@ godot --headless --import
 godot --audio-driver Dummy --script tools/capture.gd
 ```
 
+To render the 15-second shoulder comparison at 30 frames per second,
+run these commands on a graphical display with FFmpeg installed.
+The capture directory must exist. Add a second argument after the
+directory to sample just ten stills instead of the full sequence.
+
+```sh
+frames="$(mktemp -d)"
+godot --audio-driver Dummy res://examples/shoulder/shoulder.tscn -- "$frames"
+ffmpeg -framerate 30 -i "$frames/%04d.png" -c:v libx264 -crf 15 -pix_fmt yuv420p shoulder.mp4
+```
+
+Run `godot --headless --script tests/check_shoulder.gd` after import
+for a table of socket rise and shoulder cap area. The test follows
+the same loop of vertices around the cap, measuring the magnitude
+of its vector area relative to rest. It checks the capped patch volume
+at every whole degree. Both measures describe the generated mesh.
+
 ## Source geometry
 
 The rigid assemblies are original shapes built by

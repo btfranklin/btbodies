@@ -1,4 +1,4 @@
-extends RefCounted
+extends "../surface.gd"
 ## Right elbow patch. Distances are in mm. +X runs down the extended arm,
 ## +Y faces the elbow crease, +Z points out along the hinge.
 const SIDES := 80
@@ -10,15 +10,9 @@ const HALF_BLEND := 88.0
 var rest := PackedVector3Array()
 var weights := PackedFloat32Array()
 var roll_weights := PackedFloat32Array()
-var indices := PackedInt32Array()
-var uv := PackedVector2Array()
 var keys: Array[PackedVector3Array] = []
 var upper_length: float
 var lower_length: float
-
-
-static func bell(x: float, width: float) -> float:
-	return exp(-x * x / (width * width))
 
 
 # Anatomical landmarks share one continuous surface. The broad triceps
@@ -49,6 +43,7 @@ static func surface(x: float, v: float) -> Vector3:
 
 
 func _init(arm_length: float):
+	super(RINGS, SIDES)
 	upper_length = arm_length * .535
 	lower_length = arm_length * .465
 	for i in RINGS:
@@ -62,11 +57,6 @@ func _init(arm_length: float):
 			weights.append(smoothstep(-HALF_BLEND, HALF_BLEND, x))
 			roll_weights.append(smoothstep(15., lower_length * .85, x))
 			uv.append(Vector2(x, v * 35.))
-			if i == RINGS - 1:
-				continue
-			var a := i * SIDES + j
-			var b := i * SIDES + (j + 1) % SIDES
-			indices.append_array(PackedInt32Array([a, a + SIDES, b, b, a + SIDES, b + SIDES]))
 	for k in KEYS:
 		keys.append(sculpt(k * SPACING))
 
@@ -104,19 +94,6 @@ static func target(p: Vector3, c: float, s: float, rigid: Vector3) -> Vector3:
 	var inner := smoothstep(-9., 20., y)
 	result = rigid.lerp(result, 1. - inner * (1. - smoothstep(.19, .88, s)))
 	return rigid.lerp(result, 1. - smoothstep(127., 198., u))
-
-
-# Signed volume of the patch with planar caps at its two ends.
-func volume(points: PackedVector3Array) -> float:
-	var sum := 0.
-	for j in range(0, indices.size(), 3):
-		sum -= points[indices[j]].dot(points[indices[j + 1]].cross(points[indices[j + 2]]))
-	var end := points.size() - SIDES
-	for j in SIDES:
-		var k := (j + 1) % SIDES
-		sum -= points[0].dot(points[j].cross(points[k]))
-		sum += points[end].dot(points[end + j].cross(points[end + k]))
-	return sum / 6.
 
 
 # Changing only the Z coordinates makes volume linear in the applied
@@ -168,49 +145,15 @@ func pose(degrees: float, roll: float, correct: bool) -> PackedVector3Array:
 	var h := deg_to_rad(angle) * .5
 	var c := cos(h)
 	var s := sin(h)
-	var key := mini(int(angle / SPACING), KEYS - 2)
-	var t := angle / SPACING - key
-	var a := keys[maxi(0, key - 1)]
-	var b := keys[key]
-	var d := keys[key + 1]
-	var e := keys[mini(KEYS - 1, key + 2)]
-	var w := t * t * (3. - 2. * t)
-	var l := t * (1. - t) * (1. - t) * (1. if key == 0 else .5)
-	var r := t * t * (t - 1.) * (1. if key == KEYS - 2 else .5)
+	var deltas := interpolate(keys, angle, SPACING) if correct else PackedVector3Array()
 	var points := PackedVector3Array()
 	points.resize(rest.size())
 	for i in rest.size():
 		var p := rest[i]
 		if correct:
-			p += b[i] * (1. - w - r) + d[i] * (w + l) - a[i] * l + e[i] * r
+			p += deltas[i]
 		if roll != 0. and roll_weights[i] > 0.:
 			p = p.rotated(Vector3.RIGHT, roll * roll_weights[i])
 		var k := s * (2. * weights[i] - 1.)
 		points[i] = Vector3(c * p.x - k * p.y, k * p.x + c * p.y, p.z)
 	return points
-
-
-func normals(points: PackedVector3Array) -> PackedVector3Array:
-	var result := PackedVector3Array()
-	result.resize(points.size())
-	for i in RINGS:
-		var prev := maxi(0, i - 1) * SIDES
-		var next := mini(RINGS - 1, i + 1) * SIDES
-		var start := i * SIDES
-		for j in SIDES:
-			var along := points[next + j] - points[prev + j]
-			var around := points[start + (j + 1) % SIDES] - points[start + (j + SIDES - 1) % SIDES]
-			result[start + j] = around.cross(along).normalized()
-	return result
-
-
-func mesh(points: PackedVector3Array) -> ArrayMesh:
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals(points)
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
