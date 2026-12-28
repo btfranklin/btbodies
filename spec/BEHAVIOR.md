@@ -62,7 +62,7 @@ The case, contact marks and floor belong to the workshop.
 The robot measures the hinge plane from each pose. Two fixed-length
 pieces slide along the line between their mounting pins. The hoses bend
 along prescribed arcs. The simulation does not model hydraulic forces or
-cable collisions. Skeletons have simplified extremities and a fixed jaw.
+cable collisions. Skeletons have simplified extremities.
 The three forms pool mesh instances and share immutable part geometry.
 Each body owns its own pose and playback clock.
 
@@ -211,11 +211,16 @@ add-on still provides the joint guide, skeleton and robot.
 
 ## Head and neck
 
-Every form starts with its own head. The body can carry one
-[custom head](../addons/btbodies/README.md#head-attachments) or leave the neck
-exposed. Switching forms preserves this choice. Detaching returns a
-custom node to its caller. Restoring selects the current form's head.
-The runtime depends only on Seedpath.
+Each form starts with a bare neck. The guide marks the skull pivot
+with a joint. The body can carry one [head](../addons/btbodies/README.md#head-attachments)
+through any number of form changes. Detaching returns the node to its
+caller. The runtime depends only on Seedpath.
+
+The workshop passes `rig.identity` to BTFaces to generate a skull for
+the skeleton or a robot head for the machine. When the selected form
+changes, the workshop replaces the attachment to match. The joint
+guide shows the pivot on its own. Both **Compare** panes share the
+same identity and retain their heads through changes of motion.
 
 The eye midpoint lies 18 mm above and 65 mm forward of the skull
 landmark at 1.74 m height. Both distances scale with body height and

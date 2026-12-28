@@ -2,6 +2,8 @@ extends Node3D
 ## Run this scene with F6. The only add-ons it uses are BTBodies and Seedpath.
 const SPACING := .665
 const Surveyor := preload("surveyor.tscn")
+var bodies: Array[BTBodies.Body] = []
+var titles: Array[Label] = []
 
 
 func _ready():
@@ -29,13 +31,12 @@ func _ready():
 		body.position.x = (i - 1) * SPACING
 		body.rotation.y = PI + .42
 		add_child(body)
-		if i == 1:
-			body.attach_head(Surveyor.instantiate())
-		elif i == 2:
-			body.detach_head()
+		bodies.append(body)
+		if i > 0:
+			body.attach_head(Surveyor.instantiate(), 1. if i == 1 else 1.25)
 		body.walk()
 		var title := Label.new()
-		title.text = ["Built-in head", "Custom head", "Headless"][i]
+		title.text = ["Body alone", "Custom head", "Custom head at 125%"][i]
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_font_size_override("font_size", 23)
 		title.add_theme_color_override("font_color", Color("72e1cb"))
@@ -45,3 +46,13 @@ func _ready():
 		title.offset_right = title.offset_left + 310
 		title.offset_top = 32
 		add_child(title)
+		titles.append(title)
+
+
+func _unhandled_key_input(event: InputEvent):
+	if event.is_action_pressed("ui_accept"):
+		var source := 0 if bodies[0].get_head() else 1
+		var target := 1 - source
+		bodies[target].attach_head(bodies[source].detach_head())
+		titles[source].text = "Body alone"
+		titles[target].text = "Custom head"

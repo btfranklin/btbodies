@@ -27,38 +27,27 @@ func set_form(form: Figure.Form) -> void:
 
 ## The body owns the node until detach_head returns it to the caller.
 func attach_head(head: Node3D, size := 1.) -> bool:
-	if _has_attachment() or not is_instance_valid(head) or head.get_parent() != null:
+	if get_head() or not is_instance_valid(head) or head.get_parent() != null:
 		return false
 	if head == self or head.is_ancestor_of(self):
 		return false
 	_attachment = HeadAttachment.create(head, size)
 	if not _attachment:
 		return false
-	figure.show_head = false
 	figure.add_child(head)
 	_refresh()
 	return true
 
 
-## Leave the neck visible. A built-in head has no separate node to return.
+## Return the attached node to the caller, or null for a bare neck.
 func detach_head() -> Node3D:
-	var head: Node3D
-	if _has_attachment():
-		head = _attachment.node
+	var head := get_head()
+	if head:
 		figure.remove_child(head)
 		_attachment.release()
 	_attachment = null
-	figure.show_head = false
 	_refresh()
 	return head
-
-
-func restore_head() -> bool:
-	if _has_attachment():
-		return false
-	figure.show_head = true
-	_refresh()
-	return true
 
 
 func walk() -> void:
@@ -79,19 +68,19 @@ func seek(cycle: float) -> void:
 	_refresh()
 
 
-func _has_attachment() -> bool:
+func get_head() -> Node3D:
 	if not _attachment:
-		return false
+		return null
 	var head := _attachment.node
 	if is_instance_valid(head) and head.get_parent() == figure:
-		return true
+		return head
 	_attachment = null
-	return false
+	return null
 
 
 func _refresh():
 	var unit := rig.height / 1.74
-	figure.show_upper_neck = not (_has_attachment() and _attachment.apply(pose, unit))
+	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit))
 	figure.pose(pose, unit)
 
 

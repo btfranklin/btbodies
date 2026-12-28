@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/abe9306686c962d9ef9ea011bd9e6fa069b93025.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/e356b1aa4abf236fd0c853e22aacd2a1c66bebce.zip).
 
 ```sh
 python3 tools/setup.py
@@ -20,7 +20,8 @@ positions, corrective deformation, finger lengths, handle contact,
 sole clearance, planted skin drift, full-body seams, workshop state and generated example
 code. Godot errors and leak reports fail the check.
 Run `godot --headless --script tests/check_heads.gd` after import to
-check eye placement, collar fitting, portrait reuse and node ownership.
+check eye placement, skull and robot attachments, collar fitting,
+portrait reuse and node ownership.
 The package check installs the ZIP, Seedpath and the head example
 into a clean game without BTFaces. It compares body and eye transforms
 before and after exporting and running a pack. The add-on ZIP contains
@@ -88,7 +89,7 @@ motions across all six builds.
 
 ## Source geometry
 
-The rigid assemblies are original shapes built by
+The 16 rigid body assemblies are original shapes built by
 [the mesh generator](../tools/model/parts.py). The generator uses millimetres
 and writes triangles, normals and vertex colors. The [packer](../tools/model/pack.gd)
 saves the named surfaces in metres. Rebuild only when changing geometry.
@@ -105,9 +106,12 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with collar fitting](https://github.com/btfranklin/btfaces/commit/abe9306686c962d9ef9ea011bd9e6fa069b93025)
+[revision with all three head types](https://github.com/btfranklin/btfaces/commit/e356b1aa4abf236fd0c853e22aacd2a1c66bebce)
 by hashing the extracted add-on files. It preserves installed copies.
-An existing BTFaces installation needs `skin_color` and `fit_neck`.
+An existing BTFaces installation needs `generate_head`, `skin_color` and
+`fit_neck`. If setup reports an older copy, move `addons/btfaces` outside
+the project and rerun `python3 tools/setup.py`. This keeps any edits
+in the old copy safe.
 Keep the MIT licenses and ICT credits in `addons/btfaces` when sharing
 the workshop. The runtime BTBodies ZIP needs only Seedpath.
 

@@ -45,10 +45,6 @@ func part(key: String, p: Vector3, frame: Basis, stretch := Vector3.ONE):
 	place(assemblies[key], p, frame.scaled_local(stretch))
 
 
-func fixed(key: String, p: Vector3, frame: Basis):
-	part(key, p, frame, Vector3.ONE * scale_unit)
-
-
 func dress(body: Dictionary) -> bool:
 	actuators.clear()
 	if form == Form.GUIDES:
@@ -60,8 +56,6 @@ func dress(body: Dictionary) -> bool:
 	var hips := basis(body.sides[1].hip - body.sides[0].hip, UP)
 	if not body.has("box"):
 		hips = Basis(hips.z, asin((body.sides[1].hip - body.sides[0].hip).normalized().y)) * hips
-	# Preserve a forward gaze as the thorax swings. Look down toward the case.
-	var look := Basis(RIGHT, .21 + chest.y.z * .36 if body.has("box") else .0)
 	var p: Vector3 = body.pelvis
 	var c: Vector3 = body.collar
 	var h: Vector3 = body.skull
@@ -69,8 +63,6 @@ func dress(body: Dictionary) -> bool:
 	var length: float = p.distance_to(c) / .52
 	var hip_span: float = body.sides[1].hip.distance_to(body.sides[0].hip) / .184
 	if machine:
-		if show_head:
-			fixed("sensor", h, look)
 		part("engine", c, chest, Vector3(w, length, u))
 		part("axle", p, hips, Vector3(hip_span, u, u))
 		link(c, body.neck, .074, BLACK, "rod")
@@ -99,8 +91,6 @@ func dress(body: Dictionary) -> bool:
 				RUBBER
 			)
 	else:
-		if show_head:
-			fixed("skull", h, look)
 		part("cage", c, chest, Vector3(w, length, u))
 		part("pelvis", p, hips, Vector3(hip_span, u, u))
 		var neck_base := c - chest.z * .065 * u

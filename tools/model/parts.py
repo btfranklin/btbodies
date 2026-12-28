@@ -18,8 +18,6 @@ zero = np.zeros(3)
 bone = "e5d3a9"
 ivory = "f5e6c7"
 umber = "b49b76"
-ash = "46372f"
-dark = "1b1719"
 
 
 def unit(v):
@@ -121,73 +119,12 @@ def sculpt(p, r, k=3, cut=False, xy=0, yz=0, xz=0):
         d = -d
 
 
-def bake(tris, skull=False):
+def bake(tris):
     v, f, _, _ = marching_cubes(d, 0)
     v, f = simplify(v, f, target_count=tris)
     v = v * spacing + origin
-    a, b, c = v.T
     colors = np.tile([0.91, 0.84, 0.68], (len(v), 1))
-    if skull:
-        orbit = np.sqrt(((np.abs(a) - 32) / 24) ** 2 + ((b - 2) / 22) ** 2)
-        nose = np.sqrt((a / 13) ** 2 + ((b + 23) / 18) ** 2)
-        deep = np.maximum(
-            (orbit < 1.1) * np.clip((74 - c) / 21, 0, 1),
-            (nose < 1.2) * np.clip((86 - c) / 15, 0, 1),
-        )
-        colors *= 1 - 0.92 * (deep * (c > 20))[:, None]
     surface(v, f, bone, np.zeros(3), colors=colors)
-
-
-def cranium():
-    field([-95, -117, -117], [95, 125, 122], 1.65)
-    sculpt((0, 41, -11), (74, 69, 94))
-    sculpt((0, 13, -44), (66, 51, 59), 10)
-    sculpt((0, 42, 43), (65, 53, 45), 10)
-    sculpt((0, 0, 29), (60, 38, 48), 7)
-    sculpt((0, -32, 66), (38, 27, 29), 5)
-    sculpt((0, 3, 84), (10, 29, 13), 6)
-    for s in (-1, 1):
-        sculpt((s * 31, 23, 72), (30, 12, 17), 4, xy=-s * 0.25)
-        sculpt((s * 54, -12, 51), (14, 20, 24), 6)
-        sculpt((s * 62, -10, 24), (7, 8, 38), 5)
-        sculpt((s * 41, -20, 67), (21, 10, 15), 6, xy=s * 0.6)
-        sculpt((s * 31, -34, 59), (12, 21, 21), 4, xy=-s * 0.4)
-        sculpt((s * 32, 1, 78), (22, 19, 33), 2, True, xy=-s * 0.13, xz=-s * 0.20)
-        sculpt((s * 5, -24, 89), (6.6, 13, 20), 1.7, True, xy=s * 0.19)
-    sculpt((0, -12, 90), (6, 12, 20), 1.5, True)
-    bake(6200, True)
-    # Mandible, condyles and dental arch.
-    for s in (-1, 1):
-        rings(
-            [
-                (s * 53, -15, 11),
-                (s * 50, -37, 13),
-                (s * 47, -70, 18),
-                (s * 37, -80, 53),
-                (s * 22, -87, 74),
-                (0, -89, 81),
-            ],
-            [[8, 8], [6, 13], [6, 15], [8, 9], [8, 10], [7, 11]],
-            bone,
-            14,
-        )
-        oval([s * 51, -16, 12], [9, 8, 9])
-    oval([0, -90, 80], [21, 10, 10])
-    oval([0, -65, 68], [32, 12, 16], dark)
-    for i in range(-6, 7):
-        t = i * 0.205
-        for row in (0, 1):
-            oval(
-                [
-                    34 * np.sin(t),
-                    -56 - row * 13 + 4 * abs(t),
-                    53 + (39 - row * 3) * np.cos(t),
-                ],
-                [3.95, 8, 5],
-                ivory,
-                9,
-            )
-    save("skull")
 
 
 def pelvis():
@@ -423,34 +360,6 @@ def pin(p, r, w):
 
 
 def machine():
-    # Offset rangefinder and inspection lamp
-    box([0, 6, -7], [152, 117, 146], iron, 18)
-    box([0, 36, -10], [165, 73, 154], paint, 14)
-    box([0, 12, 53], [150, 75, 44], black, 12)
-    for j in [-1, 1]:
-        box([j * 74, -8, -13], [20, 71, 89], brass, 7)
-        pipe([j * 78, 0, -8], [j * 95, 0, -8], 27, black, 18)
-        pipe([j * 95, 0, -8], [j * 100, 0, -8], 17, silver)
-        pipe([j * 100, 0, -8], [j * 104, 0, -8], 9, iron, 6)
-        for h in range(4):
-            box([j * 45, -37 + h * 6, 57], [25, 4, 8], silver, 1)
-        pipe([j * 52, -13, -61], [j * 52, 80, -61], 7, black)
-    for x, r in [(-24, 33), (36, 19)]:
-        for z1, z2, f, color in [
-            (66, 80, 1, silver),
-            (80, 89, 0.91, iron),
-            (89, 96, 0.82, rubber),
-            (96, 99, 0.68, blue),
-            (99, 101, 0.48, "e5fff9"),
-        ]:
-            pipe([x, 13, z1], [x, 13, z2], r * f, color, 24)
-    box([0, -36, 37], [70, 37, 68], black, 5)
-    for j in range(-3, 4):
-        box([j * 9, -37, 73], [4, 23, 6], silver, 1)
-    pipe([54, 56, -62], [54, 149, -62], 3.4, silver)
-    pipe([54, 131, -62], [54, 153, -62], 5, red)
-    save("sensor")
-
     box([0, -94, -17], [186, 202, 136], iron, 25)
     box([0, -63, -7], [252, 128, 161], black, 18)
     box([0, -47, -22], [300, 79, 133], paint, 17)
@@ -556,7 +465,6 @@ def machine():
 
 if __name__ == "__main__":
     with Path("parts.bin").open("wb") as file:
-        cranium()
         pelvis()
         cage()
         shoulder()

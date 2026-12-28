@@ -12,10 +12,10 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
-# The neck attachment is in BTFaces source ahead of its first release.
-REVISION = "abe9306686c962d9ef9ea011bd9e6fa069b93025"
+# The head generators are in BTFaces source ahead of its first release.
+REVISION = "e356b1aa4abf236fd0c853e22aacd2a1c66bebce"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "011073f8e59caca95eb406ce515cb47f7fabbcce184084a53a136bfbcacf262d"
+FACES_SHA256 = "aa2c9b56af1965138a31293d7d82f4f805b301611dd23e54152ebad53ebbb3e9"
 
 
 def addon_digest(folder):
@@ -31,6 +31,11 @@ def addon_digest(folder):
 def install(name, script, url, archive):
     target = ROOT / "addons" / name
     if (target / script).is_file():
+        if name == "btfaces" and "func generate_head(" not in (target / script).read_text():
+            raise SystemExit(
+                "The workshop needs BTFaces with skull and robot head generation. "
+                "Move addons/btfaces outside the project and rerun setup to install it."
+            )
         print(f"Using existing {name}.")
         return
     if target.exists():

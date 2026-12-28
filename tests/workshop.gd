@@ -15,7 +15,16 @@ func run():
 		app.set_form(form)
 		assert(app.bodies[0].phase == .34)
 		assert(app.bodies[1].visible == (form == 3))
+		if form == 0:
+			assert(app.bodies[0].get_head() == null)
+		else:
+			assert(app.bodies[0].get_head().name == ("Robot" if form == 2 else "Skull"))
+	var skull: MeshInstance3D = app.bodies[0].get_head()
+	var robot: MeshInstance3D = app.bodies[1].get_head()
+	assert(robot.name == "Robot")
 	app.set_motion(true)
+	assert(app.bodies[0].get_head() == skull)
+	assert(app.bodies[1].get_head() == robot)
 	assert(app.bodies[0].pose.box == app.bodies[1].pose.box)
 	var first: Dictionary = app.bodies[0].pose
 	app.next_id()
@@ -38,6 +47,12 @@ func run():
 	assert(consumer.get_child_count() == 2)
 	assert(consumer.get_child(0).rig.seed.equals(app.bodies[0].rig.seed))
 	assert(consumer.get_child(0).rig.width == app.bodies[0].rig.width)
+	for i in 2:
+		var copied: MeshInstance3D = consumer.get_child(i).get_head()
+		var shown: MeshInstance3D = app.bodies[i].get_head()
+		assert(copied.name == shown.name)
+		var points := copied.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		assert(points == shown.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	consumer.free()
 	app.open_lab(app.Tab.ELBOW)
 	assert(app.lab.visible and not app.ui.visible)

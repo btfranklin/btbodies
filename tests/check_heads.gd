@@ -25,6 +25,7 @@ func _initialize():
 		body.free()
 	var body := generator.generate(person)
 	check_ownership(body)
+	check_rigid_heads(body)
 	check_portrait(body)
 	body.free()
 	print("Completed check_heads")
@@ -80,19 +81,40 @@ func check_ownership(body: BTBodies.Body):
 	head.add_child(anchor)
 	assert(not body.attach_head(head))
 	anchor.free()
-	var count := body.figure.cursor
-	assert(body.detach_head() == null)
-	assert(body.figure.cursor < count)
+	assert(body.get_head() == null and body.detach_head() == null)
 	assert(body.attach_head(head))
-	assert(not body.restore_head())
+	assert(body.get_head() == head)
+	var spare := Node3D.new()
+	assert(not body.attach_head(spare))
+	assert(spare.get_parent() == null and body.get_head() == head)
+	spare.free()
 	var eyes := body.figure.transform * head.transform
 	assert(eyes.basis.orthonormalized().is_equal_approx(Basis.IDENTITY))
 	assert(body.figure.show_upper_neck)
 	assert(body.detach_head() == head)
-	assert(body.restore_head() and body.figure.cursor == count)
+	assert(body.get_head() == null and body.figure.show_upper_neck)
 	assert(body.attach_head(head))
 	head.free()
-	assert(body.restore_head())
+	assert(body.get_head() == null)
+
+
+func check_rigid_heads(body: BTBodies.Body):
+	var faces := BTFaces.new()
+	for kind in [BTFaces.HeadType.SKULL, BTFaces.HeadType.ROBOT]:
+		var skull: bool = kind == BTFaces.HeadType.SKULL
+		body.set_form(BTBodies.Form.SKELETON if skull else BTBodies.Form.ROBOT)
+		var head := faces.generate_head(body.rig.identity, kind)
+		assert(body.attach_head(head))
+		assert(head.get_parent() == body.figure)
+		body.walk()
+		body.seek(.28)
+		var eyes := head.transform
+		assert(eyes.origin.is_equal_approx(Attachment.eyes(body.pose, body.rig.height / 1.74).origin))
+		body.lift()
+		body.seek(.5)
+		assert(head.transform.basis.z.y > eyes.basis.z.y)
+		assert(body.detach_head() == head)
+		head.free()
 
 
 func check_portrait(body: BTBodies.Body):

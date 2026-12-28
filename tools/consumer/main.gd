@@ -35,7 +35,7 @@ func _ready():
 		eyes = head.transform * marker.transform
 		data.append(eyes.origin)
 		data.append(eyes.basis.z)
-		if eyes.basis.z.y <= 0. or body.detach_head() != head or not body.restore_head():
+		if eyes.basis.z.y <= 0. or body.get_head() != head or body.detach_head() != head:
 			get_tree().quit(1)
 			return
 		head.free()

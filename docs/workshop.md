@@ -11,12 +11,18 @@ seed** for the natural range of the generator or choose **Male** or
 **Female** to shift that range. Read **Hip joint span** to see the
 distance between the sockets. Change forms at any time.
 
+BTFaces builds the skull and robot head from the same ID. **Next**
+changes both heads. Changing the build or pelvis preserves their
+designs and fits them to the new body size. **Joint guide** shows
+the skull pivot on the upper neck.
+
 - Drag horizontally to orbit. Scroll to zoom. Home resets the view.
 - Press Space to pause or resume and S to toggle quarter speed.
 - Drag the slider or tap an arrow key to pause and inspect a pose.
 - Choose **Lift case** to inspect hand contact and knee flexion.
 - **Copy example** copies statements to paste inside a Node3D method.
-  They recreate the identity, build, pelvis, form and motion. Supply a camera,
+  They recreate the identity, build, pelvis, form, head and motion.
+  The robot and skeleton examples use BTFaces. Supply a camera,
   lighting, world translation and any case or floor in your scene.
 
 To inspect the shoulders, choose **Skeleton** or **Joint guide**,

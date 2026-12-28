@@ -7,11 +7,11 @@ Give a skeleton and a robot the same [Seedpath](https://github.com/btfranklin/se
 identity to see the same gait expressed by bones and hydraulic linkages.
 Use the joint guide to inspect the motion underneath.
 
-The project is experimental. You can use the three rigid forms in a game
-today. In the workshop, [Full body](docs/workshop.md#full-body) pairs
-each human figure with a [BTFaces](https://github.com/btfranklin/btfaces)
-portrait from the same identity. The individual labs let you examine
-each joint up close.
+The three rigid forms are available in the library. The workshop adds
+skulls and robot heads from [BTFaces](https://github.com/btfranklin/btfaces)
+using each body's identity. The experimental [Full body](docs/workshop.md#full-body)
+study pairs human skin with a portrait from the same identity. The
+individual labs let you examine each joint up close.
 
 ## Run the workshop
 
@@ -40,8 +40,9 @@ a case handle. Press **3** to inspect contact along the bar.
 Open **Ankle & foot** for the roll from heel to toe. Press **3** to
 see contact from below or **4** to watch both feet during a stride.
 
-Change **Person ID** in **Body motion** to generate a different face and
-gait. The same ID keeps its face when you change the build.
+Change **Person ID** in **Body motion** to generate a different skull,
+robot head, human portrait and gait. Changing the build keeps the
+same heads.
 
 ![Four generated people in the workshop comparison](docs/images/people.jpg)
 
@@ -56,7 +57,9 @@ Scroll over a joint to zoom both panes together.
 Install Seedpath for Godot 0.1.0 or later and copy
 [`addons/btbodies`](addons/btbodies/README.md) into your project's
 `addons` folder. The library works without the workshop, Python or BTFaces.
-No autoload or editor plugin is required.
+No autoload or editor plugin is required. The body starts with a bare
+neck. You can [attach a generated head](addons/btbodies/README.md#generated-heads)
+or supply your own scene.
 
 ```gdscript
 var person := Seedpath.create(2857927792).child("person", "port/00")
@@ -67,9 +70,9 @@ body.walk()
 
 To try a [custom head](addons/btbodies/README.md#head-attachments),
 open [the head example](examples/heads/heads.tscn) and press F6. Three
-robots walk in step with a built-in head, a single-lens head and an
-exposed neck. The [single-lens scene](examples/heads/surveyor.tscn)
-uses one marker and needs no script.
+robots walk in step. Press Space to move the [single-lens head](examples/heads/surveyor.tscn)
+between the first two robots. The third wears a larger copy. This
+example needs only BTBodies and Seedpath.
 
 See the [guides](docs/README.md) for controls, tests, source geometry
 and packaging. BTBodies is available under the [MIT license](LICENSE).

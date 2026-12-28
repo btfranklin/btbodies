@@ -20,6 +20,10 @@ const GREEN := Color("75e2c6")
 const AMBER := Color("ffc17f")
 const FORMS := ["Joint guide", "Skeleton", "Robot", "Compare"]
 const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT]
+const HEAD_TYPES := {
+	BTBodies.Form.SKELETON: BTFaces.HeadType.SKULL,
+	BTBodies.Form.ROBOT: BTFaces.HeadType.ROBOT,
+}
 const AREA := Vector2i(1052, 708)
 var ui := Control.new()
 var world := SubViewport.new()
@@ -52,6 +56,7 @@ var dragging := false
 var sequence := 0
 var identity := "port/00"
 var generator := BTBodies.new()
+var faces := BTFaces.new()
 
 
 func put(parent: Node, item: Control, x: float, y: float, w: float, h: float):
@@ -304,8 +309,24 @@ func set_form(index: int):
 		stages[i].visible = shown
 		names[i].visible = shown
 		names[i].text = FORMS[variant].to_upper()
-		bodies[i].set_form(VIEWS[variant])
+		if shown:
+			dress(bodies[i], VIEWS[variant])
 	refresh()
+
+
+func dress(body: BTBodies.Body, variant: BTBodies.Form):
+	if body.figure.form == variant and body.get_head():
+		return
+	var previous := body.detach_head()
+	if previous:
+		previous.free()
+	body.set_form(variant)
+	if variant in HEAD_TYPES:
+		var head := faces.generate_head(body.rig.identity, HEAD_TYPES[variant])
+		if not body.attach_head(head):
+			if head:
+				head.free()
+			push_error("Could not attach the generated head.")
 
 
 func set_motion(is_lift: bool):
@@ -412,12 +433,19 @@ func example() -> String:
 	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
 	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
 	for i in 2 if form == 3 else 1:
-		var key: String = BTBodies.Form.find_key(VIEWS[index + i])
+		var variant: BTBodies.Form = VIEWS[index + i]
+		var key: String = BTBodies.Form.find_key(variant)
 		var variable := key.to_lower()
 		code += (
 			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s)\n"
 			% [variable, key, build_name, profile]
 		)
+		if variant in HEAD_TYPES:
+			var kind: String = BTFaces.HeadType.find_key(HEAD_TYPES[variant])
+			code += (
+				"%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.%s))\n"
+				% [variable, kind]
+			)
 		code += "add_child(%s)\n" % variable
 		if form == 3:
 			code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]

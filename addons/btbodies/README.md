@@ -57,10 +57,15 @@ MIT license with copies. Seedpath has its own MIT notice.
 
 ## Head attachments
 
-Any of the three forms can wear a custom head. A rigid head needs only
-a Godot `Node3D`. You choose the mesh, materials, topology, face rig and
-animation. BTBodies controls the root transform. Animate its children
-for expressions or moving parts.
+All three forms start with a bare neck. BTBodies places the head and
+moves it with the rig. You can [generate one with BTFaces](#generated-heads)
+or attach a scene of your own.
+
+### Custom scenes
+
+A rigid head needs only a Godot `Node3D`. You choose the mesh, materials,
+topology, face rig and animation. BTBodies controls the root transform.
+Animate its children for expressions or moving parts.
 
 1. Model in metres for a 1.74 m body. Use +Y up and −Z forward.
 2. Put the root origin midway between the eyes, or at the center of a
@@ -78,16 +83,29 @@ if not body.attach_head(head, 1.0):
     head.free()
 ```
 
-On success the body takes the node, replaces the built-in head and
-keeps the new one through walks, lifts, seeks and form changes. An
-invalid node, marker or size, or an occupied attachment, returns
-`false` and leaves ownership unchanged.
+On success the body takes the node and keeps it through walks, lifts,
+seeks and form changes. An invalid node, marker or size, or an occupied
+attachment, returns `false` and leaves ownership unchanged.
 
-Call `body.detach_head()` to leave the neck exposed. It returns the
-custom node unparented with its original transform restored. Reuse it
-or free it. A built-in head or an already bare neck returns `null`.
-Call `body.restore_head()` to use the current form's built-in head.
-Detach any custom head first or restoration returns `false`.
+Call `body.get_head()` to inspect the attached node without taking it.
+Call `body.detach_head()` to return it unparented with its original
+transform restored. Reuse it or free it. Both methods return `null`
+when the neck is bare.
+
+### Generated heads
+
+Install [BTFaces](https://github.com/btfranklin/btfaces) to generate a
+head from the body's identity. For the robot in the first example,
+add these lines inside `_ready()` after generating the body.
+
+```gdscript
+var head := BTFaces.new().generate_head(body.rig.identity, BTFaces.HeadType.ROBOT)
+body.attach_head(head)
+```
+
+For a skeleton, choose `BTFaces.HeadType.SKULL`. To change heads,
+detach the current head before attaching the new one. The workshop
+makes this choice for you when you switch between robot and skeleton.
 
 ### Optional neck fitting
 
@@ -108,9 +126,8 @@ in local metres. A point on the rim is
 Return `true` when your neck fills the opening or `false` to retain the
 body's upper neck. An optional `clear_collar() -> void` runs on detach.
 
-[BTFaces](https://github.com/btfranklin/btfaces) implements this interface.
-With that optional add-on installed, use the same identity and head size
-as the full-body workshop.
+Human portraits from BTFaces implement this interface. The full-body
+workshop uses this identity and head size.
 
 ```gdscript
 var portrait := BTFaces.new().generate_portrait(body.rig.identity)
