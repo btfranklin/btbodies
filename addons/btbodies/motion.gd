@@ -206,12 +206,18 @@ func walk(cycle: float) -> Dictionary:
 		var flex := .32 + .145 * side * cos(t - .73)
 		# The shoulder leads the hand and retracts on the back swing.
 		place_shoulder(body, limb, side, .26 * swing * a)
-		var out := .095 * side * RIGHT
+		# Allow the hand to pass the outer thigh during weight transfer.
+		# Share the extra reach between the upper arm and forearm, keeping
+		# both segments at their solved lengths.
+		var gap: float = (limb.shoulder.x - limb.hip.x) * side
+		var clearance := .077 * height
+		var extra := -soft_min(0., gap + .029 * arm - clearance, .016) / arm
+		var out := (.095 + extra) * side * RIGHT
 		limb.elbow = (
 			limb.shoulder + (Vector3(0., -cos(angle), sin(angle)) + out).normalized() * arm * .535
 		)
 		angle += flex
-		var lower := (Vector3(0., -cos(angle), sin(angle)) - .45 * out).normalized()
+		var lower := (Vector3(0., -cos(angle), sin(angle)) + (extra - .043) * side * RIGHT).normalized()
 		limb.wrist = limb.elbow + lower * arm * .465
 		limb.hand = limb.wrist + lower * height * .081
 	body.sides = sides

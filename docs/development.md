@@ -128,6 +128,81 @@ ffmpeg -framerate 24 -i "$frames/%04d.png" -c:v libx264 -crf 15 -pix_fmt yuv420p
 ffmpeg -i "$frames/0036.png" -frames:v 1 -q:v 2 docs/images/people.jpg
 ```
 
+## Review the cast
+
+Use a graphical Godot 4.8 session, FFmpeg, ffprobe and Python with Pillow.
+Use the same engine, display and rendering settings for both revisions.
+Keep each revision in its own clean directory with its own dependencies.
+Choose a working directory outside the repository for the frames. When
+reviewing an earlier revision that predates the capture scripts, copy the
+capture drivers and [reach pose](../examples/body/reach_pose.gd) into
+its disposable checkout. Leave the generator itself unchanged.
+
+Run the following from each project root. Keep the same absolute path
+for `work` and change `side` from `before` to `after` on the second run.
+
+```sh
+work="$(mktemp -d)"
+side=before
+revision="$(git rev-parse --short HEAD)"
+out="$work/$side"
+godot --headless --import
+for row in 0 1 2 3 4
+do
+    mkdir -p "$out/$row"
+    godot --audio-driver Dummy --script tools/cast.gd -- "$out/$row" "$revision" "$row"
+done
+mkdir -p "$out/close" "$out/grid"
+godot --audio-driver Dummy --script tools/anatomy.gd -- "$out/close" "$revision"
+godot --audio-driver Dummy --script tools/anatomy.gd -- "$out/grid" "$revision" stills
+```
+
+The [cast renderer](../tools/cast.gd) uses world `2857927792`, sequential
+IDs `port/00` to `port/24` and each person's generated proportions.
+Each row contains 169 frames at 24 fps. Frame 0 starts a shared stride,
+36 starts walking at individual pace and 72 starts a four-second lift.
+The [anatomy renderer](../tools/anatomy.gd) follows Balanced `port/00`
+through eight two-second views. The stills include a surface grid.
+The spread controls only affect generators that implement them.
+
+Use the [proportions review](../tools/proportions.gd) for four builds
+with the female pelvis preset and a matched male and female pelvis walk.
+The portraits use explicit BTFaces grooming and shape controls. Both
+walkers use Balanced `port/11`. The script prints shoulder span, hip
+spacing, heel track, roll amplitude and stride period. Divide 30 by that
+period for the playback frame rate of one cycle.
+
+```sh
+mkdir -p "$out/proportions" "$out/walk" "$out/rear"
+godot --audio-driver Dummy --script tools/proportions.gd -- "$out/proportions"
+godot --audio-driver Dummy --script tools/proportions.gd -- "$out/walk" walk
+godot --audio-driver Dummy --script tools/proportions.gd -- "$out/rear" rear
+```
+
+Run the [CPU profile](../tools/profile_body.gd) separately from capture.
+It generates a fresh body for each of three runs and measures both walk
+and lift at 60 samples per simulated second. Each action gets 60 warm-up
+frames and 600 measured frames. It records first use and reports timings
+in microseconds through mesh submission. Drawing and GPU completion fall
+outside the measurement. Headless mode provides a smoke test only.
+
+```sh
+godot --audio-driver Dummy --disable-render-loop --no-header --script tools/profile_body.gd > "$out/cpu.json"
+```
+
+After both runs, combine the close-ups and create an
+[offline comparison](../tools/compare_cast.py). Replace the two revision
+labels with the commits under review. The output folder must be new.
+
+```sh
+ffmpeg -framerate 24 -i "$work/before/close/%04d.png" -framerate 24 -i "$work/after/close/%04d.png" -filter_complex hstack -c:v libx264 -crf 16 -pix_fmt yuv420p "$work/anatomy.mp4"
+python3 tools/compare_cast.py "$work/before" "$work/after" "$work/review" --before BASE --after CANDIDATE --supplement Anatomy "$work/anatomy.mp4" --supplement Baseline "$work/before/cpu.json" --supplement Candidate "$work/after/cpu.json"
+```
+
+Open `review/index.html` locally. Check the sheets, individual crops,
+movies, contacts and worst measured poses. Keep the whole folder together.
+Save the review outside the repository before cleaning up temporary files.
+
 ## GitHub
 
 The package workflow tests Godot 4.8 and the latest 4.8 patch. The review

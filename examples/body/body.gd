@@ -6,6 +6,7 @@ const Shoulder := preload("../shoulder/shoulder.gd")
 const Elbow := preload("../elbow/elbow.gd")
 const Hand := preload("../hand/hand.gd")
 const Grip := Hand.Grip
+const Digits := preload("digits.gd")
 const SHIRT := Color("287c83")
 const TRIM := Color("ffb663")
 const SHORTS := Color("293d59")
@@ -18,10 +19,14 @@ var skin_color: Color
 var rig: BTBodies.Motion
 var unit: float
 var leg: Leg
-var foot := Foot.new(2, N, 14, 12)
+var foot := Foot.new(2, N, 20, 16)
 var hand := Hand.new()
 var shoulder: Shoulder
 var fingers := {}
+var digit_roots: Array[PackedInt32Array] = []
+var digit_tips := PackedInt32Array()
+var soles: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+var palms: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 var armholes: Array[PackedInt32Array] = []
 var hips: Array[PackedInt32Array] = []
 
@@ -30,12 +35,14 @@ func _init(model: BTBodies.Motion, pigment: Color):
 	skin_color = pigment
 	rig = model
 	unit = rig.height / 1.74
-	leg = Leg.new(rig, 4, N)
+	leg = Leg.new(rig, 2, N)
 	shoulder = Shoulder.new(rig)
 
 
 func pose(body: Dictionary, correct: bool):
 	begin()
+	digit_roots.clear()
+	digit_tips.clear()
 	torso(body)
 	for index in 2:
 		var sign_x := float(2 * index - 1)
@@ -55,6 +62,20 @@ func torso(body: Dictionary):
 	var back_slope := 26. * smoothstep(.15, .73, chest.y.z)
 	var loops: Array[PackedInt32Array] = []
 	var breadth := rig.span * 500. / unit
+	# Carry the side of the rib cage with its collarbone and blade. Their
+	# rest frames mirror about the sternum. Strip the rig scale after
+	# resolving the rest transform so this is a rigid displacement in mm.
+	var girdle := []
+	for index in 2:
+		var side := float(index * 2 - 1)
+		var axes := chest.scaled_local(Vector3(side, 1., 1.))
+		var from_rest := Transform3D(axes, 1000. * (body.collar + axes.x * rig.span * .5)).inverse()
+		var bones := {}
+		for key in ["clavicle", "scapula"]:
+			var placed: Transform3D = body.sides[index][key]
+			var rigid := Transform3D(placed.basis.orthonormalized(), placed.origin * 1000.)
+			bones[key] = rigid * from_rest
+		girdle.append(bones)
 	for i in 30:
 		var frame := chest
 		var center: Vector3 = body.collar * 1000.
@@ -64,7 +85,7 @@ func torso(body: Dictionary):
 		if i < TOP:
 			frame = opening.basis
 			center = opening.origin * 1000. - frame.y * unit * (i * 3.)
-			width = [51., 56., 60., 64., 69.][i]
+			width = [51., 53., 57., 63., 68.][i]
 			depth = width * .93
 			fabric = HEM
 		elif i <= BOTTOM:
@@ -95,8 +116,53 @@ func torso(body: Dictionary):
 				p.z += 10. * maxf(z, 0.) * sin(absf(x) * PI) * Leg.bell(i - 12., 3.)
 				p.z -= 7. * Leg.bell(x, .15) * maxf(0., -z)
 				p.y -= 9. * z * Leg.bell(i - TOP, 2.)
-				p.y -= back_slope * maxf(0., -z) * Leg.bell(i - TOP, 3.)
-			ids.append(vertex(center + frame * p * unit, fabric, i, j / 3.))
+				p.y -= (back_slope + 6.) * maxf(0., -z) * Leg.bell(i - TOP, 3.)
+			if i >= TOP and i <= 21:
+				# Raise the floor of the axilla, then hollow the ribs under
+				# the arm so the medial surface can pass clear of the chest.
+				var hollow := Leg.bell(i - BOTTOM, 4.) * absf(x) ** 4
+				p.y += 43. * hollow
+				p.x -= signf(x) * 24. * hollow
+			if i < TOP:
+				# The fitted neck meets the top ring. Drop the front of the
+				# fabric towards the sternal notch and round the rear band.
+				p.y -= (float(i) / TOP) * (8. * maxf(z, 0.))
+			elif i <= 22:
+				var lateral := absf(x)
+				var anterior := maxf(0., z)
+				var posterior := maxf(0., -z)
+				p.z += 6. * anterior * Leg.bell(i - 7.4 + lateral, 1.2) * sin(PI * lateral)
+				p.z -= 5. * posterior * Leg.bell(i - 10. - lateral, 2.1) * sin(PI * lateral)
+				p.z += 5. * anterior * Leg.bell(i - 13., 2.2) * sin(PI * lateral)
+				p.z += 3. * posterior * Leg.bell(x, .13) * Leg.bell(i - 15., 5.)
+			# Round the four corners of each armhole on the rib cage. Fade
+			# the same deformation into neighbouring torso rings.
+			var across_hole := (posmod(j + 12, 24) - 12) / 4.
+			var down_hole := (i - TOP - 4.) / 4.
+			var square := maxf(absf(across_hole), absf(down_hole))
+			if i >= TOP and square >= 1. and square < 1.8:
+				var roundness := (1. - square / Vector2(across_hole, down_hole).length())
+				roundness *= .88 * (1. - smoothstep(1., 1.8, square))
+				p.y += 64. * down_hole * roundness
+				var new_angle := a - across_hole * PI / 6. * roundness
+				p.x += width * (cos(new_angle) - x)
+				p.z += depth * (sin(new_angle) - z)
+			var point := center + frame * p * unit
+			if i >= TOP and i < 21:
+				var bones: Dictionary = girdle[int(x > 0.)]
+				var back: Vector3 = bones.scapula * point
+				var leading: Vector3 = bones.clavicle * point
+				var follow := smoothstep(.22, .95, absf(x)) * (1. - smoothstep(8., 20., i))
+				point = point.lerp(back.lerp(leading, smoothstep(-.5, .5, z)), .7 * follow)
+			ids.append(vertex(point, fabric, i, j / 3.))
+		if i == TOP:
+			# Spread the shoulder load into the outer collar on a deep lean.
+			# The fitted neck itself stays fixed to the attachment frame.
+			for j in CHEST:
+				var edge := points[ids[j]] - points[loops[TOP - 1][j]]
+				var pull := edge * .25 * smoothstep(61., 92., edge.length() / unit)
+				points[loops[TOP - 1][j]] += pull
+				points[loops[TOP - 2][j]] += .32 * pull
 		if i > 0:
 			join(loops.back(), ids, false, i > TOP and i <= BOTTOM)
 		loops.append(ids)
@@ -155,25 +221,31 @@ func lower_limb(
 		var d := -leg.rest[i * N].y / unit
 		for j in N:
 			var p: Vector3 = limb.hip * 1000. + mirror * thigh[i * N + (j + 8) % N]
-			if d < 135.:
+			if i < leg.hip_ring + 16:
 				var edge := points[hips[0 if flip else 1][j]]
 				var medial := smoothstep(.2, 1., -cos(TAU * j / N))
 				var f := smoothstep(-55., 100., d)
 				var target: Vector3 = (
-					limb.hip * 1000. + mirror * thigh[(leg.hip_ring + 7) * N + (j + 8) % N]
+					limb.hip * 1000. + mirror * thigh[(leg.hip_ring + 16) * N + (j + 8) % N]
 				)
-				p = edge.lerp(p, f).lerp(edge.lerp(target, (i - leg.hip_ring + 1) / 8.), medial)
+				p = edge.lerp(p, f).lerp(edge.lerp(target, (i - leg.hip_ring + 1) / 17.), medial)
 				p.x = (
 					body.pelvis.x * 1000.
 					+ mirror.x * maxf(3. * unit, mirror.x * (p.x - body.pelvis.x * 1000.))
 				)
-			# Blend the calf into the narrower ankle along their common shin.
-			var k := leg.rings - i
-			if k <= 6:
-				var sample := 5. - .68 * k
-				var start := floori(sample) * N + posmod(-j, N)
-				var ankle := lower[start].lerp(lower[start + N], sample - floorf(sample))
-				p = p.lerp(anchor + turn * ankle, smoothstep(7., 1., k))
+			# The leg and ankle studies each include a calf belly. Keep the
+			# upper belly and continue its tangent down to the Achilles.
+			var start := leg.knee_ring + 12
+			if i > start:
+				var id := start * N + (j + 8) % N
+				var top: Vector3 = limb.hip * 1000. + mirror * thigh[id]
+				var entry := (mirror * (thigh[id] - thigh[id - N])).normalized()
+				var end := 8 * N + posmod(-j, N)
+				var bottom := anchor + turn * lower[end]
+				var exit := (turn * (lower[end + N] - lower[end - N])).normalized()
+				var handle := top.distance_to(bottom) / 3.
+				var t := float(i - start) / (leg.rings - start)
+				p = top.bezier_interpolate(top + entry * handle, bottom - exit * handle, bottom, t)
 			row.append(p)
 		var color := SHORTS if d < 182. else skin_color
 		if d >= 151. and d < 182.:
@@ -181,24 +253,68 @@ func lower_limb(
 		var ids := ring(row, color, i)
 		join(last, ids, flip)
 		last = ids
-	for i in range(5, foot.sole.rings):
+	var foot_start := points.size()
+	for i in range(8, foot.sole.rings - 6):
 		var row := PackedVector3Array()
 		for j in N:
 			row.append(anchor + turn * lower[i * N + posmod(-j, N)])
 		var ids := ring(row, skin_color, i)
 		join(last, ids, flip)
 		last = ids
-	var start := foot.sole.rings * N
+	var roots: Array[PackedVector3Array] = []
+	var toes := []
+	var spread: float = limb.get("toe_spread", 0.)
 	for digit in 5:
-		for i in foot.toe.rings:
+		var rows: Array[PackedVector3Array] = []
+		var start := foot.sole.rings * N + digit * foot.toe.rings * foot.toe.sides
+		for i in range(10, foot.toe.rings):
 			var row := PackedVector3Array()
+			var shift := (2. - digit) * spread * smoothstep(5., 19., i) * 2.5
 			for j in foot.toe.sides:
-				row.append(anchor + turn * lower[start])
-				start += 1
-			var ids := ring(row, skin_color, i)
-			if i > 0:
-				join(last, ids, not flip)
+				var p := lower[start + i * foot.toe.sides + posmod(4 - j, foot.toe.sides)]
+				p.x += shift
+				row.append(anchor + turn * p)
+			rows.append(row)
+		roots.append(rows[0])
+		toes.append(rows)
+	var holes := Digits.sockets(self, Digits.rotate(last, N / 4), roots, skin_color, flip)
+	for d in 5:
+		finish_digit(holes[d], toes[d], flip, true)
+	soles[int(not flip)] = Vector2i(foot_start, points.size())
+
+
+func finish_digit(root: PackedInt32Array, rows: Array[PackedVector3Array], flip: bool, toe := false):
+	digit_roots.append(root)
+	var last := root
+	for i in rows.size() - 1:
+		var ids := ring(rows[i], skin_color, i + 1)
+		if building:
+			# A low-contrast nail bed sits on the dorsal surface.
+			var progress := float(i) / (rows.size() - 1)
+			var plate := smoothstep(.58 if toe else .73, .84, progress)
+			for j in range(6, 11):
+				var mix: float = plate * (.20 if abs(j - 8) < 2 else .08)
+				colors[ids[j]] = skin_color.lerp(Color("ffd1bc"), mix)
+		join(last, ids, flip)
+		last = ids
+	var tip := Digits.tip(rows.back())
+	if toe:
+		# The final sampled interval covers much of the curved toe pad.
+		# Resolve its quarter ellipse instead of ending in a flat fan.
+		var rim := rows[-2]
+		var center := Digits.tip(rim)
+		for angle in [PI / 6., PI / 3.]:
+			var row := PackedVector3Array()
+			for p in rim:
+				var q := center.lerp(tip, sin(angle)) + (p - center) * cos(angle)
+				# Flatten the new part of the pad against the same support plane.
+				q.y = maxf(0., q.y)
+				row.append(q)
+			var ids := ring(row, skin_color, rows.size())
+			join(last, ids, flip)
 			last = ids
+	digit_tips.append(points.size())
+	cap(last, tip, skin_color, flip)
 
 
 func upper_limb(
@@ -216,21 +332,32 @@ func upper_limb(
 		chest = Basis.FLIP_X * chest * Basis.FLIP_X
 	var swing := Basis(Quaternion(-chest.y, upper))
 	var arm := swing * chest
+	# The flexion plane records humeral roll as well as the elbow bend.
+	# Ease its influence near extension, where that plane becomes ambiguous.
+	var bend_plane := lower.slide(upper)
+	var roll := arm.z.signed_angle_to(bend_plane.normalized(), upper)
+	roll *= smoothstep(.04, .24, bend_plane.length())
+	arm = Basis(upper, clampf(roll, -1.31, 1.31)) * arm
+	var armhole := last
+	var boundary := PackedVector3Array()
+	for id in armhole:
+		boundary.append(points[id] * mirror / unit)
+	var sleeve := preload("shoulder_surface.gd").new(boundary, origin * mirror / unit, chest, arm)
 	# Transport the shoulder contours from the rib cage to the moving arm.
-	for i in range(1, 13):
-		var f := i / 12.
+	for i in range(1, sleeve.ROWS + 1):
+		var f := float(i) / sleeve.ROWS
 		var row := PackedVector3Array()
 		var contour := (48 + i * 4) * Shoulder.SIDES
-		for j in N:
-			var a := TAU * j / N
-			var p := shoulder.rest[contour + roundi(j * float(Shoulder.SIDES) / N)]
-			var w := smoothstep(.06, .92, f + .08 * cos(a))
-			var radial := (chest * p).lerp(arm * p, w)
-			if correct:
-				radial = chest.slerp(arm, w) * p
-			var boundary := points[armholes[0 if flip else 1][j]]
-			var q := origin + mirror * radial * unit
-			row.append(boundary.lerp(q, smoothstep(-.1, .49, f)))
+		if correct:
+			for point in sleeve.section(f):
+				row.append(point * mirror * unit)
+		else:
+			for j in N:
+				var a := TAU * j / N
+				var p := shoulder.rest[contour + roundi(j * float(Shoulder.SIDES) / N)]
+				var w := smoothstep(.06, .92, f + .08 * cos(a))
+				var q := origin + mirror * (chest * p).lerp(arm * p, w) * unit
+				row.append(points[armhole[j]].lerp(q, smoothstep(-.1, .49, f)))
 		var ids := ring(row, SHIRT if i < 11 else TRIM, i)
 		join(last, ids, flip)
 		last = ids
@@ -246,11 +373,13 @@ func upper_limb(
 	var start := -origin.distance_to(elbow) / unit + 146.
 	for i in 35:
 		var x := lerpf(start, 0., i / 18.) if i <= 18 else (i - 18) * 8.
+		var remaining := 1. - smoothstep(start, -35., x) if correct else 0.
+		var roll_offset := -sleeve.remaining_roll * remaining
 		var k := s * (2. * smoothstep(-Elbow.HALF_BLEND, Elbow.HALF_BLEND, x) - 1.)
 		var row := PackedVector3Array()
 		for j in N:
 			var a := TAU * j / N
-			var normal := turn.x * cos(a) + turn.z * sin(a)
+			var normal := turn.x * cos(a + roll_offset) + turn.z * sin(a + roll_offset)
 			var v := atan2(normal.dot(axis), normal.dot(inside))
 			var p := Elbow.surface(x, v)
 			var q := Vector3(c * x - k * p.y, k * x + c * p.y, p.z)
@@ -272,29 +401,57 @@ func upper_limb(
 		else basis * Hand.frame(Hand.PALM, Vector3.RIGHT)
 	)
 	var offset := forearm.x.signed_angle_to(end.x, lower) * N / TAU
-	for i in palm.size() / N:
-		var row := PackedVector3Array()
+	var hand_start := points.size()
+	var layers: Array[PackedInt32Array] = []
+	# Leave a four-by-four opening beside the index finger. Wind the
+	# thumb socket around this hole, independently of forearm rotation.
+	for i in 20:
+		var ids := PackedInt32Array()
 		for j in N:
-			var u := j + N / 2 - offset
+			if i > 14 and i < 18 and j > 9 and j < 13:
+				ids.append(-1)
+				continue
+			var u := j + N / 2 - offset * (1. - smoothstep(0., 11., i))
 			var k := posmod(floori(u), N)
-			var point := palm[i * N + k].lerp(palm[i * N + (k + 1) % N], u - floorf(u))
-			row.append(anchor + mirror * (basis * point) * unit)
-		var ids := ring(row, skin_color, i)
+			var p := palm[i * N + k].lerp(palm[i * N + (k + 1) % N], u - floorf(u))
+			ids.append(vertex(anchor + mirror * (basis * p) * unit, skin_color, i, j * .5))
 		join(last, ids, flip)
+		layers.append(ids)
 		last = ids
-	# Finger shapes are constant within each action.
+	var thumb := PackedInt32Array()
+	for j in 16:
+		var i := 14 + clampi(j - 4, 0, 4) - clampi(j - 12, 0, 4)
+		var k := 9 + clampi(j, 0, 4) - clampi(j - 8, 0, 4)
+		thumb.append(layers[i][k])
+	var close: float = limb.get("curl", 1. if grip else .52)
+	var spread: float = limb.get("spread", 0.)
 	var key := int(grip) * 2 + int(correct)
-	if not fingers.has(key):
-		hand.pose(Hand.PALM.normalized(), 1. if grip else .52, correct, Vector3.ZERO, grip)
-		fingers[key] = hand.points.slice(hand.palm.rings * hand.palm.sides)
-	var digits: PackedVector3Array = fingers[key]
+	var custom := limb.has("curl")
+	var digits: PackedVector3Array
+	if custom or not fingers.has(key):
+		hand.pose(Hand.PALM.normalized(), close, correct, Vector3.ZERO, grip)
+		digits = hand.points.slice(hand.palm.rings * hand.palm.sides)
+		if not custom:
+			fingers[key] = digits
+	else:
+		digits = fingers[key]
+	var roots: Array[PackedVector3Array] = []
+	var chains := []
 	for digit in 5:
-		for i in range(0, Hand.DIGIT_RINGS, 3):
+		var rows: Array[PackedVector3Array] = []
+		for i in range(16 if digit == 4 else 6, Hand.DIGIT_RINGS, 2):
 			var row := PackedVector3Array()
 			for j in range(0, hand.finger.sides, 2):
-				var point := digits[(digit * Hand.DIGIT_RINGS + i) * hand.finger.sides + j]
-				row.append(anchor + mirror * (basis * point) * unit)
-			var ids := ring(row, skin_color, i)
-			if i > 0:
-				join(last, ids, flip)
-			last = ids
+				var p := digits[(digit * Hand.DIGIT_RINGS + i) * hand.finger.sides + j]
+				if digit < 4:
+					p.z += (1.5 - digit) * spread * smoothstep(0., 60., i) * 9.
+				row.append(anchor + mirror * (basis * p) * unit)
+			rows.append(row)
+		if digit < 4:
+			roots.append(rows[0])
+		chains.append(rows)
+	var holes := Digits.sockets(self, last, roots, skin_color, flip)
+	holes.append(Digits.rotate(thumb, 11))
+	for d in 5:
+		finish_digit(holes[d], chains[d], flip)
+	palms[int(not flip)] = Vector2i(hand_start, points.size())

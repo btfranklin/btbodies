@@ -13,5 +13,6 @@
 - [Follow the ankle and foot from heel strike to toe-off](workshop.md#ankle-and-foot)
 - [Identity, gait, joint deformation and case grips](../spec/BEHAVIOR.md)
 - [Tests, model sources, packaging and releases](development.md)
+- [Render and compare the 25-person cast](development.md#review-the-cast)
 - [Six-tranche BTBodies design and Goal prompt](BTBODIES_DESIGN.md)
 - [Future work](future.md)

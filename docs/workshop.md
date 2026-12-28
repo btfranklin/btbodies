@@ -221,4 +221,8 @@ Press G for the grid, S for quarter speed and Space to resume. Home
 resets the camera and restarts the first stride.
 
 The [joined surface](../spec/BEHAVIOR.md#full-body-surface) runs on
-the CPU. At close range you may see seams around the neck and digits.
+the CPU. Zoom in on a web between two fingers, then rotate the camera to
+follow it around the handle. From the side, follow the taper from the
+upper calf to the ankle as the heel lifts. The detachable portrait overlaps
+the collar. See [cast review](development.md#review-the-cast) for close-ups
+of the shoulder, hands and feet through their full range.

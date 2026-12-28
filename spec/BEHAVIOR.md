@@ -26,7 +26,11 @@ a quarter of the change in hip span from the default center. The angle
 from half the remaining difference and thigh length drives the amplitude
 of pelvic roll, scaled by 0.72. The knee solver connects each moving
 socket to the ankle. Changing the pelvis keeps the person's stride length,
-period and arm swing settings intact.
+period and arm swing settings intact. As the weight shifts, the solver
+measures the lateral distance from each hip socket to the shoulder.
+It angles the upper arm and forearm outward together to give the relaxed
+fingers room to pass the thigh. This estimate uses a wrist clearance of
+7.7% of height from the hip socket and preserves both arm lengths.
 
 ## Motion
 
@@ -198,16 +202,32 @@ A shared inseam connects the legs. The calf blends into the ankle
 along the shin, and the forearm turns into the wrist around the
 elbow-to-wrist axis. Normals span the joins.
 
-The study samples the joint surfaces at reduced resolution. On the
-right, rotating shoulder sections preserve the cap through the arm
-swing. The elbow and leg corrections follow each joint's bend plane.
-The hands curl loosely during the walk and close around the bars
-throughout the lift. The feet follow the heel, ball and toe pivots.
-Corrections change the surface while the joint positions stay fixed.
+The collar and the top of the shirt follow the clavicles and shoulder
+blades. On the corrected side, the rounded armhole opens into a curved
+deltoid section. Its frame carries part of the upper arm twist. The
+remaining twist spreads down the arm before the elbow. The elbow and knee
+follow their respective bend planes. The shin carries the upper calf
+contour into the Achilles with a cubic curve per column. Its two tangents
+come from the muscle above and the ankle below.
 
-The shirt and shorts use vertex colors. Each finger and toe retains
-its own patch. The workshop builds the meshes on the CPU. The installable
-add-on still provides the joint guide, skeleton and robot.
+The palm divides into four finger sockets. The thumb branches from a
+separate opening on the side of the palm. Five sockets span the forefoot.
+Adjacent sockets share the vertices along the web between them. Each
+web follows both digit bases as they move apart. The fingertips and toes
+close over their pads. Nail beds use the person's skin tone with a lighter
+tint. The assembled surface has one connected component and one boundary
+at the collar. The isolated hand and foot studies still use open patches.
+
+The hands curl loosely during the walk and close around the bars throughout
+the lift. The feet follow the heel, ball and toe pivots. Corrections change
+the surface while the joint positions stay fixed. The
+[anatomy capture](../docs/development.md#review-the-cast) also exercises
+spread, thumb opposition, release, lateral elevation, reach and twist.
+These are controlled study poses.
+
+The shirt and shorts use vertex colors. The workshop builds the meshes
+on the CPU. The installable add-on provides the joint guide, skeleton
+and robot.
 
 ## Head and neck
 

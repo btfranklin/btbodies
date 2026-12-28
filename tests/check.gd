@@ -40,6 +40,11 @@ func _initialize():
 					if not point.is_finite():
 						quit(1)
 						return
+				# Allow a thigh radius and an inward curl of the fingers.
+				var gap: float = (l.wrist.x - l.hip.x) * (2 * j - 1)
+				assert(gap >= .073 * rig.height)
+				max_delta = maxf(max_delta, absf(l.shoulder.distance_to(l.elbow) - rig.arm * .535))
+				max_delta = maxf(max_delta, absf(l.elbow.distance_to(l.wrist) - rig.arm * .465))
 				minimum = minf(minimum, minf(l.toe.y, minf(l.ball.y, l.heel.y)))
 				max_delta = maxf(max_delta, absf(l.hip.distance_to(l.knee) - rig.thigh))
 				max_delta = maxf(max_delta, absf(l.ankle.distance_to(l.knee) - rig.shin))

@@ -4,10 +4,10 @@ const Motion := BTBodies.Motion
 
 
 # Each interior edge belongs to two triangles with opposite directions.
-# The only open rings are at the neck, palms, forefeet and digit ends.
+# Walk the unique open collar, then flood the surface from it.
 func check_seams(model: Body):
 	var edges := {}
-	var used := {}
+	var neighbors := {}
 	var ids := model.indices
 	for i in range(0, ids.size(), 3):
 		for j in 3:
@@ -16,19 +16,34 @@ func check_seams(model: Body):
 			var edge := Vector2i(a, b)
 			assert(a != b and not edges.has(edge))
 			edges[edge] = true
-			used[a] = true
-	assert(used.size() == model.points.size())
-	var boundary := 0
+			if not neighbors.has(a):
+				neighbors[a] = []
+			neighbors[a].append(b)
+	var rim := {}
 	for edge in edges:
 		if not edges.has(Vector2i(edge.y, edge.x)):
-			boundary += 1
-	assert(
-		(
-			boundary
-			== Body.CHEST + 4 * Body.N + 20 * (model.foot.toe.sides + model.hand.finger.sides / 2)
-		)
-	)
-	for loop in model.armholes + model.hips:
+			assert(edge.x < Body.CHEST and not rim.has(edge.x))
+			rim[edge.x] = edge.y
+	var cursor := 0
+	for i in Body.CHEST:
+		assert(rim.has(cursor))
+		var next: int = rim[cursor]
+		rim.erase(cursor)
+		cursor = next
+	assert(cursor == 0 and rim.is_empty())
+	var reached := {0: true}
+	var queue := [0]
+	while not queue.is_empty():
+		var a: int = queue.pop_back()
+		for b in neighbors[a]:
+			if not reached.has(b):
+				reached[b] = true
+				queue.append(b)
+	assert(reached.size() == model.points.size())
+	assert(model.digit_roots.size() == 20 and model.digit_tips.size() == 20)
+	for tip in model.digit_tips:
+		assert(neighbors[tip].size() == 16)
+	for loop in model.armholes + model.hips + model.digit_roots:
 		for j in loop.size():
 			var a: int = loop[j]
 			var b: int = loop[(j + 1) % loop.size()]
@@ -57,6 +72,9 @@ func check_pose(model: Body, pose: Dictionary):
 				contacts[side] = minf(contacts[side], Vector2(v.x, v.y).length())
 	for i in range(0, model.indices.size(), 3):
 		var a := model.indices[i]
+		var ab := points[model.indices[i + 1]] - points[a]
+		var ac := points[model.indices[i + 2]] - points[a]
+		assert(ab.cross(ac).length_squared() > 1e-12)
 		for j in [1, 2]:
 			var b := model.indices[i + j]
 			longest = maxf(longest, points[a].distance_to(points[b]))
@@ -74,6 +92,38 @@ func check_pose(model: Body, pose: Dictionary):
 			assert(absf(contact - Body.Grip.RADIUS) < .5)
 
 
+# Check the cleft from both sides as pads approach, spread and release.
+func check_digits(model: Body):
+	var widest := 0.
+	var relaxed := 0.
+	for sample in 13:
+		var t := sample / 12.
+		var pose := model.rig.lift(.5)
+		for side in pose.sides:
+			side.curl = Body.Hand.closure_at(t)
+			side.spread = sin(PI * t)
+			side.toe_spread = sin(PI * t)
+		model.pose(pose, true)
+		var normals := model.surface_normals()
+		for normal in normals:
+			assert(normal.is_finite() and normal.is_normalized())
+		for first in [0, 5, 10, 15]:
+			var count := 5 if first % 10 == 0 else 4
+			for d in range(first, first + count - 1):
+				var left := model.digit_roots[d]
+				var right := model.digit_roots[d + 1]
+				for j in range(2, 7):
+					assert(left[j] == right[16 - j])
+					if j > 2:
+						var gap := model.points[left[j]].distance_to(model.points[left[j - 1]])
+						assert(gap > .1 and gap < 14. * model.unit)
+		var span := model.points[model.digit_tips[0]].distance_to(model.points[model.digit_tips[4]])
+		if sample == 0:
+			relaxed = span
+		widest = maxf(widest, span)
+	assert(widest > relaxed + 5. * model.unit)
+
+
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	for build in Motion.TYPES.size():
@@ -84,5 +134,6 @@ func _initialize():
 			check_pose(model, rig.lift(phase))
 		if build == 0:
 			check_seams(model)
+			check_digits(model)
 	print("Completed check_body")
 	quit()

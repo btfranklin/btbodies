@@ -1,6 +1,7 @@
 # BTBodies design and implementation plan
 
-**Status — proposed.** All six tranches are open. This is the implementation
+**Status — in progress.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface)
+is implemented in the workshop. Tranches 2–6 remain open. This is the implementation
 brief for a Goal loop. The [generation contract](../spec/BEHAVIOR.md) and
 [add-on guide](../addons/btbodies/README.md) describe what ships today.
 
@@ -362,6 +363,12 @@ scale and neutral clothing. Repeat with the complete characters. Show the
 same build across several identities, the same identity with one trait
 changed, the closest pair and the extremes. Compare synchronized strides
 and natural cadence, then show both hands and feet during the lift.
+Repeat the [four-build proportions review](development.md#review-the-cast)
+with the new profiles. Pair the male and female pelvis walks at matched
+height, speed and stride phase. Inspect shoulder slope, ribs, waist,
+hip and thigh contours, knee tracking, calf taper and arm clearance in
+front, side and rear views. Show how much each independently adjustable
+trait contributes. Keep the ranges overlapping.
 
 ## 4. Movement and animation
 
