@@ -153,3 +153,33 @@ the grid, S selects quarter speed, Space resumes playback and Home
 returns to the wrist. The [hand model](../spec/BEHAVIOR.md#case-grip)
 uses separate patches for the palm and digits. You may see seams at
 the knuckles and the thumb base or an open edge on the forearm.
+
+## Ankle and foot
+
+Choose a person and build in **Body motion**, then open **Ankle & foot**.
+Both panes follow the same walk. The left uses standard skinning and the
+right adds corrective shapes. Press a number to replay a view.
+
+1. **Heel to toe** starts just before the heel lands. Follow the marks
+   on the ground as the toes settle, the shin moves forward and the
+   heel lifts. The camera stays over one footprint.
+2. **Push-off** looks across the arch toward the toes. The readout shows
+   the angle between the rear foot and the toes. Scrub to about 63% to
+   see the deepest bend at the ball.
+3. **Sole contact** repeats the first view from below. Teal marks skin
+   within about half a millimetre of the floor. Look for the gap under
+   the inner arch and the last contact under the big toe.
+4. **Walking stride** shows both feet through a full cycle. The darker
+   foot is farther away. The three readings give the minimum height of
+   the nearer foot's skin at the heel, ball and toes. Teal indicates
+   contact within half a millimetre.
+
+![Heel rising over the planted forefoot](images/roll.jpg)
+![Underside of the foot with contact highlighted](images/sole.jpg)
+![Both feet walking with clearance measurements](images/stride.jpg)
+
+The scale tracks progress through the current view. Drag it to pause or
+use the arrows to step by 1/120 of the view. Drag the picture to orbit,
+press G for the grid, S for quarter speed and Space to resume. Home
+restarts the first view. The [foot study](../spec/BEHAVIOR.md#foot-roll)
+measures geometry. The colors do not indicate force or pressure.

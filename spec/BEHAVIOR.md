@@ -156,3 +156,34 @@ two-handed view mirrors the skin across the case and follows the
 runtime wrist and elbow positions. The skin is a workshop experiment
 for this handle shape. It does not predict pressure, solve grasping for
 arbitrary props or resolve collisions between fingers.
+
+## Foot roll
+
+Each foot follows the same stride half a cycle apart. The reference
+length is 14.8% of height. The ankle sits 24.6% of that length forward
+from the heel and 32.2% above the sole. The ball divides the foot at
+75.8% of its length. The walk and the planted case lift use the same
+dimensions.
+
+At the start of a stride the foot lands heel first, pitched up 16°.
+The sole settles by 11.5% and remains flat until 35%. The heel rises
+around the ball while the toes stay level. From 50% the foot rolls onto
+the toes. The bend between the two segments peaks at 26° at 55%. The
+toe pivot stays planted through 60%, then swings forward. The solver
+accounts for the shortening of the horizontal footprint as each segment
+rotates. Ground motion cancels body travel during each planted interval.
+
+The [ankle and foot study](../docs/workshop.md#ankle-and-foot) samples
+the knee, ankle, heel, ball and toe directly from the walk. It scales
+one reference surface to the selected build. A continuous patch runs
+from calf to forefoot. Five toe patches share the toe pivot and differ
+in length, width and height. The far leg mirrors the lateral geometry.
+Both panes use the same rest points and weights. Standard skinning blends
+the transformed positions. The correction interpolates rotations, shapes
+the front ankle crease during forward lean and spreads and flattens the
+pads as they approach the floor. The inner arch retains clearance.
+
+The bottom view colors the surface by height. The stride readouts sample
+the lowest vertex in each region. The skin runs in the workshop only.
+Its open calf boundary and toe seams may show when orbiting. The model
+uses a flat floor and does not simulate forces or independent toe joints.

@@ -97,6 +97,18 @@ func run():
 	app.lab._input(event)
 	assert(app.lab.far_hands[1].visible and app.lab.clock == 12.)
 	assert(app.lab.far_hands[1].mesh == app.lab.objects[1].mesh)
+	app.open_lab(app.Tab.FOOT)
+	assert(app.lab.rig == app.bodies[0].rig)
+	app.lab.scrub(640.)
+	app.lab.draw_pose()
+	assert(app.lab.current_angle == 60. and app.lab.objects[1].mesh != null)
+	event.keycode = KEY_3
+	app.lab._input(event)
+	assert(app.lab.skin_material.get_shader_parameter("show_contact"))
+	event.keycode = KEY_4
+	app.lab._input(event)
+	assert(app.lab.other[1].visible and app.lab.other[1].mesh != null)
+	assert(app.lab.meters[3].visible and app.lab.clock == 12.)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	app.free()

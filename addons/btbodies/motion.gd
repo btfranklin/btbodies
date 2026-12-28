@@ -12,6 +12,12 @@ const TYPES := [
 	["Compact", 1.55, .463, .223],
 	["Tall", 1.94, .491, .216]
 ]
+# Fractions shared by the planted and moving feet and the skin study.
+const FOOT_LENGTH := .148
+const BALL_OFFSET := .758
+const TOE_LENGTH := 1. - BALL_OFFSET
+const ANKLE_OFFSET := .246
+const ANKLE_HEIGHT := .322
 const FORWARD := Vector3.BACK
 const UP := Vector3.UP
 const RIGHT := Vector3.RIGHT
@@ -54,7 +60,7 @@ func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED) -> voi
 	track = height * .067 + .25 * (width - height * .105)
 	roll_amplitude = atan2(.5 * (width - track), thigh) * .72
 	arm = height * (.34 + .012 * variation("arm"))
-	foot = height * .148
+	foot = height * FOOT_LENGTH
 	trunk = height * .775 - legs
 	stride = legs * (1.53 + .115 * variation("stride"))
 	period = 1.08 * sqrt(legs / .83) * (1. + .09 * variation("tempo"))
@@ -148,14 +154,18 @@ func step(p: float, side: float) -> Dictionary:
 	var tip := Vector3(0., sin(pitch + bend), cos(pitch + bend))
 	if pitch < 0.:
 		# Roll the heel forward around the loaded forefoot.
-		heel.z += foot * (1. - .758 * sole.z - .242 * tip.z) * (1. - smoothstep(.6, .82, p))
-	var ball := heel + sole * foot * .758
-	var toe := ball + tip * foot * .242
+		heel.z += (
+			foot * (1. - BALL_OFFSET * sole.z - TOE_LENGTH * tip.z) * (1. - smoothstep(.6, .82, p))
+		)
+	var ball := heel + sole * foot * BALL_OFFSET
+	var toe := ball + tip * foot * TOE_LENGTH
 	var roll := UP * (heel.y - minf(heel.y, minf(ball.y, toe.y)))
 	heel += roll
 	ball += roll
 	toe += roll
-	var ankle := heel + foot * (.246 * sole + .322 * Vector3(0., cos(pitch), -sin(pitch)))
+	var ankle := (
+		heel + foot * (ANKLE_OFFSET * sole + ANKLE_HEIGHT * Vector3(0., cos(pitch), -sin(pitch)))
+	)
 	return {"heel": heel, "ball": ball, "toe": toe, "ankle": ankle}
 
 
@@ -168,7 +178,9 @@ func walk(cycle: float) -> Dictionary:
 	var t := TAU * fposmod(cycle, 1.)
 	var weight := -sin(t - .14)
 	var pelvis := Vector3(
-		width * .167 * weight, legs + .322 * foot - legs * (.022 + .018 * cos(2. * t - .62)), 0.
+		width * .167 * weight,
+		legs + ANKLE_HEIGHT * foot - legs * (.022 + .018 * cos(2. * t - .62)),
+		0.
 	)
 	var tilt := Basis(UP, .165 * cos(t)) * Basis(FORWARD, roll_amplitude * weight)
 	var sides := []
@@ -256,7 +268,9 @@ func lift(cycle: float) -> Dictionary:
 	var extension := smoothstep(.10, .46, t) - smoothstep(.54, .90, t)
 	var size := height / 1.74
 	var pelvis := Vector3(
-		0, legs * .98 + foot * .322 - .34 * size * (1. - rise), -.188 * size * (1. - rise) - .03
+		0,
+		legs * .98 + foot * ANKLE_HEIGHT - .34 * size * (1. - rise),
+		-.188 * size * (1. - rise) - .03
 	)
 	var lean := lerpf(.83, .047, extension)
 	var body := spine(pelvis, 0., 0., lean, 0.)
@@ -272,8 +286,8 @@ func lift(cycle: float) -> Dictionary:
 	body.sides = []
 	for i in 2:
 		var side := 2. * i - 1.
-		var heel := Vector3(.149 * size * side, 0, -foot * .246)
-		var ankle := heel + foot * Vector3(0, .322, .246)
+		var heel := Vector3(.149 * size * side, 0, -foot * ANKLE_OFFSET)
+		var ankle := heel + foot * Vector3(0, ANKLE_HEIGHT, ANKLE_OFFSET)
 		var hip := pelvis + RIGHT * side * width * .5
 		var knee := hinge(hip, ankle, FORWARD + .27 * side * RIGHT, thigh, shin)
 		var grip := case_pos + Grip.center(side, size)
@@ -282,7 +296,7 @@ func lift(cycle: float) -> Dictionary:
 			"knee": knee,
 			"ankle": ankle,
 			"heel": heel,
-			"ball": heel + FORWARD * foot * .758,
+			"ball": heel + FORWARD * foot * BALL_OFFSET,
 			"toe": heel + FORWARD * foot,
 			"hand": grip
 		}

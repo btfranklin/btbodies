@@ -9,7 +9,7 @@ Use the joint guide to inspect the motion underneath.
 
 The project is experimental. You can use the three rigid forms in a game
 today. The workshop has separate human skin studies for the elbow,
-shoulder, reaching arm, hip, knee, wrist and hand.
+shoulder, reaching arm, hip, knee, wrist, hand, ankle and foot.
 
 ## Run the workshop
 
@@ -35,6 +35,8 @@ your selected body to show how the leg deforms in a squat and stride.
 Press **4** there to compare two pelvic proportions in motion.
 Open **Wrist & hand** and press **2** to watch the fingers wrap around
 a case handle. Press **3** to inspect contact along the bar.
+Open **Ankle & foot** for the roll from heel to toe. Press **3** to
+see contact from below or **4** to watch both feet during a stride.
 
 ## Use the library
 

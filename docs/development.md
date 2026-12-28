@@ -15,8 +15,9 @@ For documentation alone run `perfect-doc --no-banner check . --offline`.
 The aggregate check includes it and works in a disposable copy. It checks
 25 identities, foot contact, limb dimensions and grips across six builds,
 collarbone and blade attachments, upper arm rotation, 48,048 actuator
-positions, corrective deformation, finger lengths, handle contact, workshop state and
-generated example code. Godot errors and leak reports fail the check.
+positions, corrective deformation, finger lengths, handle contact,
+sole clearance, planted skin drift, workshop state and generated example
+code. Godot errors and leak reports fail the check.
 It installs the ZIP into a clean game and compares a pose signature
 before and after exporting and running a pack. The add-on ZIP contains
 only the runtime, its guide and the license. Install Seedpath separately.
@@ -66,6 +67,13 @@ fifteen stills. Run `godot --headless --script tests/check_hand.gd`
 to measure the cross section at the wrist, check the length of each
 finger segment and sample the corrected surface against the handle,
 mounts and case wall. The aggregate check includes this test.
+
+For the 16-second ankle and foot comparison use
+`res://examples/foot/foot.tscn` and `foot.mp4`. The preview captures
+nineteen stills. Run `godot --headless --script tests/check_foot.gd`
+for a table of heel, ball and toe clearances. The aggregate check
+includes this test. It samples both feet across six builds and checks
+skin contact, triangle orientation and movement relative to the ground.
 
 ## Source geometry
 
