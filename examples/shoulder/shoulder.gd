@@ -1,6 +1,7 @@
 extends "../surface.gd"
 ## Right shoulder study in millimetres. +X is lateral, +Y up and +Z anterior.
 ## Zero is the resting arm. All elevations are measured from vertical.
+const Girdle := preload("res://addons/btbodies/shoulder.gd")
 const SIDES := 80
 const STEPS := 10
 const RINGS := 12 * STEPS + 1
@@ -8,9 +9,9 @@ const MAX_ANGLE := 150.
 const SPACING := 30.
 const NECK := Vector3(-22, -7, -23)
 # Acromioclavicular joint shared by the collarbone and shoulder blade.
-const AC := Vector3(-9, 24, 0)
-const BLADE_TIP := Vector3(-126, -81, -64)
-const BLADE_ROOT := Vector3(-132, 12, -70)
+const AC := Girdle.AC
+const BLADE_TIP := Girdle.BLADE_TIP
+const BLADE_ROOT := Girdle.BLADE_ROOT
 var sternum: Vector3
 var length_mm: float
 var rest := PackedVector3Array()

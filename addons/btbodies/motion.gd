@@ -1,6 +1,7 @@
 extends RefCounted
 ## Orthogonal coordinates, +Y up, +Z forward, metres. One cycle is two steps.
 ## The six envelopes are deliberate stress cases, with independent seeded traits.
+const Girdle := preload("shoulder.gd")
 const TYPES := [
 	["Balanced", 1.74, .477, .206],
 	["Long legs", 1.83, .506, .200],
@@ -179,9 +180,8 @@ func walk(cycle: float) -> Dictionary:
 		var a := side * cos(t - .24)
 		var angle := -.133 + .33 * swing * a
 		var flex := .32 + .145 * side * cos(t - .73)
-		limb.shoulder = (
-			body.collar + body.axis * (span * .5 * side) + UP * (.004 * a) + FORWARD * (.012 * a)
-		)
+		# The shoulder leads the hand and retracts on the back swing.
+		place_shoulder(body, limb, side, .26 * swing * a)
 		var out := .095 * side * RIGHT
 		limb.elbow = (
 			limb.shoulder + (Vector3(0., -cos(angle), sin(angle)) + out).normalized() * arm * .535
@@ -192,6 +192,22 @@ func walk(cycle: float) -> Dictionary:
 		limb.hand = limb.wrist + lower * height * .081
 	body.sides = sides
 	return body
+
+
+func place_shoulder(body: Dictionary, limb: Dictionary, side: float, turn: float) -> void:
+	var u := height / 1.74
+	var width_ratio := span * 500. / (u * Girdle.HALF_SPAN)
+	var bones := Girdle.solve(turn, 0., width_ratio)
+	var frame: Basis = body.chest.scaled_local(Vector3(side, 1., 1.))
+	var rest: Vector3 = body.collar + frame.x * span * .5
+	# Map the two rigid pieces into pose space. Meshes use metres.
+	for key in ["clavicle", "scapula"]:
+		var bone: Transform3D = bones[key]
+		limb[key] = Transform3D(
+			(frame * bone.basis).scaled_local(Vector3(width_ratio, 1., 1.) * u),
+			rest + frame * bone.origin * (.001 * u)
+		)
+	limb.shoulder = limb.scapula.origin
 
 
 func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) -> Dictionary:
@@ -207,13 +223,19 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 		back.append(pos)
 	var neck := pos + Vector3(0., cos(lean + .18), sin(lean + .18)) * height * .046
 	var skull := neck + Vector3(0., .061, .016) * height
+	# The chest drives the shoulder girdle independently of either socket.
+	var axis := (Basis(UP, twist) * Basis(FORWARD, roll)).x
+	var up: Vector3 = (pos - back[2]).normalized()
+	var front := axis.cross(up).normalized()
 	return {
+		"chest": Basis(up.cross(front), up, front),
+		"span": span,
 		"pelvis": pelvis,
 		"back": back,
 		"collar": pos,
 		"neck": neck,
 		"skull": skull,
-		"axis": (Basis(UP, twist) * Basis(FORWARD, roll)).x
+		"axis": axis
 	}
 
 
@@ -232,6 +254,9 @@ func lift(cycle: float) -> Dictionary:
 	body.box = case_pos
 	body.neck = body.collar + Vector3(0, cos(.5 * lean), sin(.5 * lean)) * height * .046
 	body.skull = body.neck + Vector3(0, .060, .025) * height
+	# Both grips share a height and depth in the leaning chest frame.
+	var reach: Vector3 = body.chest.transposed() * (case_pos + UP * .06 * size - body.collar)
+	var turn := smoothstep(0., PI * .5, atan2(reach.z, -reach.y))
 	body.sides = []
 	for i in 2:
 		var side := 2. * i - 1.
@@ -239,23 +264,19 @@ func lift(cycle: float) -> Dictionary:
 		var ankle := heel + foot * Vector3(0, .322, .246)
 		var hip := pelvis + RIGHT * side * width * .5
 		var knee := hinge(hip, ankle, FORWARD + .27 * side * RIGHT, thigh, shin)
-		var shoulder: Vector3 = body.collar + RIGHT * side * span * .5 + FORWARD * .028 * size
 		var grip := case_pos + Vector3(.246 * side, .06, 0) * size
+		var limb := {
+			"hip": hip,
+			"knee": knee,
+			"ankle": ankle,
+			"heel": heel,
+			"ball": heel + FORWARD * foot * .758,
+			"toe": heel + FORWARD * foot,
+			"hand": grip
+		}
+		place_shoulder(body, limb, side, turn)
 		var forearm := arm * .465 + .079 * size
-		var elbow := hinge(shoulder, grip, Vector3(.43 * side, -.65, -1), arm * .535, forearm)
-		var wrist := elbow.lerp(grip, arm * .465 / forearm)
-		body.sides.append(
-			{
-				"hip": hip,
-				"knee": knee,
-				"ankle": ankle,
-				"heel": heel,
-				"ball": heel + FORWARD * foot * .758,
-				"toe": heel + FORWARD * foot,
-				"shoulder": shoulder,
-				"elbow": elbow,
-				"wrist": wrist,
-				"hand": grip
-			}
-		)
+		limb.elbow = hinge(limb.shoulder, grip, Vector3(.43 * side, -.65, -1), arm * .535, forearm)
+		limb.wrist = limb.elbow.lerp(grip, arm * .465 / forearm)
+		body.sides.append(limb)
 	return body

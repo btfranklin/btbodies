@@ -1,5 +1,6 @@
 extends Node3D
 
+const Girdle := preload("shoulder.gd")
 const IVORY := "f1ebd9"
 const JOINT := "9daad0"
 const INK := "283753"
@@ -79,9 +80,9 @@ func pose(body: Dictionary, scale_factor: float) -> void:
 	var p: Vector3 = body.pelvis
 	var c: Vector3 = body.collar
 	var h: Vector3 = body.skull
-	var axis: Vector3 = (body.sides[1].shoulder - body.sides[0].shoulder).normalized()
-	var up := (c - p).normalized()
-	var front := axis.cross(up).normalized()
+	var axis: Vector3 = body.chest.x
+	var up: Vector3 = body.chest.y
+	var front: Vector3 = body.chest.z
 	if dress(body):
 		for j in range(cursor, pool.size()):
 			pool[j].hide()
@@ -112,7 +113,17 @@ func pose(body: Dictionary, scale_factor: float) -> void:
 		var crest: Vector3 = s.hip.lerp(p, .04) + Vector3.UP * .076 * u
 		link(crest, s.hip, .048, IVORY)
 		link(crest, p + Vector3.UP * .028 * u, .037, IVORY)
-		link(c, s.shoulder, .038, IVORY)
+		var pivot: Vector3 = s.clavicle * (Girdle.AC * .001)
+		var anchor: Vector3 = s.clavicle * (Girdle.STERNUM * .001)
+		var tip: Vector3 = s.scapula * (Girdle.BLADE_TIP * .001)
+		var root: Vector3 = s.scapula * (Girdle.BLADE_ROOT * .001)
+		link(c, anchor, .017, IVORY)
+		link(anchor, pivot, .023, GOLD)
+		link(root, pivot, .019, TEAL)
+		link(root, tip, .012, TEAL)
+		link(tip, pivot, .014, TEAL)
+		link(pivot, s.shoulder, .025, IVORY)
+		joint(pivot, .031, GOLD)
 		link(s.shoulder, s.elbow, .05, hue)
 		link(s.elbow, s.wrist, .043, hue)
 		link(s.wrist, s.hand, .049, IVORY)

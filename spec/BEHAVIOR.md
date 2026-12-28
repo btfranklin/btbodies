@@ -20,6 +20,22 @@ origin. It solves the knee and elbow as two-link chains. Five spine
 segments distribute trunk motion. The four-second lift uses an explicit
 case path and scale-adjusted grip locations.
 
+The upper spine sets the chest orientation. The resting shoulder span
+sets the width of the rib cage. Each side uses the [reach calculation](#reach-and-twist)
+in the chest frame, scaled to the build and mirrored for the opposite
+side. The clavicle pivots at the sternum and the scapula carries the
+socket. The skeleton draws them as separate rigid pieces. The robot
+connects the same socket to a fixed engine mount.
+
+During a walk the arm swing drives the two shoulders in opposite
+directions. For a lift the solver measures the forward angle from the
+collar to the midpoint of the grips relative to the leaning torso. It
+moves both shoulders together, then solves each elbow from its socket
+to the corresponding grip. The case path is independent of the shoulders.
+Each side exposes its `clavicle` and `scapula` transforms in solver space.
+They include mesh scale and mirroring. The scapula origin is the
+`shoulder` position.
+
 The public Node3D faces −Z with +Y up. Internally the motion solver and
 piece geometry face +Z. The figure turns 180 degrees about Y to convert
 from solver space to body space. For example, a prop beside the body can

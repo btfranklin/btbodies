@@ -55,7 +55,7 @@ func dress(body: Dictionary) -> bool:
 	prepare()
 	var u := scale_unit
 	var machine := form == Form.ROBOT
-	var chest := basis(body.sides[1].shoulder - body.sides[0].shoulder, body.collar - body.back[2])
+	var chest: Basis = body.chest
 	var hips := basis(body.sides[1].hip - body.sides[0].hip, UP)
 	if not body.has("box"):
 		hips = Basis(hips.z, asin((body.sides[1].hip - body.sides[0].hip).normalized().y)) * hips
@@ -64,7 +64,7 @@ func dress(body: Dictionary) -> bool:
 	var p: Vector3 = body.pelvis
 	var c: Vector3 = body.collar
 	var h: Vector3 = body.skull
-	var w: float = body.sides[1].shoulder.distance_to(body.sides[0].shoulder) / .36
+	var w: float = body.span / .36
 	var length: float = p.distance_to(c) / .52
 	var hip_span: float = body.sides[1].hip.distance_to(body.sides[0].hip) / .184
 	if machine:
@@ -115,12 +115,14 @@ func dress(body: Dictionary) -> bool:
 		var side := i * 2. - 1.
 		var limb: Dictionary = body.sides[i]
 		var shoulder: Vector3 = limb.shoulder
-		var joint_a := c + chest.x * .145 * w * side
 		if machine:
-			link(joint_a, shoulder, .06, BLACK, "rod")
+			var mount := c + chest * Vector3(.145 * w * side, -.015 * u, .005 * u)
+			link(mount, shoulder, .06, BLACK, "rod")
 			joint(shoulder, .086, IRON)
 		else:
-			link(joint_a, shoulder, .018, BONE, "rod")
+			for key in ["clavicle", "scapula"]:
+				var bone: Transform3D = limb[key]
+				part(key, bone.origin, bone.basis)
 		segment(limb.hip, limb.knee, limb.ankle, side, false)
 		segment(limb.shoulder, limb.elbow, limb.wrist, side, true)
 		foot(limb, side, machine)

@@ -9,23 +9,6 @@ var sweep_keys: Array[PackedVector3Array] = []
 var twist_keys: Array[PackedVector3Array] = []
 
 
-# Carry the blade tip along an elliptical rib section. Its height follows
-# from the fixed distance to the AC joint. Rotate the whole blade rigidly.
-func blade_frame(pivot: Vector3, turn: float, across: float) -> Basis:
-	var center := sternum.x - 14.
-	var radius := 128.
-	var start := asin((BLADE_TIP.x - center) / radius)
-	var angle := start + turn * .62 + across * .48
-	var tip := Vector3(center + radius * sin(angle), 0., BLADE_TIP.z * cos(angle) / cos(start))
-	var lever := BLADE_TIP - AC
-	var direction := tip - pivot
-	direction.y = -sqrt(lever.length_squared() - direction.x ** 2 - direction.z ** 2)
-	var nominal := (
-		Basis(Vector3.UP, -turn * .22 - across * .52) * Basis(Vector3.BACK, turn * deg_to_rad(26.))
-	)
-	return Basis(Quaternion((nominal * lever).normalized(), direction.normalized())) * nominal
-
-
 func reach(travel: float, twist: float, mobile := true) -> Dictionary:
 	# The twist study holds the arm straight ahead.
 	travel = clampf(travel, 0., SWEEP) if twist == 0. else FORWARD
@@ -33,14 +16,13 @@ func reach(travel: float, twist: float, mobile := true) -> Dictionary:
 	var lift := deg_to_rad(minf(travel * 1.5, 90.))
 	var across := deg_to_rad(maxf(travel - FORWARD, 0.) * .75)
 	var turn := smoothstep(0., PI * .5, lift)
-	var wrap := turn * .19 + across * .38
-	var collar := Basis(Vector3.UP, -wrap) * Basis(Vector3.BACK, turn * deg_to_rad(7.54))
-	var clavicle := (
-		Transform3D(collar, sternum - collar * sternum) if mobile else Transform3D.IDENTITY
+	var bones := (
+		Girdle.solve(turn, across)
+		if mobile
+		else {"clavicle": Transform3D.IDENTITY, "scapula": Transform3D.IDENTITY}
 	)
-	var pivot := clavicle * AC
-	var rotation := blade_frame(pivot, turn, across) if mobile else Basis.IDENTITY
-	var scapula := Transform3D(rotation, pivot - rotation * AC)
+	var clavicle: Transform3D = bones.clavicle
+	var scapula: Transform3D = bones.scapula
 	var axis := Basis(Vector3.UP, -across) * Basis(Vector3.RIGHT, -lift)
 	var arm := Transform3D(axis * Basis(Vector3.DOWN, deg_to_rad(twist)), scapula.origin)
 	return {"clavicle": clavicle, "scapula": scapula, "arm": arm, "travel": travel, "twist": twist}

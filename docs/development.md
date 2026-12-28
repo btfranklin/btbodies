@@ -14,7 +14,8 @@ python3 tools/check.py --output dist
 For documentation alone run `perfect-doc --no-banner check . --offline`.
 The aggregate check includes it and works in a disposable copy. It checks
 25 identities, foot contact, limb dimensions and grips across six builds,
-48,048 actuator positions, corrective deformation, workshop state and
+collarbone and blade attachments, upper arm rotation, 48,048 actuator
+positions, corrective deformation, workshop state and
 generated example code. Godot errors and leak reports fail the check.
 It installs the ZIP into a clean game and compares a pose signature
 before and after exporting and running a pack. The add-on ZIP contains

@@ -15,6 +15,12 @@ Use **From seed** to generate the build too. Change forms at any time.
   They recreate the identity, body selection and motion. Supply a camera,
   lighting, world translation and any case or floor in your scene.
 
+To inspect the shoulders, choose **Skeleton** or **Joint guide**,
+orbit behind the figure and press S. The gold collarbones and teal
+shoulder blades in the guide meet above the arm sockets. Follow the
+lower tip of each blade as the arms swing. Switch to **Lift case** to
+see both shoulders reach forward together as the case lowers.
+
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
 
 ## Elbow lab
@@ -86,5 +92,6 @@ resumes playback, S toggles quarter speed and Home restarts the study.
 ![Shoulder deformation during a forward reach](images/reach.jpg)
 
 The [reach model](../spec/BEHAVIOR.md#reach-and-twist) isolates the
-arm movements on a single right shoulder. The animated walk and case
-lift still use their own shoulder positions.
+arm movements on a single right shoulder. The [walk and lift](../spec/BEHAVIOR.md#motion)
+use the same collarbone and blade calculation on both sides. The skin
+patch and its corrective shapes stay in the lab.

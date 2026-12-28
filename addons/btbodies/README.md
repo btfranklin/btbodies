@@ -26,7 +26,11 @@ func _ready():
 - Use `BTBodies.Build.GENERATED` for a seeded build, the default. Override
   it with `BALANCED`, `LONG_LEGS`, `LONG_TORSO`, `BROAD`, `COMPACT` or `TALL`.
 - Call `body.walk()` or `body.lift()` to start a looping action at phase zero.
-  Lift assumes a two-handed grip already in place. Supply your own prop.
+  Both actions move the shoulder sockets with the collarbones and shoulder
+  blades. Lift assumes a two-handed grip already in place. Supply your own
+  prop and place its center at `body.figure.to_global(body.pose.box)`
+  during the lift. Each handle lies `0.246` metres to the side and `0.06`
+  metres above the center, scaled by `body.rig.height / 1.74`.
 - Set `body.playing = false` to pause. Use `body.seek(0.25)` for a quarter
   cycle or `body.set_form(BTBodies.Form.SKELETON)` to change the assembly.
 - The body faces local −Z, with +Y up and distances in metres. Walk in
