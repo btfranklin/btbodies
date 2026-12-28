@@ -2,7 +2,11 @@ extends "../study.gd"
 const Shoulder := preload("shoulder.gd")
 const Guide := preload("guide.gd")
 var guides: Array[Guide] = []
-var patch := Shoulder.new(rig)
+var patch := create_patch()
+
+
+func create_patch() -> Shoulder:
+	return Shoulder.new(rig)
 
 
 func _init():
@@ -57,18 +61,10 @@ func draw_pose():
 		var blade := rad_to_deg(patch.skeleton(angle).blade)
 		caption.text += "          /          Blade rotation   %.1f°" % blade
 	for i in 2:
-		objects[i].visible = not bones_only
-		guides[i].visible = bones_only
 		if bones_only:
-			labels[i].text = ["Fixed socket", "Moving collarbone and shoulder blade"][i]
-			cameras[i].size = .41
-			guides[i].transform = Transform3D(view, -center)
-			guides[i].draw_rig(patch, patch.skeleton(angle, i == 1))
+			draw_guide(i, view, center, .41, patch.skeleton(angle, i == 1))
 		else:
-			labels[i].text = ["Standard skinning", "Skinning with corrective shapes"][i]
-			cameras[i].size = .267
-			objects[i].transform = Transform3D(view.scaled(Vector3.ONE * .001), -center)
-			objects[i].mesh = patch.mesh(patch.pose(angle, i == 1))
+			draw_skin(i, view, center, .267, patch.pose(angle, i == 1))
 	if shooting:
 		help.text = (
 			"Same arm angle    /    Only the right socket follows the shoulder blade."
@@ -77,3 +73,21 @@ func draw_pose():
 		)
 	else:
 		help.text = "Space   Pause     ← →   Raise     Drag   Orbit     G   Grid     S   Slow     1 – 3   Scene     Home   Reset     Drag scale to scrub"
+
+
+func draw_guide(i: int, view: Basis, center: Vector3, zoom: float, bones: Dictionary):
+	objects[i].hide()
+	guides[i].show()
+	labels[i].text = ["Fixed socket", "Moving collarbone and shoulder blade"][i]
+	cameras[i].size = zoom
+	guides[i].transform = Transform3D(view, -center)
+	guides[i].draw_rig(patch, bones)
+
+
+func draw_skin(i: int, view: Basis, center: Vector3, zoom: float, points: PackedVector3Array):
+	guides[i].hide()
+	objects[i].show()
+	labels[i].text = ["Standard skinning", "Skinning with corrective shapes"][i]
+	cameras[i].size = zoom
+	objects[i].transform = Transform3D(view.scaled(Vector3.ONE * .001), -center)
+	objects[i].mesh = patch.mesh(points)

@@ -35,9 +35,9 @@ Each body owns its own pose and playback clock.
 
 ## Workshop skin studies
 
-The [elbow and shoulder labs](../docs/workshop.md) use the balanced
+The [elbow, shoulder and reach labs](../docs/workshop.md) use the balanced
 `port/00` reference body. They run independently of the selected identity
-and the walk and lift solvers. Both compare the same linear blend skinning
+and the walk and lift solvers. Each compares linear blend skinning
 with and without corrective shapes.
 
 The shoulder study raises the right arm sideways from 0° to 150°. A
@@ -57,3 +57,25 @@ open ends with triangle fans. The lab interpolates the differences
 from ordinary skinning with cubic curves and applies them after
 skinning. The chest boundary stays fixed and the arm boundary follows
 the humerus. The elbow instead stores its offsets in bind space.
+
+## Reach and twist
+
+The [Reach lab](../docs/workshop.md#reach-lab) uses the lateral study's
+rest surface, weights and arm length. The first half of the scale lifts
+the upper arm 90° forward. The second half holds the arm horizontal and
+turns it 45° across the chest. The twist view holds the arm straight
+ahead and turns it about its own axis from −60° to +60°.
+
+The collarbone pivots at the sternum. Its outer end carries the shoulder
+blade. The lower tip of the blade follows an ellipse in a horizontal
+section of the rib cage. The solver finds the tip height from the fixed
+length to the collarbone joint, then rotates the blade as a rigid piece.
+The upper arm socket moves with the blade. The fixed-socket comparison
+uses the same absolute arm orientation with the supporting bones at rest.
+
+Three sets of five corrective poses share the straight-ahead pose.
+The generator fits cross sections around the chest and arm, distributes
+twist along the upper arm and adjusts chest depth to recover resting
+volume at each key. It interpolates offsets after skinning separately
+for lift, sweep and twist. The study does not combine arbitrary rotations
+or simulate contact between the arm and chest.

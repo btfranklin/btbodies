@@ -49,6 +49,9 @@ func _init(rig):
 			weights.append(Vector3(clavicle, girdle - clavicle, arm))
 			uv.append(Vector2((u - 6.) * 29., v * 35.))
 	rest = sculpt(0.)
+
+
+func build_lateral_keys():
 	# Store post-skin offsets so even a nearly collapsed blend has a
 	# well-defined corrective shape, with no matrix inversion.
 	var target_volume := volume(rest)
@@ -194,6 +197,8 @@ func skin(bones: Dictionary) -> PackedVector3Array:
 
 
 func pose(angle: float, correct: bool) -> PackedVector3Array:
+	if offsets.is_empty():
+		build_lateral_keys()
 	angle = clampf(angle, 0., MAX_ANGLE)
 	var points := skin(skeleton(angle))
 	if correct:

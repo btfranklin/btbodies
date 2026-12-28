@@ -3,7 +3,8 @@ extends Node
 const Stage := preload("stage.gd")
 const Elbow := preload("res://examples/elbow/elbow.tscn")
 const Shoulder := preload("res://examples/shoulder/shoulder.tscn")
-enum Tab { MOTION, ELBOW, SHOULDER }
+const Reach := preload("res://examples/shoulder/reach.tscn")
+enum Tab { MOTION, ELBOW, SHOULDER, REACH }
 const WORLD := 2857927792
 const SURFACE := Color("142234")
 const BASE := Color("0c1623")
@@ -120,9 +121,9 @@ func _ready():
 	brand.add_theme_constant_override("outline_size", 1)
 	panel(self, 200, 25, 1, 26, LINE)
 	label(self, 222, 18, 220, 40, "W O R K S H O P", 15, MUTED)
-	for i in 3:
-		var title := ["Body motion", "Elbow lab", "Shoulder lab"][i] as String
-		tabs.append(button(self, 922 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
+	for i in 4:
+		var title := ["Body motion", "Elbow lab", "Shoulder lab", "Reach lab"][i] as String
+		tabs.append(button(self, 758 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
 	select(tabs, 0)
 	panel(self, 0, 75, 1440, 1, LINE)
 	put(self, ui, 0, 76, 1440, 824)
@@ -361,7 +362,7 @@ func open_lab(tab: Tab):
 		lab.free()
 		lab = null
 	if not ui.visible:
-		lab = (Elbow if tab == Tab.ELBOW else Shoulder).instantiate()
+		lab = [Elbow, Shoulder, Reach][tab - 1].instantiate()
 		put(self, lab, 80, 128, 1280, 720)
 
 

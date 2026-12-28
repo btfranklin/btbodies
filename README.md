@@ -8,8 +8,8 @@ identity to see the same gait expressed by bones and hydraulic linkages.
 Use the joint guide to inspect the motion underneath.
 
 The project is experimental. You can use the three rigid forms in a game
-today. The workshop has separate human skin studies for the elbow and
-shoulder.
+today. The workshop has separate human skin studies for the elbow,
+shoulder and reaching arm.
 
 ## Run the workshop
 
@@ -29,7 +29,8 @@ inspect planted feet or watch the pistons retract. **Copy example** gives
 you GDScript for the current selection. **Elbow lab** compares ordinary
 skinning with five corrective poses. **Shoulder lab** shows a lateral
 raise from the front and back. Press **2** there to see how the collarbone
-and shoulder blade move the socket.
+and shoulder blade move the socket. **Reach lab** shows a forward reach,
+a sweep across the chest and upper arm rotation.
 
 ## Use the library
 

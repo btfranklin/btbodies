@@ -19,6 +19,7 @@ var skin_material := ShaderMaterial.new()
 var objects := []
 var cameras := []
 var labels: Array[Label] = []
+var ticks: Array[Label] = []
 var clock := 0.
 var stopped := false
 var shooting := false
@@ -113,14 +114,16 @@ func _ready():
 	for i in range(int(limit / 30.) + 1):
 		var x := 41 + i * 1198. * 30. / limit
 		box(x - 1, 621, 2, 9, DIM)
-		text_at(
-			clampf(x - 26, 24, 1207),
-			634,
-			52,
-			"%d°" % (30 * i),
-			15,
-			DIM,
-			HORIZONTAL_ALIGNMENT_CENTER
+		ticks.append(
+			text_at(
+				clampf(x - 40, 6, 1194),
+				634,
+				80,
+				"%d°" % (30 * i),
+				15,
+				DIM,
+				HORIZONTAL_ALIGNMENT_CENTER
+			)
 		)
 	indicator = box(36, 619, 10, 13, TEAL)
 	help = text_at(36, 677, 1220, "", 16, DIM)

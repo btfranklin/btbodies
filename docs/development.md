@@ -42,7 +42,14 @@ Run `godot --headless --script tests/check_shoulder.gd` after import
 for a table of socket rise and shoulder cap area. The test follows
 the same loop of vertices around the cap, measuring the magnitude
 of its vector area relative to rest. It checks the capped patch volume
-at every whole degree. Both measures describe the generated mesh.
+at every whole degree of the lateral raise. The same check samples
+121 positions along the reach and 121 twist angles. It also checks
+the blade attachment, elbow position during twist and local triangle
+orientation. These measures describe the generated mesh.
+
+To capture the Reach lab, use the same commands with a fresh directory,
+`res://examples/shoulder/reach.tscn` and `reach.mp4`. A second argument
+selects eleven preview frames. The movie shows the grid during the twist.
 
 ## Source geometry
 

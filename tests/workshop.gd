@@ -54,6 +54,21 @@ func run():
 	event.keycode = KEY_3
 	app.lab._input(event)
 	assert(app.lab.objects[0].visible and app.lab.clock == 10.)
+	app.open_lab(app.Tab.REACH)
+	app.lab.scrub(640.)
+	app.lab.draw_pose()
+	assert(app.lab.current_angle == 60. and app.lab.stopped)
+	event.keycode = KEY_2
+	app.lab._input(event)
+	assert(app.lab.guides[0].visible and app.lab.guides[1].visible)
+	event.keycode = KEY_3
+	app.lab._input(event)
+	app.lab.scrub(41.)
+	app.lab.draw_pose()
+	assert(app.lab.objects[1].visible and app.lab.current_angle == 0.)
+	event.keycode = KEY_RIGHT
+	app.lab._input(event)
+	assert(app.lab.current_angle == 1.)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	app.free()

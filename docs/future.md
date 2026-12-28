@@ -3,9 +3,9 @@
 The [motion system](../spec/BEHAVIOR.md) and [skin studies](workshop.md)
 suggest the following investigations.
 
-1. Extend the [shoulder lab](workshop.md#shoulder-lab) to forward and
-   cross-body reaches. Test upper arm twist and blade motion around the
-   rib cage before adapting the walk and lift to a moving socket.
+1. Adapt the walk and case lift to a moving shoulder socket using the
+   [reach study](workshop.md#reach-lab). Preserve hand contact at both
+   grips. Check combined twist and elevation on different builds.
 2. Extend skin tests to hips, knees, wrists, hands and feet, then join
    surfaces and test different builds under motion.
 3. Fit BTFaces heads to a shared neck attachment, including skin tone,

@@ -63,3 +63,28 @@ synthetic patch. Its cut edges can be visible when orbiting. The study
 measures how the mesh deforms during a sideways raise. It does not
 simulate muscle forces or collisions, and it does not change the
 runtime skeleton or robot.
+
+## Reach lab
+
+The same reference shoulder reaches forward to shoulder height, then
+sweeps 45° across the chest. Choose a view with the number keys.
+
+1. **Forward and across** compares standard skinning on the left with
+   corrective shapes on the right. Watch the ridge above the upper
+   arm and the fold along the chest. Both sockets move.
+2. **Shoulder blade travel** looks down on the collarbone and shoulder
+   blade. The left socket stays fixed. Watch the right elbow travel
+   farther forward as the shoulder blade moves around the ribs.
+3. **Upper arm twist** holds the elbow straight ahead. The upper arm
+   rotates 60° in each direction. Press G to follow the surface grid.
+
+Drag the scale to hold a pose. Its midpoint is straight ahead in the
+first two views and zero twist in the third. Use the arrows to step
+along the scale. Drag across either view to orbit both cameras. Space
+resumes playback, S toggles quarter speed and Home restarts the study.
+
+![Shoulder deformation during a forward reach](images/reach.jpg)
+
+The [reach model](../spec/BEHAVIOR.md#reach-and-twist) isolates the
+arm movements on a single right shoulder. The animated walk and case
+lift still use their own shoulder positions.
