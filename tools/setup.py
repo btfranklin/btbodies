@@ -1,4 +1,4 @@
-"""Install the verified Godot dependency without replacing an existing add-on."""
+"""Install workshop dependencies without replacing existing add-ons."""
 
 import argparse
 import hashlib
@@ -10,36 +10,56 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
-SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
+SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
+SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
+# The neck attachment is in BTFaces source ahead of its first release.
+REVISION = "abe9306686c962d9ef9ea011bd9e6fa069b93025"
+FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
+FACES_SHA256 = "011073f8e59caca95eb406ce515cb47f7fabbcce184084a53a136bfbcacf262d"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--archive", type=Path, help="Local copy of the official Seedpath 0.1.0 ZIP"
-    )
-    args = parser.parse_args()
-    target = ROOT / "addons/seedpath"
-    if (target / "seedpath.gd").is_file():
-        print("Using existing Seedpath. BTBodies requires 0.1.0 or later.")
+def addon_digest(folder):
+    # GitHub can recompress source archives. Verify the installed files.
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(folder).as_posix().encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def install(name, script, url, archive):
+    target = ROOT / "addons" / name
+    if (target / script).is_file():
+        print(f"Using existing {name}.")
         return
     if target.exists():
-        raise SystemExit(
-            f"An incomplete installation exists at {target}. Check it before continuing."
-        )
-    data = (
-        args.archive.read_bytes() if args.archive else urlopen(URL, timeout=60).read()
-    )
-    if hashlib.sha256(data).hexdigest() != SHA256:
+        raise SystemExit(f"Check the incomplete installation at {target}.")
+    data = archive.read_bytes() if archive else urlopen(url, timeout=60).read()
+    if name == "seedpath" and hashlib.sha256(data).hexdigest() != SEEDPATH_SHA256:
         raise SystemExit("Seedpath release checksum mismatch")
     with (
         TemporaryDirectory(prefix="btbodies-setup-") as tmp,
         ZipFile(io.BytesIO(data)) as package,
     ):
         package.extractall(tmp)
-        shutil.copytree(Path(tmp) / "addons/seedpath", target)
-    print("Installed Seedpath for Godot.")
+        source = Path(tmp) / "addons" / name
+        if name == "btfaces":
+            if not source.exists():
+                source = Path(tmp) / f"btfaces-{REVISION}" / "addons/btfaces"
+            if addon_digest(source) != FACES_SHA256:
+                raise SystemExit("BTFaces add-on checksum mismatch")
+        shutil.copytree(source, target)
+    print(f"Installed {name} for Godot.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archive", type=Path, help="Local Seedpath 0.1.0 Godot ZIP")
+    parser.add_argument("--faces-archive", type=Path, help="Local BTFaces source or add-on ZIP")
+    args = parser.parse_args()
+    install("seedpath", "seedpath.gd", SEEDPATH_URL, args.archive)
+    install("btfaces", "bt_faces.gd", FACES_URL, args.faces_archive)
 
 
 if __name__ == "__main__":

@@ -35,6 +35,7 @@ var period: float
 var swing: float
 var trunk: float
 var foot: float
+var identity: Seedpath.Seed
 var seed: Seedpath.Seed
 var type: int
 
@@ -46,6 +47,7 @@ func variation(key: String) -> float:
 func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED) -> void:
 	type = index
 	var shape: Array = TYPES[index]
+	identity = person
 	seed = person.child("body")
 	height = shape[1]
 	legs = height * shape[2]

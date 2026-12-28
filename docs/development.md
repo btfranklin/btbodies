@@ -4,7 +4,8 @@
 
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
-For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP.
+For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/abe9306686c962d9ef9ea011bd9e6fa069b93025.zip).
 
 ```sh
 python3 tools/setup.py
@@ -98,20 +99,26 @@ godot --headless --script tools/model/pack.gd -- "$work/parts.bin"
 python3 tools/check.py
 ```
 
-## Reference head
+## BTFaces and the workshop
 
-The workshop uses a single neutral head generated with
-[BTFaces](https://github.com/btfranklin/btfaces/tree/638c5951a0ac876507deb5672c33b7dc6187a3a4).
-The [baker](../tools/model/head.gd) saves geometry and vertex colors.
-The mesh carries the [BTFaces license](../examples/body/BTFaces-LICENSE.txt),
-[ICT-FaceKit license](../examples/body/ICT-LICENSE.txt) and
-[contributor credits](../examples/body/ICT-CREDITS.txt).
+The setup script installs Seedpath and the BTFaces add-on. It checks the
+[revision with collar fitting](https://github.com/btfranklin/btfaces/commit/abe9306686c962d9ef9ea011bd9e6fa069b93025)
+by hashing the extracted add-on files. It preserves installed copies.
+An existing BTFaces installation needs `skin_color` and `fit_neck`.
+Keep the MIT licenses and ICT credits in `addons/btfaces` when sharing
+the workshop. The runtime BTBodies ZIP needs only Seedpath.
 
-To rebuild it, set up and import the BTFaces project with Seedpath
-in a sibling directory named `btfaces`. Run this from BTBodies.
+To compare four people, render the [cast](../tools/people.gd) on a
+graphical display. The first four seconds show the faces up close.
+The walk uses each person's cadence. The lift uses the same phase for
+everyone. Both full-body views use a common scale so heights compare
+directly. A second argument after the folder selects nine stills.
 
 ```sh
-godot --headless --path ../btfaces --script "$PWD/tools/model/head.gd" -- "$PWD/examples/body/head.res"
+frames="$(mktemp -d)"
+godot --audio-driver Dummy --script tools/people.gd -- "$frames"
+ffmpeg -framerate 24 -i "$frames/%04d.png" -c:v libx264 -crf 15 -pix_fmt yuv420p people.mp4
+ffmpeg -i "$frames/0036.png" -frames:v 1 -q:v 2 docs/images/people.jpg
 ```
 
 ## GitHub

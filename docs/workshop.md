@@ -188,7 +188,11 @@ measures geometry. The colors do not indicate force or pressure.
 
 Choose a person, build and pelvis in **Body motion** and open **Full body**.
 The left pane shows standard skinning. The right adds joint corrections
-to the same pose. Both use a fixed [BTFaces head](development.md#reference-head).
+to the same pose. Both use the same [generated head](../spec/BEHAVIOR.md#head-and-neck).
+Change **Person ID** or press **Next** in **Body motion** to try another
+face. Reopen **Full body** and scroll over the head for a close look.
+Change just the build to compare proportions while keeping the face.
+
 Press a number to replay any of the four views.
 
 1. **Walking stride** slows one complete stride to four seconds.

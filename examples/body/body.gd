@@ -6,7 +6,6 @@ const Shoulder := preload("../shoulder/shoulder.gd")
 const Elbow := preload("../elbow/elbow.gd")
 const Hand := preload("../hand/hand.gd")
 const Grip := Hand.Grip
-const SKIN := Color("ce8862")
 const SHIRT := Color("287c83")
 const TRIM := Color("ffb663")
 const SHORTS := Color("293d59")
@@ -15,6 +14,7 @@ const N := 32
 const CHEST := 48
 const TOP := 5
 const BOTTOM := TOP + 8
+var skin_color: Color
 var rig: BTBodies.Motion
 var unit: float
 var leg: Leg
@@ -26,7 +26,8 @@ var armholes: Array[PackedInt32Array] = []
 var hips: Array[PackedInt32Array] = []
 
 
-func _init(model: BTBodies.Motion):
+func _init(model: BTBodies.Motion, pigment: Color):
+	skin_color = pigment
 	rig = model
 	unit = rig.height / 1.74
 	leg = Leg.new(rig, 4, N)
@@ -44,12 +45,25 @@ func pose(body: Dictionary, correct: bool):
 		upper_limb(body, limb, mirror, armholes[index], correct)
 
 
+# The shirt opening and portrait share this frame in pose space.
+static func collar(body: Dictionary) -> Transform3D:
+	var chest: Basis = body.chest
+	# Keep the rear rim above the rising back of the shirt in a deep squat.
+	var lean := smoothstep(.15, .73, chest.y.z)
+	var neck: Vector3 = body.neck - body.collar
+	var rise := neck.lerp(chest.y * neck.length(), .4 * lean)
+	var frame := chest.slerp(Basis.IDENTITY, lerpf(.57, .30, lean))
+	return Transform3D(frame, body.collar + rise * lerpf(.90, .97, lean))
+
+
 func torso(body: Dictionary):
 	var up: Vector3 = (body.back[1] - body.pelvis).normalized()
 	var across: Vector3 = (body.sides[1].hip - body.sides[0].hip).normalized()
 	var front := across.cross(Vector3.UP + up).normalized()
 	var waist := Basis(across, front.cross(across), front)
 	var chest: Basis = body.chest
+	var opening := collar(body)
+	var back_slope := 26. * smoothstep(.15, .73, chest.y.z)
 	var loops: Array[PackedInt32Array] = []
 	var breadth := rig.span * 500. / unit
 	for i in 30:
@@ -59,13 +73,11 @@ func torso(body: Dictionary):
 		var depth := 0.
 		var fabric := SHIRT
 		if i < TOP:
-			var neck: Vector3 = body.neck * 1000.
-			var height: float = [1.64, 1.2, .93, .80, .73][i]
-			center = center.lerp(neck, height)
-			frame = chest.slerp(Basis.IDENTITY, .57)
-			width = [54., 52., 55., 60., 69.][i]
+			frame = opening.basis
+			center = opening.origin * 1000. - frame.y * unit * (i * 3.)
+			width = [51., 56., 60., 64., 69.][i]
 			depth = width * .93
-			fabric = SKIN if i < 3 else HEM
+			fabric = HEM
 		elif i <= BOTTOM:
 			var f := float(i - TOP) / 8.
 			center += chest.y * unit * (47. - 168. * f)
@@ -94,6 +106,7 @@ func torso(body: Dictionary):
 				p.z += 10. * maxf(z, 0.) * sin(absf(x) * PI) * Leg.bell(i - 12., 3.)
 				p.z -= 7. * Leg.bell(x, .15) * maxf(0., -z)
 				p.y -= 9. * z * Leg.bell(i - TOP, 2.)
+				p.y -= back_slope * maxf(0., -z) * Leg.bell(i - TOP, 3.)
 			ids.append(vertex(center + frame * p * unit, fabric, i, j / 3.))
 		if i > 0:
 			join(loops.back(), ids, false, i > TOP and i <= BOTTOM)
@@ -173,7 +186,7 @@ func lower_limb(
 				var ankle := lower[start].lerp(lower[start + N], sample - floorf(sample))
 				p = p.lerp(anchor + turn * ankle, smoothstep(7., 1., k))
 			row.append(p)
-		var color := SHORTS if d < 182. else SKIN
+		var color := SHORTS if d < 182. else skin_color
 		if d >= 151. and d < 182.:
 			color = TRIM
 		var ids := ring(row, color, i)
@@ -183,7 +196,7 @@ func lower_limb(
 		var row := PackedVector3Array()
 		for j in N:
 			row.append(anchor + turn * lower[i * N + posmod(-j, N)])
-		var ids := ring(row, SKIN, i)
+		var ids := ring(row, skin_color, i)
 		join(last, ids, flip)
 		last = ids
 	var start := foot.sole.rings * N
@@ -193,7 +206,7 @@ func lower_limb(
 			for j in foot.toe.sides:
 				row.append(anchor + turn * lower[start])
 				start += 1
-			var ids := ring(row, SKIN, i)
+			var ids := ring(row, skin_color, i)
 			if i > 0:
 				join(last, ids, not flip)
 			last = ids
@@ -255,7 +268,7 @@ func upper_limb(
 			if correct:
 				q = Elbow.target(p, c, s, q)
 			row.append(elbow + mirror * (down * q.x + inside * q.y + axis * q.z) * unit)
-		var ids := ring(row, SKIN, i)
+		var ids := ring(row, skin_color, i)
 		join(last, ids, flip)
 		last = ids
 	# A relaxed hand follows the forearm. The lift instead fixes the hand
@@ -277,7 +290,7 @@ func upper_limb(
 			var k := posmod(floori(u), N)
 			var point := palm[i * N + k].lerp(palm[i * N + (k + 1) % N], u - floorf(u))
 			row.append(anchor + mirror * (basis * point) * unit)
-		var ids := ring(row, SKIN, i)
+		var ids := ring(row, skin_color, i)
 		join(last, ids, flip)
 		last = ids
 	# Finger shapes are constant within each action.
@@ -292,7 +305,7 @@ func upper_limb(
 			for j in range(0, hand.finger.sides, 2):
 				var point := digits[(digit * Hand.DIGIT_RINGS + i) * hand.finger.sides + j]
 				row.append(anchor + mirror * (basis * point) * unit)
-			var ids := ring(row, SKIN, i)
+			var ids := ring(row, skin_color, i)
 			if i > 0:
 				join(last, ids, flip)
 			last = ids

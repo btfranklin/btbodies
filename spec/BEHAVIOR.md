@@ -206,6 +206,27 @@ throughout the lift. The feet follow the heel, ball and toe pivots.
 Corrections change the surface while the joint positions stay fixed.
 
 The shirt and shorts use vertex colors. Each finger and toe retains
-its own patch. A fixed head follows the skull and pitches down toward
-the load. The workshop builds the meshes on the CPU. The installable
+its own patch. The workshop builds the meshes on the CPU. The installable
 add-on still provides the joint guide, skeleton and robot.
+
+## Head and neck
+
+The rig retains the original person as `rig.identity`. The [full-body
+workshop](../docs/workshop.md#full-body) passes that node to BTFaces.
+The face and body sample independent children of the same person.
+Changing build or pelvic proportions preserves facial geometry, hair,
+facial hair and pigmentation. Exposed body skin uses the portrait's
+base color. Both views share a portrait mesh for each detail level.
+They sample separate materials at the same point in the four-second
+timeline so blinking, glances and resting expression stay in sync.
+
+The rig faces +Z and BTFaces faces −Z. The head and collar both turn
+half a revolution about local Y. The head follows the skull and pitches
+down during the lift. The opening follows the torso between the collar
+and neck landmarks. The portrait fits its lower neck to that opening
+in head space, with the edge tucked inside the shirt. The neck overlaps
+the shirt at the collar. The meshes remain separate.
+
+Each pane selects head detail from the projected crown-to-chin height.
+Zooming in can load a finer mesh. Scrubbing, walking and lifting reuse
+the loaded levels.

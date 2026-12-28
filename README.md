@@ -8,14 +8,15 @@ identity to see the same gait expressed by bones and hydraulic linkages.
 Use the joint guide to inspect the motion underneath.
 
 The project is experimental. You can use the three rigid forms in a game
-today. In the workshop, [Full body](docs/workshop.md#full-body) brings
-the human skin studies together on one moving figure. The individual
-labs let you examine each joint up close.
+today. In the workshop, [Full body](docs/workshop.md#full-body) pairs
+each human figure with a [BTFaces](https://github.com/btfranklin/btfaces)
+portrait from the same identity. The individual labs let you examine
+each joint up close.
 
 ## Run the workshop
 
 From the project directory, run the following commands, or open
-`project.godot` and press F5 after installing Seedpath.
+`project.godot` and press F5 after installing Seedpath and BTFaces with the setup script.
 
 ```sh
 python3 tools/setup.py
@@ -38,6 +39,11 @@ Open **Wrist & hand** and press **2** to watch the fingers wrap around
 a case handle. Press **3** to inspect contact along the bar.
 Open **Ankle & foot** for the roll from heel to toe. Press **3** to
 see contact from below or **4** to watch both feet during a stride.
+
+Change **Person ID** in **Body motion** to generate a different face and
+gait. The same ID keeps its face when you change the build.
+
+![Four generated people in the workshop comparison](docs/images/people.jpg)
 
 Choose **Full body** for a slow stride and a walk at the selected
 person's pace. Press **3** or **4** for the two views of the case lift.
@@ -62,5 +68,4 @@ body.walk()
 See the [guides](docs/README.md) for controls, tests, source geometry
 and packaging. BTBodies is available under the [MIT license](LICENSE).
 
-The workshop includes a [reference head](docs/development.md#reference-head)
-from BTFaces. Its MIT notices accompany the mesh.
+The workshop uses the [BTFaces add-on and its notices](docs/development.md#btfaces-and-the-workshop).

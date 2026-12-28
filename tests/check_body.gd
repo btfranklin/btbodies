@@ -62,6 +62,11 @@ func check_pose(model: Body, pose: Dictionary):
 			longest = maxf(longest, points[a].distance_to(points[b]))
 			longest = maxf(longest, standard[a].distance_to(standard[b]))
 	assert(minimum >= 0. and minimum < 1.)
+	# Keep the neckline above the back panel as the torso leans forward.
+	var back := 3 * Body.CHEST / 4
+	var rim := points[(Body.TOP - 1) * Body.CHEST + back]
+	var shirt := points[Body.TOP * Body.CHEST + back]
+	assert((rim - shirt).dot(pose.chest.y) > 0.)
 	assert(delta > 1.)
 	assert(longest < 90. * model.unit)
 	if pose.has("box"):
@@ -73,7 +78,7 @@ func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	for build in Motion.TYPES.size():
 		var rig := Motion.new(person, build)
-		var model := Body.new(rig)
+		var model := Body.new(rig, Color("ce8862"))
 		for phase in [0., .25, .5, .75]:
 			check_pose(model, rig.walk(phase))
 			check_pose(model, rig.lift(phase))

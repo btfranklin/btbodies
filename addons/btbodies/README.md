@@ -23,6 +23,9 @@ func _ready():
 - `generate(person, form, build, pelvis)` returns a new node owned by the caller.
   The default form is `Form.SKELETON`. Other choices are `Form.ROBOT`
   and `Form.GUIDES`. A null person or unknown selection returns null.
+- Read `body.rig.identity` to pass the original person seed to another
+  generator such as [BTFaces](https://github.com/btfranklin/btfaces).
+  The full human figure and portrait comparison run in the workshop.
 - Use `BTBodies.Build.GENERATED` for a seeded build, the default. Override
   it with `BALANCED`, `LONG_LEGS`, `LONG_TORSO`, `BROAD`, `COMPACT` or `TALL`.
 - The optional fourth argument defaults to `BTBodies.Pelvis.GENERATED`.

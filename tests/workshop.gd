@@ -111,8 +111,10 @@ func run():
 	assert(app.lab.meters[3].visible and app.lab.clock == 12.)
 	app.open_lab(app.Tab.FULL)
 	assert(app.lab.rig == app.bodies[0].rig)
-	assert(app.lab.heads[0].mesh == app.lab.heads[1].mesh)
-	assert(not app.lab.props[0].visible)
+	assert(app.lab.views[0].head.mesh == app.lab.views[1].head.mesh)
+	assert(not app.lab.views[0].props.visible)
+	assert(app.lab.model.skin_color == app.lab.views[0].head.skin_color)
+	assert(app.lab.model.colors.has(app.lab.model.skin_color))
 	for scene in [KEY_3, KEY_4]:
 		event.keycode = scene
 		app.lab._input(event)
@@ -120,7 +122,33 @@ func run():
 		app.lab.draw_pose()
 		assert(app.lab.current_angle == 60. and app.lab.stopped)
 		for i in 2:
-			assert(app.lab.props[i].visible and app.lab.objects[i].mesh != null)
+			assert(app.lab.views[i].props.visible and app.lab.objects[i].mesh != null)
+		assert(app.lab.views[0].head.transform == app.lab.views[1].head.transform)
+		assert(app.lab.views[0].head.get_pose() == app.lab.views[1].head.get_pose())
+		assert(app.lab.views[0].head.elapsed == 2.)
+		var head: BTFaces.Portrait = app.lab.views[0].head
+		var material: ShaderMaterial = head.get_active_material(0)
+		var opening: Transform3D = head.transform * material.get_shader_parameter("collar")
+		var collar: Transform3D = app.lab.model.collar(app.lab.rig.lift(.5))
+		assert(opening.origin.is_equal_approx(collar.origin))
+		assert(opening.basis.z.normalized().dot(-collar.basis.z) > .999)
+	var original: ArrayMesh = app.lab.views[0].head.mesh
+	app.lab.zoom = .125
+	app.lab.draw_pose()
+	assert(app.lab.views[0].head.detail_level == 0)
+	assert(app.lab.views[0].head.mesh == app.lab.views[1].head.mesh)
+	app.open_lab(app.Tab.MOTION)
+	app.change_id("port/05")
+	app.open_lab(app.Tab.FULL)
+	assert(app.lab.rig.identity.equals(Seedpath.create(app.WORLD).child("person", "port/05")))
+	var other: ArrayMesh = app.lab.views[0].head.mesh
+	var vertices: PackedVector3Array = other.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	assert(original.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] != vertices)
+	app.open_lab(app.Tab.MOTION)
+	app.build.select(1)
+	app.rebuild()
+	app.open_lab(app.Tab.FULL)
+	assert(app.lab.views[0].head.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == vertices)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	app.free()

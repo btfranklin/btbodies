@@ -98,6 +98,8 @@ def main():
         raise SystemExit(
             "Install Seedpath with python3 tools/setup.py before checking."
         )
+    if not (ROOT / "addons/btfaces/bt_faces.gd").is_file():
+        raise SystemExit("Install BTFaces with python3 tools/setup.py before checking.")
     with tempfile.TemporaryDirectory(prefix="btbodies-check-") as temporary:
         work = Path(temporary)
         project = work / "project"
