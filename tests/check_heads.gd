@@ -106,6 +106,9 @@ func check_rigid_heads(body: BTBodies.Body):
 		var head := faces.generate_head(body.rig.identity, kind)
 		assert(body.attach_head(head))
 		assert(head.get_parent() == body.figure)
+		assert(head.sample_at(1.1))
+		var joint: Transform3D = head.rig.get_bone_pose(1)
+		assert(not joint.is_equal_approx(Transform3D.IDENTITY))
 		body.walk()
 		body.seek(.28)
 		var eyes := head.transform
@@ -113,6 +116,7 @@ func check_rigid_heads(body: BTBodies.Body):
 		body.lift()
 		body.seek(.5)
 		assert(head.transform.basis.z.y > eyes.basis.z.y)
+		assert(head.rig.get_bone_pose(1).is_equal_approx(joint))
 		assert(body.detach_head() == head)
 		head.free()
 

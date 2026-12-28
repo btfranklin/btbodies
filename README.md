@@ -27,7 +27,7 @@ godot
 ![Workshop comparing two bodies at the same point in a stride](docs/images/workshop.jpg)
 
 Choose a build or let the seed pick one. Pause and drag the timeline to
-inspect planted feet or watch the pistons retract. **Copy example** gives
+inspect planted feet, jaw movement or steering optics. **Copy example** gives
 you GDScript for the current selection. **Elbow lab** compares ordinary
 skinning with five corrective poses. **Shoulder lab** shows a lateral
 raise from the front and back. Press **2** there to see how the collarbone

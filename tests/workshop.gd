@@ -22,7 +22,15 @@ func run():
 	var skull: MeshInstance3D = app.bodies[0].get_head()
 	var robot: MeshInstance3D = app.bodies[1].get_head()
 	assert(robot.name == "Robot")
+	var walk_time: float = app.phase * app.bodies[0].rig.period
+	assert(is_equal_approx(skull.time_seconds, walk_time))
+	assert(is_equal_approx(robot.time_seconds, walk_time))
 	app.set_motion(true)
+	assert(is_equal_approx(skull.time_seconds, .34 * 4.))
+	assert(is_equal_approx(robot.time_seconds, skull.time_seconds))
+	app.scrub(.85)
+	assert(is_equal_approx(skull.jaw_open, 1.))
+	app.scrub(.34)
 	assert(app.bodies[0].get_head() == skull)
 	assert(app.bodies[1].get_head() == robot)
 	assert(app.bodies[0].pose.box == app.bodies[1].pose.box)
@@ -50,7 +58,7 @@ func run():
 	for i in 2:
 		var copied: MeshInstance3D = consumer.get_child(i).get_head()
 		var shown: MeshInstance3D = app.bodies[i].get_head()
-		assert(copied.name == shown.name)
+		assert(copied.name == shown.name and copied.playing)
 		var points := copied.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
 		assert(points == shown.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	consumer.free()

@@ -221,6 +221,11 @@ the skeleton or a robot head for the machine. When the selected form
 changes, the workshop replaces the attachment to match. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
 same identity and retain their heads through changes of motion.
+The workshop samples the BTFaces demonstration at the number of
+completed cycles plus the current phase, multiplied by stride time
+or the four-second lift duration. Pause, slow motion and scrubbing
+therefore apply to both heads. The runtime leaves the attachment's
+own animation clock under the caller's control.
 
 The eye midpoint lies 18 mm above and 65 mm forward of the skull
 landmark at 1.74 m height. Both distances scale with body height and

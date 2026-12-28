@@ -101,7 +101,12 @@ add these lines inside `_ready()` after generating the body.
 ```gdscript
 var head := BTFaces.new().generate_head(body.rig.identity, BTFaces.HeadType.ROBOT)
 body.attach_head(head)
+head.play()
 ```
+
+BTFaces owns the jaw and mechanical joints. The body positions the
+attachment as a whole. To drive a shared clock, leave the head paused
+and call `head.sample_at(seconds)` when you seek the body.
 
 For a skeleton, choose `BTFaces.HeadType.SKULL`. To change heads,
 detach the current head before attaching the new one. The workshop

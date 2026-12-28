@@ -14,7 +14,9 @@ distance between the sockets. Change forms at any time.
 BTFaces builds the skull and robot head from the same ID. **Next**
 changes both heads. Changing the build or pelvis preserves their
 designs and fits them to the new body size. **Joint guide** shows
-the skull pivot on the upper neck.
+the skull pivot on the upper neck. Pause or scrub to inspect jaw opening
+and mechanical motion at the same instant as the stride or lift.
+The copied example starts each head's own clock for live playback.
 
 - Drag horizontally to orbit. Scroll to zoom. Home resets the view.
 - Press Space to pause or resume and S to toggle quarter speed.

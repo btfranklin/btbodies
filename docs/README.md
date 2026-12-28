@@ -2,7 +2,7 @@
 
 - [Run the project](../README.md)
 - [Install the add-on and animate a body](../addons/btbodies/README.md)
-- [Workshop controls, skin studies and pelvic proportions](workshop.md)
+- [Workshop controls, head motion, skin studies and pelvic proportions](workshop.md)
 - [Generate a skull or robot head with BTFaces](../addons/btbodies/README.md#generated-heads)
 - [Attach a custom head or fit a neck](../addons/btbodies/README.md#head-attachments)
 - [Run the three-robot head example](../examples/heads/heads.tscn)

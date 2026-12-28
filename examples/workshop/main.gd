@@ -363,6 +363,10 @@ func refresh():
 func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
 	body.seek(phase)
+	var head := body.get_head()
+	if head:
+		var duration := 4. if lifting else body.rig.period
+		head.sample_at((cycles + phase) * duration)
 	var travel := 0. if lifting else (phase + cycles) * body.rig.stride
 	stages[i].draw_stage(body.pose, travel, body.rig.height / 1.74)
 
@@ -445,6 +449,7 @@ func example() -> String:
 			code += (
 				"%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.%s))\n"
 				% [variable, kind]
+				+ "%s.get_head().play()\n" % variable
 			)
 		code += "add_child(%s)\n" % variable
 		if form == 3:
