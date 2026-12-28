@@ -5,7 +5,8 @@ const Elbow := preload("res://examples/elbow/elbow.tscn")
 const Shoulder := preload("res://examples/shoulder/shoulder.tscn")
 const Reach := preload("res://examples/shoulder/reach.tscn")
 const Leg := preload("res://examples/leg/leg.tscn")
-enum Tab { MOTION, ELBOW, SHOULDER, REACH, LEG }
+const Hand := preload("res://examples/hand/hand.tscn")
+enum Tab { MOTION, ELBOW, SHOULDER, REACH, LEG, HAND }
 const WORLD := 2857927792
 const SURFACE := Color("142234")
 const BASE := Color("0c1623")
@@ -123,11 +124,12 @@ func _ready():
 	brand.add_theme_constant_override("outline_size", 1)
 	panel(self, 200, 25, 1, 26, LINE)
 	label(self, 222, 18, 220, 40, "W O R K S H O P", 15, MUTED)
-	for i in 5:
+	for i in 6:
 		var title := (
-			["Body motion", "Elbow lab", "Shoulder lab", "Reach lab", "Hip & knee"][i] as String
+			["Body motion", "Elbow lab", "Shoulder lab", "Reach lab", "Hip & knee", "Wrist & hand"][i]
+			as String
 		)
-		tabs.append(button(self, 594 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
+		tabs.append(button(self, 430 + 164 * i, 16, 154, 43, title, open_lab.bind(i)))
 	select(tabs, 0)
 	panel(self, 0, 75, 1440, 1, LINE)
 	put(self, ui, 0, 76, 1440, 824)
@@ -382,10 +384,11 @@ func open_lab(tab: Tab):
 		lab.free()
 		lab = null
 	if not ui.visible:
-		lab = [Elbow, Shoulder, Reach, Leg][tab - 1].instantiate()
-		if tab == Tab.LEG:
+		lab = [Elbow, Shoulder, Reach, Leg, Hand][tab - 1].instantiate()
+		if tab in [Tab.LEG, Tab.HAND]:
 			lab.rig = bodies[0].rig
-			lab.person = Seedpath.create(WORLD).child("person", identity)
+			if tab == Tab.LEG:
+				lab.person = Seedpath.create(WORLD).child("person", identity)
 			lab.subject = BTBodies.Motion.TYPES[lab.rig.type][0].to_upper()
 		put(self, lab, 80, 128, 1280, 720)
 

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Orthogonal coordinates, +Y up, +Z forward, metres. One cycle is two steps.
 ## The six envelopes are deliberate stress cases, with independent seeded traits.
+const Grip := preload("grip.gd")
 const Girdle := preload("shoulder.gd")
 enum Pelvis { GENERATED, MALE, FEMALE }
 const TYPES := [
@@ -264,7 +265,9 @@ func lift(cycle: float) -> Dictionary:
 	body.neck = body.collar + Vector3(0, cos(.5 * lean), sin(.5 * lean)) * height * .046
 	body.skull = body.neck + Vector3(0, .060, .025) * height
 	# Both grips share a height and depth in the leaning chest frame.
-	var reach: Vector3 = body.chest.transposed() * (case_pos + UP * .06 * size - body.collar)
+	var reach: Vector3 = (
+		body.chest.transposed() * (case_pos + UP * Grip.CENTER.y * .001 * size - body.collar)
+	)
 	var turn := smoothstep(0., PI * .5, atan2(reach.z, -reach.y))
 	body.sides = []
 	for i in 2:
@@ -273,7 +276,7 @@ func lift(cycle: float) -> Dictionary:
 		var ankle := heel + foot * Vector3(0, .322, .246)
 		var hip := pelvis + RIGHT * side * width * .5
 		var knee := hinge(hip, ankle, FORWARD + .27 * side * RIGHT, thigh, shin)
-		var grip := case_pos + Vector3(.246 * side, .06, 0) * size
+		var grip := case_pos + Grip.center(side, size)
 		var limb := {
 			"hip": hip,
 			"knee": knee,
@@ -284,8 +287,10 @@ func lift(cycle: float) -> Dictionary:
 			"hand": grip
 		}
 		place_shoulder(body, limb, side, turn)
-		var forearm := arm * .465 + .079 * size
-		limb.elbow = hinge(limb.shoulder, grip, Vector3(.43 * side, -.65, -1), arm * .535, forearm)
-		limb.wrist = limb.elbow.lerp(grip, arm * .465 / forearm)
+		# The bar fixes the palm. Solve the arm to the wrist so the elbow
+		# can swing out without rolling the fingers off the handle.
+		limb.wrist = grip + Grip.wrist(side, size)
+		var pole := Vector3(side * lerpf(1.32, .91, extension), 0., -.8)
+		limb.elbow = hinge(limb.shoulder, limb.wrist, pole, arm * .535, arm * .465)
 		body.sides.append(limb)
 	return body

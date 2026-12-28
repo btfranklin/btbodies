@@ -83,6 +83,20 @@ func run():
 	event.keycode = KEY_2
 	app.lab._input(event)
 	assert(app.lab.objects[0].visible and app.lab.clock == 4.)
+	app.open_lab(app.Tab.HAND)
+	assert(app.lab.rig == app.bodies[0].rig)
+	event.keycode = KEY_2
+	app.lab._input(event)
+	app.lab.scrub(875.)
+	app.lab.draw_pose()
+	assert(
+		app.lab.clock == 4. and app.lab.Hand.closure_at(app.lab.current_angle / app.lab.limit) == 1.
+	)
+	assert(app.lab.cases[1].visible and app.lab.objects[1].mesh != null)
+	event.keycode = KEY_4
+	app.lab._input(event)
+	assert(app.lab.far_hands[1].visible and app.lab.clock == 12.)
+	assert(app.lab.far_hands[1].mesh == app.lab.objects[1].mesh)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	app.free()

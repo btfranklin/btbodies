@@ -37,6 +37,12 @@ func _ready():
   prop and place its center at `body.figure.to_global(body.pose.box)`
   during the lift. Each handle lies `0.246` metres to the side and `0.06`
   metres above the center, scaled by `body.rig.height / 1.74`.
+  Apply the same scale to the prop. The reference case measures
+  0.40 × 0.32 × 0.29 metres. Each cylindrical bar runs along Z and
+  measures 0.18 metres long and 0.025 metres across. The fingers fit
+  the resulting 0.0335 metre gap between the bar and the case wall.
+  Read `body.pose.sides[i].hand` for the grip center in solver space
+  and `body.pose.sides[i].wrist` for the wrist joint.
 - Set `body.playing = false` to pause. Use `body.seek(0.25)` for a quarter
   cycle or `body.set_form(BTBodies.Form.SKELETON)` to change the assembly.
 - The body faces local −Z, with +Y up and distances in metres. Walk in

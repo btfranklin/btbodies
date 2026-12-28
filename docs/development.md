@@ -15,7 +15,7 @@ For documentation alone run `perfect-doc --no-banner check . --offline`.
 The aggregate check includes it and works in a disposable copy. It checks
 25 identities, foot contact, limb dimensions and grips across six builds,
 collarbone and blade attachments, upper arm rotation, 48,048 actuator
-positions, corrective deformation, workshop state and
+positions, corrective deformation, finger lengths, handle contact, workshop state and
 generated example code. Godot errors and leak reports fail the check.
 It installs the ZIP into a clean game and compares a pose signature
 before and after exporting and running a pack. The add-on ZIP contains
@@ -59,6 +59,13 @@ A second argument selects fourteen stills. Run
 and capped volume at the bottom of the lift. The aggregate check also
 runs this test. It samples gait, end attachments and triangle orientation
 across six builds and both pelvis presets.
+
+For the 16-second wrist and hand comparison use
+`res://examples/hand/hand.tscn` and `hand.mp4`. The preview captures
+fifteen stills. Run `godot --headless --script tests/check_hand.gd`
+to measure the cross section at the wrist, check the length of each
+finger segment and sample the corrected surface against the handle,
+mounts and case wall. The aggregate check includes this test.
 
 ## Source geometry
 

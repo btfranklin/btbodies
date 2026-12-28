@@ -1,6 +1,7 @@
 extends "figure.gd"
 ## Independent rigid assemblies following the same pose landmarks.
 enum Form { GUIDES, SKELETON, ROBOT }
+const Grip := preload("grip.gd")
 const PIECES := preload("parts.res")
 const BONE := "e5d3a9"
 const ENAMEL := "fff0ce"
@@ -266,14 +267,12 @@ func palm(l: Dictionary, s: float, machine: bool, grip: bool):
 	var end: Vector3 = l.hand
 	var hue := STEEL if machine else BONE
 	if machine:
-		piece("cube", IRON, base.lerp(end, .34), Vector3(.049, .070, .081) * u, frame)
-		piece(
-			"cube",
-			PAINT,
-			base.lerp(end, .34) + s * frame.x * .026 * u,
-			Vector3(.011, .054, .059) * u,
-			frame
-		)
+		var housing := base.lerp(end, .2 if grip else .34)
+		piece("cube", IRON, housing, Vector3(.049, .070, .081) * u, frame)
+		piece("cube", PAINT, housing + s * frame.x * .026 * u, Vector3(.011, .054, .059) * u, frame)
+	if grip:
+		grasp(l, s, machine)
+		return
 	for j in 3 if machine else 4:
 		var delta := frame.z * (j - (1. if machine else 1.5)) * (.029 if machine else .019) * u
 		var root: Vector3 = base.lerp(end, .48) + delta
@@ -281,14 +280,27 @@ func palm(l: Dictionary, s: float, machine: bool, grip: bool):
 			link(base + delta * .35, root, .011, hue)
 		var mid: Vector3 = root + along * (.043 - .004 * absf(j - 1)) * u
 		var tip: Vector3 = mid + along * .031 * u - frame.x * s * .019 * u
-		if grip:
-			mid = end + delta + (RIGHT * s * .023 + UP * .003) * u
-			tip = end + delta - UP * .021 * u
 		var radius := .018 if machine else .011
 		link(root, mid, radius, hue, "rod")
 		joint(mid, radius * 1.18, BLACK if machine else ENAMEL)
 		link(mid, tip, radius, hue, "rod")
 	var thumb: Vector3 = base.lerp(end, .64) + frame.z * .052 * u - s * frame.x * .027 * u
-	if grip:
-		thumb = end + (UP * .015 - RIGHT * s * .009 + FRONT * .035) * u
 	link(base + frame.z * .024 * u, thumb, .019, hue)
+
+
+# The workshop skin uses these same joint centers at full closure.
+func grasp(limb: Dictionary, side: float, machine: bool):
+	var scale_mm := Vector3(side, 1., 1.) * (.001 * scale_unit)
+	var hue := STEEL if machine else BONE
+	for i in 5:
+		if machine and i == 2:
+			continue
+		var chain := Grip.thumb(1.) if i == 4 else Grip.finger(i, 1.)
+		var base: Vector3 = limb.wrist
+		var finger_radius: float = 7.5 if i == 4 else Grip.PAD[i] - Grip.COMPRESSION
+		for j in chain.size():
+			var point: Vector3 = limb.hand + scale_mm * chain[j]
+			var diameter := .002 * finger_radius if machine else .012 - .0015 * j
+			link(base, point, diameter, hue, "rod")
+			joint(point, diameter * 1.15, BLACK if machine else ENAMEL)
+			base = point

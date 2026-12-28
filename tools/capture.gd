@@ -48,6 +48,14 @@ func run():
 	app.lab.scrub(342.)
 	app.lab.draw_pose()
 	await shot("res://docs/images/gait.jpg")
+	app.open_lab(app.Tab.HAND)
+	app.lab.clock = 4.
+	app.lab.scrub(875.)
+	app.lab.draw_pose()
+	await shot("res://docs/images/grip.jpg")
+	app.lab.clock = 8.
+	app.lab.draw_pose()
+	await shot("res://docs/images/contact.jpg")
 	app.open_lab(app.Tab.MOTION)
 	app.set_motion(false)
 	app.scrub(.132)

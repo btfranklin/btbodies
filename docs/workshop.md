@@ -126,3 +126,30 @@ arrow to step by 1/120 of a cycle. Drag over either pane to orbit.
 G toggles a grid on the skin. Space resumes, S toggles quarter speed
 and Home restarts the first view. The patch has open ends at the waist
 and calf. They can come into view while orbiting.
+
+## Wrist and hand
+
+Choose a build in **Body motion** and open **Wrist & hand**. The left
+pane shows standard skinning. The right pane applies corrections to
+the same pose. Press a number to restart a view.
+
+1. **Wrist flexion** bends the hand in both directions. Scrub to 25%
+   or 75% and compare the thickness of the wrist.
+2. **Closing the hand** shows the little finger leading the curl.
+   The thumb closes from the opposite side. Pause around 70% to see
+   the grip before release.
+3. **Along the handle** cuts the near end of the bar away. Teal shows
+   skin within about 0.4 mm of the full bar. Coral shows skin that
+   crosses into the bar. Drag over either pane to inspect both hands
+   from the same angle.
+4. **Two-handed lift** keeps both hands closed throughout the selected
+   body's lift. The guides show how the elbows move around the case.
+
+![Fingers wrapped around the case handle](images/grip.jpg)
+![Skin contact viewed along the handle](images/contact.jpg)
+
+Drag the scale to pause. The arrows step by 1/120 of a cycle. G toggles
+the grid, S selects quarter speed, Space resumes playback and Home
+returns to the wrist. The [hand model](../spec/BEHAVIOR.md#case-grip)
+uses separate patches for the palm and digits. You may see seams at
+the knuckles and the thumb base or an open edge on the forearm.

@@ -6,6 +6,9 @@ uniform float load;
 uniform bool show_lines;
 uniform bool shoulder;
 uniform float leg_length;
+uniform bool hand;
+uniform float bar;
+uniform bool show_contact;
 varying vec3 local;
 varying vec3 bind;
 void vertex(){
@@ -33,6 +36,7 @@ void fragment(){
 	float v=atan(bind.z,bind.y);
 	vec3 st=bind*vec3(1.,36.,36.);
 	if(shoulder) st*=vec3(1.55,2.,2.);
+	if(hand) st.yz*=.42;
 	float mottling=noise(st*.09)-.5;
 	float grain=noise(st*.67)-.5;
 	float pore=noise(st*1.65)-.5;
@@ -54,6 +58,10 @@ void fragment(){
 		cloth+=vec3(.21,.32,.30)*(1.-smoothstep(.7,1.7,abs(hem+5.)));
 		skin=mix(cloth,skin,smoothstep(-.8,.8,hem));
 	}
+	if(hand){
+		skin+=vec3(.013,-.018,-.014)*smoothstep(60.,92.,p.x);
+		skin=mix(skin,vec3(.862,.61,.54)+grain*.02,COLOR.g);
+	}
 	vec3 n=normalize(NORMAL);
 	vec3 sun=normalize(vec3(-.36,.8,.51));
 	float key=clamp((dot(n,sun)+.39)/1.39,0.,1.);
@@ -69,7 +77,16 @@ void fragment(){
 	float gap=length(local-other*projection)-39.;
 	float contact=(1.-smoothstep(-2.,41.,gap))*smoothstep(0.,45.,projection);
 	float valley=exp(-abs(p.x)/17.)*smoothstep(-.18,.65,bind.y);
-	if(leg_length>0.){
+	if(hand){
+		float grip=bar>0.?1.-smoothstep(0.,12.,length(local.xy)-bar):0.;
+		rgb*=COLOR.r*(1.-COLOR.b*.32)*(1.-.33*grip);
+		rgb+=COLOR.g*vec3(.21,.19,.18)*pow(spec,2.);
+		if(show_contact){
+			float gap_mm=length(local.xy)-bar;
+			vec3 mark=mix(vec3(1.,.29,.16),vec3(.29,.94,.84),smoothstep(-.06,.0,gap_mm));
+			rgb=mix(rgb,mark,.92*(1.-smoothstep(.3,.45,gap_mm)));
+		}
+	}else if(leg_length>0.){
 		float hip=bone.x*exp(-abs(p.x)/37.)*smoothstep(.08,.92,bind.y);
 		float knee=bone.y*exp(-abs(p.x-leg_length)/21.)*smoothstep(.12,.84,-bind.y);
 		rgb*=1.-(hip+knee)*vec3(.45,.54,.59);

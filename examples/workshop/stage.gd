@@ -1,5 +1,29 @@
 extends "res://addons/btbodies/figure.gd"
 
+const Grip := preload("res://addons/btbodies/grip.gd")
+
+
+func bar(a: Vector3, b: Vector3):
+	const BRASS := "c18d53"
+	link(a, b, Grip.RADIUS * .002, BRASS, "rod")
+	var metal := shapes["rod" + BRASS] as CylinderMesh
+	if metal.radial_segments != 48:
+		metal.radial_segments = 48
+
+
+func draw_case(b: Vector3, u: float):
+	# Allow the fingers to pass between the 25 mm bar and the side wall.
+	piece("cube", "ae6634", b, Vector3(.001 * Grip.CASE_WIDTH, .32, .29) * u)
+	for j in [-1, 1]:
+		piece("cube", "efac68", b + Vector3(0, j * .142, 0) * u, Vector3(.409, .036, .301) * u)
+		piece("cube", INK, b + Vector3(j * .148, 0, 0) * u, Vector3(.034, .328, .299) * u)
+		var center := b + Grip.center(j, u)
+		var end := Vector3.BACK * Grip.HALF_LENGTH * .001 * u
+		bar(center - end, center + end)
+		for k in [-1, 1]:
+			var pin: Vector3 = center + end * k
+			link(pin - Vector3.RIGHT * j * .05 * u, pin, Grip.MOUNT_RADIUS * .002, INK, "rod")
+
 
 ## Reference marks and case belong only to the workshop.
 func draw_stage(body: Dictionary, travel: float, u: float):
@@ -18,23 +42,7 @@ func draw_stage(body: Dictionary, travel: float, u: float):
 	if body.has("box"):
 		var b: Vector3 = body.box
 		piece("cube", "324863", Vector3(0, .135, .445) * u, Vector3(.40, .27, .26) * u)
-		piece("cube", "ae6634", b, Vector3(.44, .32, .29) * u)
-		for j in [-1, 1]:
-			piece("cube", "efac68", b + Vector3(0, j * .142, 0) * u, Vector3(.449, .036, .301) * u)
-			piece("cube", INK, b + Vector3(j * .148, 0, 0) * u, Vector3(.034, .328, .299) * u)
-			link(
-				b + Vector3(.246 * j, .06, -.09) * u,
-				b + Vector3(.246 * j, .06, .09) * u,
-				.025,
-				IVORY
-			)
-			for k in [-1, 1]:
-				link(
-					b + Vector3(.21 * j, .06, .09 * k) * u,
-					b + Vector3(.246 * j, .06, .09 * k) * u,
-					.023,
-					INK
-				)
+		draw_case(b, u)
 	if not body.has("box"):
 		for i in 2:
 			var side: Dictionary = body.sides[i]

@@ -47,7 +47,8 @@ During a walk the arm swing drives the two shoulders in opposite
 directions. For a lift the solver measures the forward angle from the
 collar to the midpoint of the grips relative to the leaning torso. It
 moves both shoulders together, then solves each elbow from its socket
-to the corresponding grip. The case path is independent of the shoulders.
+to the wrist. The grip fixes the wrist offset in the case frame. The
+case path is independent of the shoulders.
 Each side exposes its `clavicle` and `scapula` transforms in solver space.
 They include mesh scale and mirroring. The scapula origin is the
 `shoulder` position.
@@ -129,3 +130,29 @@ the thigh's lateral axis restores the volume measured with the ends
 capped. It leaves the joint rings and end rings in place. The fitted
 shorts are a material on the same surface. The study runs on the CPU
 in the workshop and does not simulate cloth, muscle forces or collisions.
+
+## Case grip
+
+The lift starts with both hands closed. Each bar runs along Z, 246 mm
+to either side of the case center and 60 mm above it. The reference
+bar has a 12.5 mm radius. A 400 mm wide case leaves 33.5 mm of clear
+space behind it. The wrist lies 38 mm outward, 63.78 mm up and 27 mm
+back from the grip center. Mirror the lateral offsets for the other
+arm. Multiply all distances by the body's height divided by 1.74 m.
+
+The four fingers use three links each. The generator locates joints
+where successive tangents to a cylinder padded by the finger radius
+meet. The thumb approaches from across the palm. The skeleton uses
+all five chains and the robot uses three fingers and a thumb. The
+[workshop](../docs/workshop.md#wrist-and-hand) also animates the
+approach, staggered curl and release with fixed segment lengths.
+
+The skin study uses one forearm and palm patch and five digit patches.
+The left pane blends rigid transforms. The right rotates the wrist
+sections, rounds the finger joints along tangent arcs and shapes the
+pads against the bar. The cutaway colors measure radial distance to
+the full cylinder even where the drawing omits the near end. The
+two-handed view mirrors the skin across the case and follows the
+runtime wrist and elbow positions. The skin is a workshop experiment
+for this handle shape. It does not predict pressure, solve grasping for
+arbitrary props or resolve collisions between fingers.
