@@ -19,7 +19,10 @@ collarbone and blade attachments, upper arm rotation, 48,048 actuator
 positions, corrective deformation, finger lengths, handle contact,
 sole clearance, planted skin drift, full-body seams, workshop state and generated example
 code. Godot errors and leak reports fail the check.
-It installs the ZIP into a clean game and compares a pose signature
+Run `godot --headless --script tests/check_heads.gd` after import to
+check eye placement, collar fitting, portrait reuse and node ownership.
+The package check installs the ZIP, Seedpath and the head example
+into a clean game without BTFaces. It compares body and eye transforms
 before and after exporting and running a pack. The add-on ZIP contains
 only the runtime, its guide and the license. Install Seedpath separately.
 

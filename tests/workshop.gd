@@ -129,7 +129,7 @@ func run():
 		var head: BTFaces.Portrait = app.lab.views[0].head
 		var material: ShaderMaterial = head.get_active_material(0)
 		var opening: Transform3D = head.transform * material.get_shader_parameter("collar")
-		var collar: Transform3D = app.lab.model.collar(app.lab.rig.lift(.5))
+		var collar: Transform3D = BTBodies.HeadAttachment.collar(app.lab.rig.lift(.5))
 		assert(opening.origin.is_equal_approx(collar.origin))
 		assert(opening.basis.z.normalized().dot(-collar.basis.z) > .999)
 	var original: ArrayMesh = app.lab.views[0].head.mesh

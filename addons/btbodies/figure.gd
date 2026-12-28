@@ -7,6 +7,8 @@ const INK := "283753"
 const GOLD := "ffac62"
 const TEAL := "53d9d1"
 const GLOW := "f6df8a"
+var show_head := true
+var show_upper_neck := true
 var shapes := {}
 var pool := []
 var cursor := 0
@@ -91,7 +93,8 @@ func pose(body: Dictionary, scale_factor: float) -> void:
 		link(body.back[i - 1], body.back[i], .041, IVORY, "rod")
 		joint(body.back[i], .055, IVORY)
 	link(c, body.neck, .05, JOINT)
-	link(body.neck, h, .05, IVORY)
+	if show_upper_neck:
+		link(body.neck, h, .05, IVORY)
 	# Thin ribs show turn and lean without simulating soft tissue.
 	for j in 4:
 		var center := c - up * (.052 + j * .045) * u
@@ -103,9 +106,10 @@ func pose(body: Dictionary, scale_factor: float) -> void:
 			link(a, b, .013, "bccad6", "rod")
 			joint(a, .014, "bccad6")
 	link(c, c + front * .085 * u - up * .219 * u, .017, IVORY)
-	piece("ball", IVORY, h, Vector3(.152, .204, .188) * u)
-	piece("ball", IVORY, h + Vector3(0, -.057, .05) * u, Vector3(.12, .112, .113) * u)
-	piece("ball", INK, h + Vector3(0, -.004, .068) * u, Vector3(.139, .043, .063) * u)
+	if show_head:
+		piece("ball", IVORY, h, Vector3(.152, .204, .188) * u)
+		piece("ball", IVORY, h + Vector3(0, -.057, .05) * u, Vector3(.12, .112, .113) * u)
+		piece("ball", INK, h + Vector3(0, -.004, .068) * u, Vector3(.139, .043, .063) * u)
 	for i in 2:
 		var s: Dictionary = body.sides[i]
 		var hue := TEAL if i == 0 else GOLD

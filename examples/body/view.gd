@@ -4,7 +4,8 @@ const Human := preload("body.gd")
 const Stage := preload("../workshop/stage.gd")
 const FloorShader := preload("floor.gdshader")
 const MaterialShader := preload("skin.gdshader")
-var head: BTFaces.Portrait
+var head: Node3D
+var attachment: BTBodies.HeadAttachment
 var camera: Camera3D
 var skin: MeshInstance3D
 var props := Stage.new()
@@ -12,7 +13,7 @@ var ground := ShaderMaterial.new()
 var floor_mesh := MeshInstance3D.new()
 
 
-func _init(cam: Camera3D, surface: MeshInstance3D, portrait: BTFaces.Portrait):
+func _init(cam: Camera3D, surface: MeshInstance3D, portrait: Node3D, size := 1.):
 	camera = cam
 	camera.position.z = 3.
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -40,8 +41,11 @@ func _init(cam: Camera3D, surface: MeshInstance3D, portrait: BTFaces.Portrait):
 	material.shader = MaterialShader
 	skin.material_override = material
 	head = portrait
-	head.set_pose("resting")
-	add_child(head)
+	if head:
+		attachment = BTBodies.HeadAttachment.create(head, size)
+		add_child(head)
+		if head is BTFaces.Portrait:
+			head.set_pose("resting")
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(5500., 5500.)
 	floor_mesh.mesh = plane
@@ -51,25 +55,15 @@ func _init(cam: Camera3D, surface: MeshInstance3D, portrait: BTFaces.Portrait):
 	add_child(floor_mesh)
 
 
-func fit_head(pose: Dictionary, unit: float, seconds: float):
-	var pitch: float = .16 + pose.chest.y.z * .37 if pose.has("box") else 0.
-	var look := Basis(Vector3.RIGHT, pitch)
-	var scale_head := .91 * unit
-	var skull: Vector3 = pose.skull + look * Vector3(0., .018, .065) * unit
-	head.transform = Transform3D((look * Basis(Vector3.UP, PI)).scaled(Vector3.ONE * scale_head), skull)
-	# The rig faces +Z and the portrait faces -Z. Align both the skull
-	# and the collar before expressing the opening in local head space.
-	var opening := head.transform.affine_inverse() * Human.collar(pose).rotated_local(Vector3.UP, PI)
-	head.fit_neck(opening.orthonormalized(), Vector2(.054, .050) * unit / scale_head)
-	head.select_detail(head.projected_height(camera))
-	head.sample_at(seconds)
-
-
 func draw(model: Human, pose: Dictionary, correct: bool, seconds: float, travel: float):
 	var unit := model.unit
 	model.pose(pose, correct)
 	skin.mesh = model.mesh()
-	fit_head(pose, unit, seconds)
+	if attachment:
+		attachment.apply(pose, unit)
+		if head is BTFaces.Portrait:
+			head.select_detail(head.projected_height(camera))
+			head.sample_at(seconds)
 	ground.set_shader_parameter("travel", travel * 1000.)
 	for i in 2:
 		for point in ["heel", "ball", "toe"]:

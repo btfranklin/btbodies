@@ -69,11 +69,13 @@ func dress(body: Dictionary) -> bool:
 	var length: float = p.distance_to(c) / .52
 	var hip_span: float = body.sides[1].hip.distance_to(body.sides[0].hip) / .184
 	if machine:
-		fixed("sensor", h, look)
+		if show_head:
+			fixed("sensor", h, look)
 		part("engine", c, chest, Vector3(w, length, u))
 		part("axle", p, hips, Vector3(hip_span, u, u))
 		link(c, body.neck, .074, BLACK, "rod")
-		link(body.neck, h, .067, STEEL, "rod")
+		if show_upper_neck:
+			link(body.neck, h, .067, STEEL, "rod")
 		joint(body.neck, .088, IRON)
 		for i in 2:
 			var offset: float = 2. * i - 1.
@@ -97,12 +99,14 @@ func dress(body: Dictionary) -> bool:
 				RUBBER
 			)
 	else:
-		fixed("skull", h, look)
+		if show_head:
+			fixed("skull", h, look)
 		part("cage", c, chest, Vector3(w, length, u))
 		part("pelvis", p, hips, Vector3(hip_span, u, u))
 		var neck_base := c - chest.z * .065 * u
 		vertebrae(neck_base, body.neck - FRONT * .044 * u, 4, .031)
-		vertebrae(body.neck - FRONT * .044 * u, h - FRONT * .036 * u, 4, .029)
+		if show_upper_neck:
+			vertebrae(body.neck - FRONT * .044 * u, h - FRONT * .036 * u, 4, .029)
 	for j in 5:
 		var a: Vector3 = body.back[j]
 		var b: Vector3 = body.back[j + 1]

@@ -23,10 +23,10 @@ func _init():
 func build_view(x: int):
 	super(x)
 	var head := faces.generate_portrait(rig.identity, null, 2, cache)
-	if not model:
-		model = Human.new(rig, head.skin_color)
 	var camera: Camera3D = cameras.back()
-	var view := View.new(camera, objects.back(), head)
+	var view := View.new(camera, objects.back(), head, .91)
+	if not model:
+		model = Human.new(rig, view.attachment.skin_color(Color("ce8862")))
 	camera.get_parent().add_child(view)
 	views.append(view)
 

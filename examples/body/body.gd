@@ -45,24 +45,13 @@ func pose(body: Dictionary, correct: bool):
 		upper_limb(body, limb, mirror, armholes[index], correct)
 
 
-# The shirt opening and portrait share this frame in pose space.
-static func collar(body: Dictionary) -> Transform3D:
-	var chest: Basis = body.chest
-	# Keep the rear rim above the rising back of the shirt in a deep squat.
-	var lean := smoothstep(.15, .73, chest.y.z)
-	var neck: Vector3 = body.neck - body.collar
-	var rise := neck.lerp(chest.y * neck.length(), .4 * lean)
-	var frame := chest.slerp(Basis.IDENTITY, lerpf(.57, .30, lean))
-	return Transform3D(frame, body.collar + rise * lerpf(.90, .97, lean))
-
-
 func torso(body: Dictionary):
 	var up: Vector3 = (body.back[1] - body.pelvis).normalized()
 	var across: Vector3 = (body.sides[1].hip - body.sides[0].hip).normalized()
 	var front := across.cross(Vector3.UP + up).normalized()
 	var waist := Basis(across, front.cross(across), front)
 	var chest: Basis = body.chest
-	var opening := collar(body)
+	var opening := BTBodies.HeadAttachment.collar(body)
 	var back_slope := 26. * smoothstep(.15, .73, chest.y.z)
 	var loops: Array[PackedInt32Array] = []
 	var breadth := rig.span * 500. / unit

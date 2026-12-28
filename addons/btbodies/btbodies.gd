@@ -2,6 +2,7 @@ class_name BTBodies
 extends RefCounted
 ## Create an independently poseable humanoid for a Seedpath identity.
 const Body := preload("body.gd")
+const HeadAttachment := Body.HeadAttachment
 const Motion := preload("motion.gd")
 const Pelvis := Motion.Pelvis
 const Form := Body.Figure.Form

@@ -61,7 +61,7 @@ func build():
 		var skin := MeshInstance3D.new()
 		viewport.add_child(camera)
 		viewport.add_child(skin)
-		var view := View.new(camera, skin, head)
+		var view := View.new(camera, skin, head, .91)
 		viewport.add_child(view)
 		views.append(view)
 		models.append(model)

@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Enamel"]
+albedo_color = Color(0.96, 0.54, 0.14, 1)
+metallic = 0.2
+roughness = 0.37
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.13, 0.21, 0.26, 1)
+metallic = 0.42
+roughness = 0.43
+
+[sub_resource type="StandardMaterial3D" id="Light"]
+albedo_color = Color(0.31, 0.98, 0.96, 1)
+emission_enabled = true
+emission = Color(0.09, 0.67, 0.65, 1)
+
+[sub_resource type="SphereMesh" id="Shell"]
+material = SubResource("Enamel")
+radius = 0.099
+height = 0.198
+
+[sub_resource type="CylinderMesh" id="Sleeve"]
+material = SubResource("Iron")
+top_radius = 0.058
+bottom_radius = 0.046
+height = 0.055
+
+[sub_resource type="CylinderMesh" id="Housing"]
+material = SubResource("Iron")
+top_radius = 0.065
+bottom_radius = 0.075
+height = 0.048
+
+[sub_resource type="TorusMesh" id="Bezel"]
+material = SubResource("Enamel")
+inner_radius = 0.045
+outer_radius = 0.053
+
+[sub_resource type="SphereMesh" id="Lens"]
+material = SubResource("Light")
+radius = 0.034
+height = 0.024
+
+[sub_resource type="CylinderMesh" id="Pin"]
+material = SubResource("Iron")
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.208
+
+[sub_resource type="CylinderMesh" id="Aerial"]
+material = SubResource("Iron")
+top_radius = 0.003
+bottom_radius = 0.006
+height = 0.111
+
+[sub_resource type="SphereMesh" id="Beacon"]
+material = SubResource("Light")
+radius = 0.009
+height = 0.018
+
+[node name="Surveyor" type="Node3D"]
+
+[node name="HeadAnchor" type="Marker3D" parent="."]
+position = Vector3(0, 0.11, -0.073)
+
+[node name="Shell" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, 0)
+mesh = SubResource("Shell")
+
+[node name="Sleeve" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.019, 0)
+mesh = SubResource("Sleeve")
+
+[node name="LensHousing" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, -0.088)
+rotation = Vector3(-1.5707963, 0, 0)
+mesh = SubResource("Housing")
+
+[node name="Bezel" type="MeshInstance3D" parent="LensHousing"]
+position = Vector3(0, 0.024, 0)
+mesh = SubResource("Bezel")
+
+[node name="Lens" type="MeshInstance3D" parent="LensHousing"]
+position = Vector3(0, 0.024, 0)
+mesh = SubResource("Lens")
+
+[node name="Pin" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, 0)
+rotation = Vector3(0, 0, 1.5707963)
+mesh = SubResource("Pin")
+
+[node name="Aerial" type="MeshInstance3D" parent="."]
+position = Vector3(0.069, 0.21, 0.014)
+rotation = Vector3(0, 0, -0.24)
+mesh = SubResource("Aerial")
+
+[node name="Beacon" type="MeshInstance3D" parent="Aerial"]
+position = Vector3(0, 0.0555, 0)
+mesh = SubResource("Beacon")

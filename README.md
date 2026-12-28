@@ -65,6 +65,12 @@ add_child(body)
 body.walk()
 ```
 
+To try a [custom head](addons/btbodies/README.md#head-attachments),
+open [the head example](examples/heads/heads.tscn) and press F6. Three
+robots walk in step with a built-in head, a single-lens head and an
+exposed neck. The [single-lens scene](examples/heads/surveyor.tscn)
+uses one marker and needs no script.
+
 See the [guides](docs/README.md) for controls, tests, source geometry
 and packaging. BTBodies is available under the [MIT license](LICENSE).
 

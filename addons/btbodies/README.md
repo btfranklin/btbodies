@@ -54,3 +54,80 @@ func _ready():
 
 The runtime uses GDScript and the included mesh resource. Keep the
 MIT license with copies. Seedpath has its own MIT notice.
+
+## Head attachments
+
+Any of the three forms can wear a custom head. A rigid head needs only
+a Godot `Node3D`. You choose the mesh, materials, topology, face rig and
+animation. BTBodies controls the root transform. Animate its children
+for expressions or moving parts.
+
+1. Model in metres for a 1.74 m body. Use +Y up and −Z forward.
+2. Put the root origin midway between the eyes, or at the center of a
+   single lens. To keep an existing pivot, add a direct `Marker3D` child
+   named `HeadAnchor` there. Its −Z axis points out of the face. Keep its
+   axes perpendicular, unscaled and unmirrored. BTBodies reads it once
+   at attachment. Keep **Top Level** off for the root and marker.
+3. Pass the unparented root to the body. The optional positive size
+   multiplier scales the head about the eyes. The body already scales
+   it by `body.rig.height / 1.74`.
+
+```gdscript
+var head := preload("res://my_head.tscn").instantiate() as Node3D
+if not body.attach_head(head, 1.0):
+    head.free()
+```
+
+On success the body takes the node, replaces the built-in head and
+keeps the new one through walks, lifts, seeks and form changes. An
+invalid node, marker or size, or an occupied attachment, returns
+`false` and leaves ownership unchanged.
+
+Call `body.detach_head()` to leave the neck exposed. It returns the
+custom node unparented with its original transform restored. Reuse it
+or free it. A built-in head or an already bare neck returns `null`.
+Call `body.restore_head()` to use the current form's built-in head.
+Detach any custom head first or restoration returns `false`.
+
+### Optional neck fitting
+
+A rigid head keeps the body's upper neck. To supply your own neck,
+implement this method on the root.
+
+```gdscript
+func fit_neck(collar: Transform3D, radii: Vector2) -> bool:
+    # Fit the lower edge of your neck here.
+    return true
+```
+
+Every pose supplies an orthonormal frame in head-local coordinates.
+Its origin is the center of the opening, +Y points up the neck and
+−Z points toward the front. The radii are half-width and half-depth
+in local metres. A point on the rim is
+`collar * Vector3(radii.x * cos(t), 0, radii.y * sin(t))`.
+Return `true` when your neck fills the opening or `false` to retain the
+body's upper neck. An optional `clear_collar() -> void` runs on detach.
+
+[BTFaces](https://github.com/btfranklin/btfaces) implements this interface.
+With that optional add-on installed, use the same identity and head size
+as the full-body workshop.
+
+```gdscript
+var portrait := BTFaces.new().generate_portrait(body.rig.identity)
+if not body.attach_head(portrait, 0.91):
+    portrait.free()
+```
+
+### Custom body renderers
+
+For a renderer that already owns its nodes in the solver's +Z forward
+space, use `BTBodies.HeadAttachment.create(head, size)` directly. Check
+for `null`, then call `attachment.apply(pose, unit)` after each pose,
+where `unit` is the height divided by 1.74. It returns whether the head
+supplied a fitted neck. Use `BTBodies.HeadAttachment.collar(pose)` for
+the torso opening. Call `attachment.release()` to clear the fit and
+restore the transform. The renderer handles parenting and disposal.
+
+A head may expose a `skin_color` property of type `Color`. Call
+`attachment.skin_color(fallback)` to choose a matching body material.
+The renderer controls expressions and detail levels independently.

@@ -3,6 +3,8 @@
 - [Run the project](../README.md)
 - [Install the add-on and animate a body](../addons/btbodies/README.md)
 - [Workshop controls, skin studies and pelvic proportions](workshop.md)
+- [Attach a custom head or fit a neck](../addons/btbodies/README.md#head-attachments)
+- [Run the three-robot head example](../examples/heads/heads.tscn)
 - [Generate a head from the body identity](../spec/BEHAVIOR.md#head-and-neck)
 - [Render four people side by side](development.md#btfaces-and-the-workshop)
 - [Compare full-body walking and lifting](workshop.md#full-body)

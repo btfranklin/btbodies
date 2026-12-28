@@ -65,6 +65,7 @@ def verify_install(archive, work):
     )
     (game / "project.godot.in").rename(game / "project.godot")
     shutil.copytree(ROOT / SEEDPATH, game / SEEDPATH)
+    shutil.copytree(ROOT / "examples/heads", game / "examples/heads")
     with ZipFile(archive) as package:
         package.extractall(game)
     godot(game, "--import")
@@ -111,7 +112,7 @@ def main():
             ),
         )
         godot(project, "--import")
-        for name in ("identity", "check", "forms_check", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "workshop"):
+        for name in ("identity", "check", "forms_check", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "workshop"):
             godot(
                 project,
                 "--script",

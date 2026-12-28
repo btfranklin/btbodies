@@ -211,6 +211,21 @@ add-on still provides the joint guide, skeleton and robot.
 
 ## Head and neck
 
+Every form starts with its own head. The body can carry one
+[custom head](../addons/btbodies/README.md#head-attachments) or leave the neck
+exposed. Switching forms preserves this choice. Detaching returns a
+custom node to its caller. Restoring selects the current form's head.
+The runtime depends only on Seedpath.
+
+The eye midpoint lies 18 mm above and 65 mm forward of the skull
+landmark at 1.74 m height. Both distances scale with body height and
+rotate with head pitch. The optional head size changes the geometry
+around that midpoint. A static `HeadAnchor` marker maps a model's own
+pivot and facing to this frame. A rigid head uses the body's neck.
+When `fit_neck` succeeds the head supplies the upper neck. The collar
+has a half-width of 54 mm and half-depth of 50 mm at reference height.
+Both scale with the body independently of head size.
+
 The rig retains the original person as `rig.identity`. The [full-body
 workshop](../docs/workshop.md#full-body) passes that node to BTFaces.
 The face and body sample independent children of the same person.
