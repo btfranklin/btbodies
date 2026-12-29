@@ -4,6 +4,7 @@ extends RefCounted
 const Activity := preload("activity.gd")
 const Body := preload("body.gd")
 const HeadAttachment := Body.HeadAttachment
+const Outfit := Body.Outfit
 const Motion := preload("motion.gd")
 const Profile := Motion.Profile
 const Pelvis := Motion.Pelvis

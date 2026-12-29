@@ -20,11 +20,13 @@ class Geometry extends RefCounted:
 	var meshes: Array[ArrayMesh]
 	var corrections: ImageTexture
 	var rows: int
+	var sections: Dictionary
 
 	func _init(baked: Bake):
 		action = baked.action
 		meshes = baked.meshes()
 		rows = baked.rows
+		sections = baked.sections
 		corrections = ImageTexture.create_from_image(baked.image)
 
 

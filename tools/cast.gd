@@ -6,6 +6,7 @@ const PANEL := Vector2i(272, 456)
 const FPS := 24
 const WALK := 36
 const TOTAL := 2 * WALK + 4 * FPS + 1
+var outfit_recipe := "base"
 var models: Array[BTBodies.Body] = []
 var views: Array[View] = []
 var caption: Label
@@ -59,6 +60,8 @@ func build(first: int, revision: String):
 		model.rotation.y = PI
 		model.skin_color = head.skin_color
 		model.attach_head(head, .91)
+		if outfit_recipe != "base":
+			model.dress(outfit_recipe)
 		head.set_pose("resting")
 		models.append(model)
 		views.append(view)
@@ -96,6 +99,9 @@ func run():
 		printerr("Pass output directory, revision label and row (0–4) after --")
 		quit(1)
 		return
+	if args.size() > 3 and args[3] in BTBodies.Outfit.RECIPES:
+		outfit_recipe = args[3]
+		args.remove_at(3)
 	build(args[2].to_int() * 5, args[1])
 	sample(0)
 	for warmup in 3:

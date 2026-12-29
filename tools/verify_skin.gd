@@ -30,7 +30,7 @@ func configure():
 	root.add_child(dots)
 
 
-func prepare(reader: Renderer):
+func prepare(reader: Renderer, panels := false):
 	var data := reader.data
 	var coords := PackedVector2Array()
 	var arrays := []
@@ -40,6 +40,15 @@ func prepare(reader: Renderer):
 	for slot in source[Mesh.ARRAY_TEX_UV2]:
 		coords.append(slot)
 		coords.append(slot)
+	if panels:
+		var pattern: PackedByteArray = source[Mesh.ARRAY_CUSTOM0]
+		var pairs := PackedByteArray()
+		pairs.resize(pattern.size() * 2)
+		for i in range(0, pattern.size(), 4):
+			var sample := pattern.decode_u32(i)
+			pairs.encode_u32(2 * i, sample)
+			pairs.encode_u32(2 * i + 4, sample)
+		arrays[Mesh.ARRAY_CUSTOM0] = pairs
 	vertices.resize(coords.size())
 	dots.custom_aabb = reader.custom_aabb
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -48,6 +57,7 @@ func prepare(reader: Renderer):
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
 	dots.mesh = mesh
 	reader.material.shader = PROBE
+	reader.material.set_shader_parameter("inspect_panels", panels)
 	reader.material.set_shader_parameter("corrections", data.corrections)
 	reader.material.set_shader_parameter("rows", data.rows)
 	dots.material_override = reader.material

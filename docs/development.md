@@ -17,14 +17,14 @@ The aggregate check includes it and works in a disposable copy. It checks
 25 identities, foot contact, limb dimensions and grips across six builds,
 collarbone and blade attachments, upper arm rotation, 48,048 actuator
 positions, corrective deformation, finger lengths, handle contact,
-sole clearance, planted skin drift, full-body seams, workshop state and generated example
+sole clearance, planted skin drift, full-body seams, clothing fit, workshop state and generated example
 code. Godot errors and leak reports fail the check.
 Run `godot --headless --script tests/check_heads.gd` after import to
 check eye placement, skull and robot attachments, collar fitting,
 portrait reuse and node ownership.
 The package check installs the ZIP, Seedpath and the head example
 into a clean game without BTFaces. It compares body and eye transforms
-before and after exporting and running a pack. The add-on ZIP contains
+and a moving coat before and after exporting and running a pack. The add-on ZIP contains
 only the runtime, its guide and the license. Install Seedpath separately.
 
 Use a graphical display to refresh the workshop images and social preview.
@@ -348,3 +348,46 @@ captures 24 fps scenes. [Route review](../tools/route_review.py) assembles
 the offline gallery and a slow replay. For the [crowd benchmark](#runtime-skinning)
 use `--mixed` to offset a full route for each person, keeping travel in
 place so the camera, depth bands and detail settings remain comparable.
+
+## Clothing review
+
+The [workshop](workshop.md#outfits) and the exported consumer both use
+the [public outfit API](../addons/btbodies/README.md#clothing-and-equipment).
+The aggregate tests exercise slot changes, gear mounts, layer dependencies,
+the moving hem, three levels of detail, a custom hat marker and both feet.
+Use a graphical display, FFmpeg, FFprobe and Python with Pillow for the
+[rendered comparison](BTBODIES_DESIGN.md#rendered-comparisons).
+
+```sh
+out="$(mktemp -d)"
+mkdir -p "$out/plates" "$out/four"
+godot --headless --script tools/measure_outfits.gd > "$out/fit.log"
+godot --audio-driver Dummy --script tools/verify_outfits.gd -- "$out/panels.json"
+for row in 0 1 2 3 4; do
+    mkdir -p "$out/$row"
+    godot --audio-driver Dummy --disable-vsync --script tools/cast.gd -- "$out/$row" Clothing "$row" coat
+    godot --audio-driver Dummy --disable-vsync --script tools/outfit_cast.gd -- "$out/plates" "$row"
+done
+godot --audio-driver Dummy --disable-vsync --script tools/people.gd -- "$out/four" coat
+for shot in walk lift contacts tails seat ladder layers; do
+    godot --audio-driver Dummy --disable-vsync --script tools/wardrobe_film.gd -- "$out/frames" "$shot"
+done
+python3 tools/wardrobe_review.py "$out/frames" "$out/review" --revision "$(git rev-parse --short HEAD)"
+```
+
+Open `review/index.html` locally. The first movie follows four strides
+and a full lift across four outfits. The other films include a simple
+joint-driven control and a half cutaway. Append `preview` to a film
+capture command to check framing before a full capture. Use separate
+directories for previews. Pass the full review directory to
+[compare_cast.py](../tools/compare_cast.py) with `--supplement`.
+
+The last line of `fit.log` reports worst distances in millimetres for
+the generated cast and two extreme profiles per build. Walk and lift
+use 96 off-key phases each, followed by the route at 12 Hz at three
+detail levels. The GL readback in `panels.json` measures signed offsets
+from the corrected skin and clearance at the handles in 1/16 mm steps.
+It samples four walk and four lift phases for each of four outfits.
+For the [crowd trial](#runtime-skinning) append `--mixed --outfit coat`
+to the arguments after `--`. Repeat with `--heads` and keep readback
+and capture out of the timed runs.

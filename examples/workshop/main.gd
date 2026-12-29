@@ -1,5 +1,6 @@
 extends Node
 ## Both panes use the same runtime API available to games.
+const Outfits := preload("outfits.gd")
 const ProfileEditor := preload("profile_editor.gd")
 const Stage := preload("stage.gd")
 const Targets := preload("targets.gd")
@@ -40,6 +41,7 @@ const AREA := Vector2i(1052, 708)
 var ui := Control.new()
 var settings := Control.new()
 var editor := ProfileEditor.new()
+var outfits := Outfits.new()
 var overrides := {}
 var world := SubViewport.new()
 var camera := Camera3D.new()
@@ -216,7 +218,8 @@ func create_controls():
 	put(ui, settings, 1052, 0, 388, 824)
 	panel(settings, 0, 0, 388, 824, SURFACE)
 	panel(settings, 0, 0, 1, 824, LINE)
-	label(settings, 32, 20, 320, 40, "Body settings", 25, BRIGHT)
+	label(settings, 32, 20, 204, 40, "Body settings", 25, BRIGHT)
+	button(settings, 248, 20, 106, 40, "Outfits", open_outfits)
 	label(settings, 32, 72, 320, 24, "Person ID", 15, MUTED)
 	id_field.add_theme_stylebox_override("normal", style(BASE, LINE))
 	id_field.add_theme_stylebox_override("focus", style(BASE, GREEN))
@@ -298,6 +301,10 @@ func create_controls():
 	targets.changed.connect(prepare_motion)
 	targets.closed.connect(close_editor)
 	targets.hide()
+	put(ui, outfits, 1052, 0, 388, 824)
+	outfits.build(self)
+	outfits.closed.connect(close_editor)
+	outfits.hide()
 	panel(ui, 0, 708, 1052, 1, LINE)
 	button(ui, 32, 742, 110, 44, "Pause", toggle_play, play)
 	button(ui, 154, 742, 89, 44, "1×", toggle_speed, speed)
@@ -325,7 +332,15 @@ func open_targets():
 	targets.open(motion.text)
 
 
+func open_outfits():
+	if form != BTBodies.Form.HUMAN:
+		set_form(BTBodies.Form.HUMAN)
+	settings.hide()
+	outfits.open()
+
+
 func close_editor():
+	outfits.close()
 	targets.hide()
 	editor.hide()
 	settings.show()
@@ -418,6 +433,8 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 			if head:
 				head.free()
 			push_error("Could not attach the generated head.")
+		if variant == BTBodies.Form.HUMAN:
+			outfits.fit(body)
 
 
 func on_route() -> bool:
@@ -612,6 +629,7 @@ func example() -> String:
 		if variant == BTBodies.Form.HUMAN:
 			code += 'human.skin_color = human.get_head().get("skin_color")\n'
 			code += "human.set_detail(BTBodies.Detail.%s)\n" % BTBodies.Detail.find_key(detail.selected)
+			code += outfits.example()
 		if not on_route():
 			code += "add_child(%s)\n" % variable
 			if form == COMPARE:
@@ -633,12 +651,13 @@ func example() -> String:
 func copy_example():
 	DisplayServer.clipboard_set(example())
 	copy.text = "Copied"
+	outfits.copy.text = "Copied"
 
 
 func _input(event):
 	if not ui.visible:
 		return
-	if (editor.visible or targets.visible) and event is InputEventKey:
+	if (editor.visible or targets.visible or outfits.visible) and event is InputEventKey:
 		if event.pressed and event.keycode == KEY_ESCAPE:
 			close_editor()
 			get_viewport().set_input_as_handled()

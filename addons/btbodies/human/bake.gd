@@ -11,6 +11,7 @@ var image: Image
 var rows: int
 var arrays := []
 var indices: Array[PackedInt32Array] = []
+var sections := {}
 
 
 func _init(rig: Model.Motion):
@@ -41,6 +42,12 @@ func prepare_mesh(skin: Model, normals: PackedVector3Array):
 	arrays[Mesh.ARRAY_VERTEX] = Transform3D.IDENTITY.scaled(Vector3.ONE * .001) * skin.points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	var coords := PackedVector2Array()
+	# Each panel inherits the skin's ordered section samples. Store the
+	# circumferential direction instead of an angle so the seam interpolates
+	# across the wrap, including on the simplified meshes.
+	var pattern := PackedByteArray()
+	var measures := PackedFloat32Array()
+	measures.resize(30)
 	# Use longitudinal coordinates for hems. A simplified triangle may
 	# span several rings on either side of a fabric edge.
 	var fabric := PackedVector2Array()
@@ -65,9 +72,30 @@ func prepare_mesh(skin: Model, normals: PackedVector3Array):
 			elif section < 7:
 				var start := binding.starts[bone - (section - 5)]
 				cuff = float((id - start) / Model.N - 10)
+			var course := skin.uv[id].y
+			if bone < 3:
+				if course in [15., 21., 24., 28.]:
+					var prev := id - 1 if skin.uv[id].x > 0. else id + Model.CHEST - 1
+					measures[int(course)] += skin.points[id].distance_to(skin.points[prev]) * .001
+			else:
+				var first := bone - section
+				if section < 2:
+					course = (id - binding.starts[first]) / Model.N
+				elif section == 5 or section == 6:
+					course = (id - binding.starts[first + 5]) / Model.N
+				elif section == 7:
+					course = mini(18, (id - binding.starts[bone]) / Model.N)
+			var angle := TAU * skin.uv[id].x / 16.
+			pattern.append(roundi(127. * cos(angle)) + 127)
+			pattern.append(roundi(127. * sin(angle)) + 127)
+			pattern.append(roundi(course))
+			pattern.append(int(bone >= 11))
 			fabric.append(Vector2(belt, cuff))
 			if colors[id].a == 1.:
 				colors[id] = Color(0., 0., 0., 0.)
+	sections = {"chest": measures[15], "waist": measures[21], "belt": measures[24], "hips": measures[28]}
+	sections.make_read_only()
+	arrays[Mesh.ARRAY_CUSTOM0] = pattern
 	arrays[Mesh.ARRAY_TEX_UV] = fabric
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = coords
@@ -91,6 +119,12 @@ func simplified(order: PackedInt32Array) -> Array:
 		for i in source.size():
 			values[i] = arrays[field][source[i]]
 		result[field] = values
+	var pattern := PackedByteArray()
+	pattern.resize(4 * source.size())
+	var full: PackedByteArray = arrays[Mesh.ARRAY_CUSTOM0]
+	for i in source.size():
+		pattern.encode_u32(4 * i, full.decode_u32(4 * source[i]))
+	result[Mesh.ARRAY_CUSTOM0] = pattern
 	result[Mesh.ARRAY_INDEX] = compact
 	return result
 

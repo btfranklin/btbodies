@@ -69,6 +69,17 @@ func _ready():
 			data.append(walker.pose.pelvis)
 			data.append(Vector3(walker.human.mesh.surface_get_array_len(0),
 				body.human.mesh.surface_get_array_len(0), walker.active_detail))
+			walker.set_detail(BTBodies.Detail.CLOSE)
+			if not walker.dress("coat") or not walker.wardrobe.accessories.crown.visible:
+				get_tree().quit(1)
+				return
+			var tails := walker.wardrobe.tails
+			var start := tails.points.duplicate()
+			walker.seek(.43)
+			if not tails.visible or not tails.mesh or tails.points == start or walker.get_head() != head:
+				get_tree().quit(1)
+				return
+			data.append(tails.points[47])
 			walker.free()
 			if is_instance_valid(head):
 				get_tree().quit(1)

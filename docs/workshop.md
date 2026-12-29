@@ -31,7 +31,7 @@ The copied example starts each head's own clock for live playback.
 - Drag the slider or tap an arrow key to pause and inspect a pose.
 - Choose **Lift case** to inspect hand contact and knee flexion.
 - **Copy example** copies statements to paste inside a Node3D method.
-  They recreate the identity, build, pelvis, traits, form, head and motion.
+  They recreate the identity, build, pelvis, traits, form, head, outfit and motion.
   The human, robot and skeleton examples use BTFaces. Supply a camera,
   lighting and, for the two cycles, world translation and any case or floor.
 
@@ -42,6 +42,30 @@ lower tip of each blade as the arms swing. Switch to **Lift case** to
 see both shoulders reach forward together as the case lowers.
 
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
+
+## Outfits
+
+Choose **Outfits** in Body settings to switch to **Human** at the current
+pose. Choose a recipe, or pick **From seed** to let the identity choose
+one. Use **Base outfit** for the jersey and shorts. **Fitted** adds the
+shirt and trousers. Edit a layer while the figure moves or pause and
+scrub to compare the same pose. **Reset layers** reapplies the recipe.
+
+Fit a belt over trousers before adding a holster. Fit a shoulder strap
+over a shirt before adding a pack. Remove the items in reverse order.
+Take off a jacket or coat before removing the shirt.
+
+Try **Coat** during **Walk**. Orbit behind the figure, press S for quarter
+speed and follow the hem as each leg swings forward. Toggle **Coat motion**
+to compare the moving panels with the joint-driven shape. Switch to
+**Lift case** and inspect the cuffs and gloves as the hands rise. Use
+**Half cutaway** to inspect the layers. It closes when you leave the
+panel with **Done** or Escape.
+
+**Copy example** includes the recipe, individual edits and coat motion
+setting. The cutaway stays in the workshop.
+
+![Inspecting an outfit as the wearer lifts the case](images/outfit.jpg)
 
 ## Routes
 

@@ -357,6 +357,70 @@ Each instance keeps its own material, skin tone, head and clock. A form
 change retains the prepared mesh on the node until it is freed. See the
 [measurement procedure](../docs/development.md#runtime-skinning).
 
+## Clothing and equipment
+
+The [wardrobe](../addons/btbodies/wear/wardrobe.gd) belongs to a human
+instance. [Recipes](../addons/btbodies/wear/outfit.gd) validate changes
+before replacing the read-only outfit. The person's `clothing/outfit` and
+`clothing/dye` Seedpath children choose the recipe and swatch independently
+of anatomy, gait and view distance. A build change creates a newly fitted
+body. Apply the recipe and any slot edits to it. See the
+[slot rules](../addons/btbodies/README.md#clothing-and-equipment).
+
+The first walk sample supplies closed chest, waist, belt and hip rings.
+The wardrobe combines these circumferences with the resolved collar,
+shoulder, hand, wrist, inseam, ankle and sole dimensions. The
+[fitted panels](../addons/btbodies/wear/panels.gdshaderinc) share the
+corrected body's indices. Each vertex stores a circumferential direction,
+section number and side in four bytes. All three levels keep the same
+coordinates for retained vertices. The shader interpolates coverage and
+panel coordinates separately across armholes, cuffs and hems.
+
+A single exposed surface combines the base, shirt, trousers, gloves,
+outer fabric, strap and belt. Flexion adds room at the shoulder, elbow,
+seat and knee. The glove tapers to the finger pads at contact. Taking
+a layer off restores the covered surface in the same draw. This gives
+close-fitting clothes. Loose sleeves, fabric self-collision and separate
+layers visible inside an open coat are outside this model.
+
+The [accessories](../addons/btbodies/wear/accessories.gd) fit a hat to
+the head or its supplied band marker and shoes to the heel, ball, toe
+and shin frames. The sole occupies the first 16 mm above support at the
+reference foot length. Its thickness scales with the foot. The upper
+bends over the ball, the shaft follows the shin and the shoe replaces
+the covered foot. Rigid pack and holster parts use chest and belt mounts.
+The belt follows the hip line and lower spine. The small fasteners
+disappear below close detail and the holster disappears at far detail.
+Identical hat, shoe and hardware patterns share geometry.
+
+The [coat](../addons/btbodies/wear/tails.gd) adds two split panels pinned
+at the belt. The simple mode uses joint directions and seat height.
+The default samples the same action 145 ms earlier to bias the hem toward
+the trailing leg and away from a turn. Each link takes at most three
+projections against a tapered thigh capsule and clears the seat plane.
+The close, medium and far grids use 96, 48 and 32 points in total. Far
+detail drops the extra pose sample. The solver uses local coordinates
+and absolute time. A fixed pose settles after the history interval.
+Seeking or teleporting needs no velocity reset. Walking and lifting
+wrap the sample across the loop and a planned activity clamps at its start.
+
+The [fit survey](../docs/development.md#clothing-review) evaluated 64,038
+pose and detail combinations across 25 generated people and 12 extreme
+builds. The largest free-node intrusion into the same-side thigh capsule
+was 0.008 mm at close detail on the high Long Legs profile during a lift.
+Seat intrusion was zero. Link extension and boot support error were below
+0.001 mm. The back pins and custom hat marker agreed at every sample.
+These bounds describe sampled nodes and mount centers. They do not
+guarantee clearance between triangles, against hair, around loose gear
+or against arbitrary scene objects.
+
+The same 37 people wore four recipes across eight off-key phases in the
+GL readback. At 1/16 mm resolution, all fitted surface offsets along
+the skin normal were nonnegative. The closest gloved pad met the handle
+within that resolution on each loaded sample. The largest outward offsets
+were 32 mm on the coat torso and 24.75 mm on the sleeves. Offsets include
+ease, raised edges and overlapping straps.
+
 ## Head and neck
 
 Each form starts with a bare neck. The guide marks the skull pivot

@@ -37,15 +37,57 @@ var lifting := false
 var playing := false
 var pose: Dictionary
 var _attachment: HeadAttachment
+const Wardrobe := preload("wear/wardrobe.gd")
+const Outfit := Wardrobe.Outfit
+var wardrobe: Wardrobe
+var outfit: Dictionary
+var coat_motion := true:
+	set(value):
+		coat_motion = value
+		if wardrobe:
+			_refresh()
+var cutaway := false:
+	set(value):
+		cutaway = value
+		if wardrobe:
+			wardrobe.configure(human.material, outfit, cutaway)
+			_refresh()
 
 
 func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
 	_cache = weakref(cache)
 	rig = motion
+	outfit = Outfit.recipe("base", rig.identity)
 	figure.rotation.y = PI
 	add_child(figure)
 	figure.form = form
 	seek(0.)
+
+
+func dress(recipe: String) -> bool:
+	return _wear(Outfit.recipe(recipe, rig.identity))
+
+
+func equip(slot: String, value: Variant) -> bool:
+	return _wear(Outfit.change(outfit, slot, value))
+
+
+func _wear(items: Dictionary) -> bool:
+	if items.is_empty() or figure.form != Figure.Form.HUMAN:
+		return false
+	if not wardrobe:
+		wardrobe = Wardrobe.new(rig, human.data.sections)
+		figure.add_child(wardrobe)
+	outfit = items
+	wardrobe.configure(human.material, outfit, cutaway)
+	_refresh()
+	return true
+
+
+func equipment_frame(slot: String) -> Variant:
+	if not wardrobe or figure.form != Figure.Form.HUMAN or slot not in ["belt", "holster", "pack"]:
+		return null
+	return Activity.convert_frame(wardrobe.mount(slot, pose))
 
 
 func set_form(form: Figure.Form) -> void:
@@ -197,6 +239,8 @@ func _update_detail():
 func _refresh():
 	var unit := rig.height / 1.74
 	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit))
+	if wardrobe:
+		wardrobe.visible = figure.form == Figure.Form.HUMAN
 	if figure.form != Figure.Form.HUMAN:
 		if human:
 			human.hide()
@@ -218,13 +262,18 @@ func _refresh():
 	_update_detail()
 	if _onscreen:
 		human.apply(pose, phase, figure.show_upper_neck, unit)
+		if wardrobe:
+			wardrobe.apply(self, get_head())
 
 
 func _refresh_visibility():
 	var refresh := not _onscreen
+	var level := active_detail
 	_update_detail()
-	if refresh and _onscreen and human:
+	if (refresh or level != active_detail) and _onscreen and human and figure.form == Figure.Form.HUMAN:
 		human.apply(pose, phase, figure.show_upper_neck, rig.height / 1.74)
+		if wardrobe:
+			wardrobe.apply(self, get_head())
 
 
 func _process(delta: float) -> void:

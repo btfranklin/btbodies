@@ -186,6 +186,7 @@ func run():
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	check_profile_editor(app)
 	check_routes(app)
+	check_outfits(app)
 	app.free()
 	print("Completed workshop")
 	quit()
@@ -321,3 +322,63 @@ func check_routes(app):
 	assert(app.paused and is_equal_approx(app.phase * app.duration(), t + .1 + 1. / 30.))
 	app.choose_motion(1)
 	assert(app.stages[0].visible and app.bodies[0].pose.has("box"))
+
+
+func check_outfits(app):
+	app.open_outfits()
+	var editor = app.outfits
+	var human: BTBodies.Body = app.bodies[0]
+	assert(editor.visible and not app.settings.visible)
+	assert(human.figure.form == BTBodies.Form.HUMAN)
+	var face := human.get_head()
+	var phase := human.phase
+	var pose := human.pose
+	editor.recipe.item_selected.emit(editor.RECIPES.find("coat"))
+	assert(human.outfit.outer == "coat" and editor.layers.shirt.disabled)
+	assert(not editor.motion.disabled and editor.reset.disabled)
+	editor.cutaway.button_pressed = true
+	editor.cutaway.pressed.emit()
+	assert(human.cutaway)
+	editor.motion.button_pressed = false
+	editor.motion.pressed.emit()
+	assert(not human.coat_motion)
+	editor.layers.footwear.item_selected.emit(1)
+	assert(human.outfit.footwear == "shoes")
+	var gloves: bool = human.outfit.gloves
+	editor.layers.gloves.button_pressed = not gloves
+	editor.layers.gloves.pressed.emit()
+	assert(human.outfit.gloves != gloves and not editor.reset.disabled)
+	assert(human.get_head() == face and human.pose == pose and human.phase == phase)
+	editor.closed.emit()
+	assert(app.settings.visible and not human.cutaway)
+	var script := GDScript.new()
+	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	assert(script.reload() == OK)
+	var scene: Node3D = script.new()
+	root.add_child(scene)
+	var actor: BTBodies.Body = scene.get_child(0)
+	assert(actor.outfit == human.outfit and actor.coat_motion == human.coat_motion)
+	assert(actor.lifting and actor.playing)
+	scene.free()
+	app.open_outfits()
+	editor.recipe.item_selected.emit(editor.RECIPES.find("base"))
+	assert(editor.layers.outer.disabled and editor.layers.belt.disabled)
+	for key in ["trousers", "belt", "holster", "shirt", "strap", "pack"]:
+		var item: Button = editor.layers[key]
+		assert(not item.disabled)
+		item.button_pressed = true
+		item.pressed.emit()
+		assert(human.outfit[key])
+	assert(editor.layers.belt.disabled and editor.layers.strap.disabled)
+	editor.reset.pressed.emit()
+	assert(editor.reset.disabled and editor.layers.strap.disabled)
+	app.toggle_play()
+	app._process(.01)
+	var moving: float = app.phase
+	editor.recipe.item_selected.emit(editor.RECIPES.find("seeded"))
+	var outfit := human.outfit
+	assert(not app.paused and app.phase == moving)
+	app.close_editor()
+	app.set_form(app.COMPARE)
+	app.set_form(BTBodies.Form.HUMAN)
+	assert(human.outfit == outfit and human.phase == moving)

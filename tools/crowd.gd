@@ -25,7 +25,7 @@ var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
-	"detail": "auto", "heads": false, "mixed": false, "cold": false,
+	"outfit": "base", "detail": "auto", "heads": false, "mixed": false, "cold": false,
 	"output": "", "capture": ""
 }
 
@@ -57,6 +57,7 @@ func parse_flags() -> bool:
 	return (
 		flags.count in [0, 1, 8, 32, 64]
 		and flags.runs >= 1 and flags.frames >= 1 and flags.warmup >= 1
+		and flags.outfit in BTBodies.Outfit.RECIPES
 		and flags.detail in ["auto", "close"] and (not flags.cold or flags.capture.is_empty())
 	)
 
@@ -131,7 +132,7 @@ func spawn(count: int) -> Dictionary:
 		example_case.draw_case(Vector3.ZERO, 1.)
 	var times := {
 		"generate_bodies_us": 0, "enter_tree_us": 0, "generate_heads_us": 0,
-		"prewarm_heads_us": 0, "attach_heads_us": 0, "select_action_us": 0
+		"prewarm_heads_us": 0, "attach_heads_us": 0, "select_action_us": 0, "dress_us": 0
 	}
 	for i in count:
 		var person := world.child("person", "port/%02d" % i)
@@ -183,6 +184,10 @@ func spawn(count: int) -> Dictionary:
 			head.pause()
 			body.skin_color = head.get("skin_color")
 			times.attach_heads_us += Time.get_ticks_usec() - start
+		if flags.outfit != "base":
+			start = Time.get_ticks_usec()
+			body.dress(flags.outfit)
+			times.dress_us += Time.get_ticks_usec() - start
 		heads.append(head)
 		var prop: Node3D
 		start = Time.get_ticks_usec()
@@ -382,7 +387,7 @@ func fail(message: String) -> void:
 
 func run() -> void:
 	if not parse_flags():
-		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed] "
+		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed] [--outfit NAME] "
 			+ "[--runs N] [--frames N] [--warmup N] [--cold] [--output FILE] [--capture DIR]")
 		return
 	build_scene()

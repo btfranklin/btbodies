@@ -227,6 +227,61 @@ func _ready():
   The stored mesh positions describe the first walk sample. The supplied
   shirt and shorts are part of the surface material.
 
+## Clothing and equipment
+
+Dress a human at any time. The node keeps its rig, head, motion and clock.
+
+```gdscript
+func _ready():
+    var seed := Seedpath.create(2857927792).child("person", "port/11")
+    var wearer := BTBodies.new().generate(seed, BTBodies.Form.HUMAN)
+    add_child(wearer)
+    wearer.dress("coat")
+    wearer.equip("pack", false)
+    wearer.equip("footwear", "shoes")
+    wearer.lift()
+```
+
+| Recipe | Contents |
+| --- | --- |
+| `base` | Starting jersey and shorts, bare feet |
+| `fitted` | Shirt, trousers and shoes |
+| `gear` | Shirt, trousers, boots, gloves, hat, belt, holster, strap and pack |
+| `jacket` | Gear with a long-sleeved jacket |
+| `coat` | Gear with long sleeves and moving coat tails |
+| `seeded` | One of fitted, gear, jacket or coat from the person's clothing seed |
+
+Read the current slots in `body.outfit`. Replace them with
+`body.dress(recipe)` or edit one with `body.equip(slot, value)`.
+Both methods return false and leave the outfit intact on invalid input
+or another form. Switching away from Human hides the outfit. Switching
+back restores it. A new body needs its own outfit.
+
+- Use booleans for `shirt`, `trousers`, `gloves`, `hat`, `belt`,
+  `holster`, `strap` and `pack`.
+- Choose `bare`, `shoes` or `boots` for `footwear` and `none`,
+  `jacket` or `coat` for `outer`.
+- Put trousers on before the belt, then attach the holster. Put the shirt
+  on before the outer layer or strap. A pack needs a strap. Remove pieces
+  in reverse order. Missing garments expose the base surface.
+- A hat appears when a head is attached. To customize the fit, add a
+  direct child Marker3D named `HatAnchor` at the center of the hat band
+  in the head's frame. Give it a rigid local transform and optional
+  `hat_size` metadata of type Vector2 with positive X and Z radii in
+  metres. An invalid marker hides the hat. Without a marker the hat uses
+  the head's eye frame. Check the fit against hair and unusual silhouettes.
+- Read `body.equipment_frame("belt")`, `"holster"` or `"pack"` after
+  posing for a body-local Transform3D even when that item is off. Multiply
+  by `body.global_transform` to place a world object. Unsupported slots,
+  other forms and bodies that have never been dressed return null.
+- `body.wardrobe.measurements` gives read-only sizing data after dressing.
+  Chest, waist, belt and hips are circumferences in metres. The moving
+  mounts follow the pose independently of these reference measurements.
+- Set `body.coat_motion = false` for a simple joint-driven drape.
+  The default uses bounded panel motion, with no lag at far detail.
+  Set `body.cutaway = true` to expose half the shirt under the outer
+  layer and hide the pack for inspection. Reset it to false for play.
+
 ## Head attachments
 
 All forms start with a bare neck. BTBodies places the head and

@@ -57,6 +57,13 @@ Scroll over a joint to zoom both panes together.
 
 ![Full body at the start of the lift](docs/images/lift-body.jpg)
 
+In **Body motion**, choose [Outfits](docs/workshop.md#outfits) and try
+**Coat**. Switch between walking and lifting to see the sleeves bend and
+the tails swing behind the legs. Change layers during playback and copy
+the [outfit](addons/btbodies/README.md#clothing-and-equipment) into a game.
+
+![The outfitted wearer lifting a case](docs/images/outfit.jpg)
+
 ## Use the library
 
 Install Seedpath for Godot 0.1.0 or later and copy
