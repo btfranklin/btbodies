@@ -32,5 +32,7 @@ and limits of the current implementation.
 
 ## Plans and history
 
+- **First priority** · [Environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction)
+  starts with a loaded crossing from a gangway onto a moving deck.
 - **Proposed** · [Future work](future.md) summarizes the [five-tranche design](BTBODIES_EVOLUTION.md).
 - **Completed** · [Original six-tranche design](BTBODIES_DESIGN.md) preserves the initial goals and acceptance criteria.

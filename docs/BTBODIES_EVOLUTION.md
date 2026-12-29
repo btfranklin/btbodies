@@ -5,13 +5,29 @@
 describe today's library. Everything below is a design target. Proposed
 names and thresholds are starting decisions for implementation.
 
-Can we recognize a captain by their walk alone? Can that same captain
-steady themselves on a rolling deck, wear a coat that fits, and return
-years later with a different build or a replacement arm? Use those scenes
-to judge the work. The library must remain useful in a Godot game with
-no ships, game-specific data or face generator.
+Start with a worker carrying a case up a gangway. One foot is still on
+the ramp when the other lands on a rolling deck. Can the worker keep both
+grips, finish the step and brace as the ship stops? This is the first
+priority for Titans of the Sand. Use the same support model for uneven
+ground, stairs and moving platforms in any Godot game.
+
+Garments, machine construction and changing physical condition follow.
+Movement personalities come last. All four earlier tranches must work
+with the existing gait and action planner.
 
 ## Goal prompt
+
+For the environmental interaction work alone, use this limited scope.
+
+> Implement only [environmental interaction](#1-environmental-interaction)
+> in BTBodies. Follow the [shared design](#shared-design), the
+> [rendered comparison procedure](#rendered-comparisons) and the
+> [completion checks](#completion-checks) for this tranche. Work on main.
+> Start with the loaded gangway crossing. Deliver the workshop example,
+> tests, current guides and the 25-person review. Verify the pushed commit
+> and CI. Stop after this tranche. Keep Titans unchanged.
+
+For a separate effort covering the whole plan, use the full prompt below.
 
 > Implement the five tranches of BTBodies `docs/BTBODIES_EVOLUTION.md` in
 > order. Work directly on main. Begin each tranche at the preceding accepted
@@ -26,11 +42,11 @@ no ships, game-specific data or face generator.
 
 | Order | Deliverable | Decisive comparison |
 | --- | --- | --- |
-| 1 | [Movement personalities](#1-movement-personalities) | One body and outfit, 25 movement signatures |
-| 2 | [Environmental interaction](#2-environmental-interaction) | Same route on a fixed floor and a moving deck |
-| 3 | [Procedural garments](#3-procedural-garments) | Same cut across bodies, fabrics and actions |
-| 4 | [Mechanical construction grammar](#4-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
-| 5 | [Physical condition and aging](#5-physical-condition-and-aging) | One person over time, including setbacks and recovery |
+| 1 | [Environmental interaction](#1-environmental-interaction) | Loaded gangway crossing onto a stationary and a moving deck |
+| 2 | [Procedural garments](#2-procedural-garments) | Same cut across bodies, fabrics and actions |
+| 3 | [Mechanical construction grammar](#3-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
+| 4 | [Physical condition and aging](#4-physical-condition-and-aging) | One person over time, including setbacks and recovery |
+| 5 | [Movement personalities](#5-movement-personalities) | One body and outfit, 25 movement signatures |
 
 ## Shared design
 
@@ -99,62 +115,57 @@ BTFaces coordination in the workshop or host. If a shared interface needs
 to change, describe the contract on both sides and test each library alone
 and together before adopting it.
 
-## 1. Movement personalities
-
-**Goal.** Give recognizable timing and carriage to people with identical
-proportions. Preserve the physical differences already produced by
-[profiles](../spec/BEHAVIOR.md#physical-profiles) and [gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait).
-
-### Build
-
-- Add an independently selectable movement profile. Default it from
-  `body/movement/<trait>`. Support copying the resolved profile to another
-  rig and a neutral setting for controlled comparisons. Keep stature, joint
-  lengths, base stride and physical cadence in the existing profile.
-- Use bounded continuous controls for assurance, restlessness, stiffness,
-  coordination, weight transfer timing, hand preference and left/right bias.
-  Treat military, practiced manual work and relaxed carriage as editable
-  combinations. Let the player author any combination for any build.
-- Map assurance to gaze lead, chest carriage and the time spent preparing
-  to step. Map restlessness to the interval and size of idle shifts.
-  Stiffness changes the distribution of trunk and shoulder rotation.
-  Coordination shifts phase between opposing limbs. Limit asymmetry
-  around a common mean so the route finishes on target.
-- Sample longer gestures by named event index. Ease into and out of them.
-  Keep a consistent dominant side through idle, reaching and recovery.
-  Reassign a free-hand gesture when that hand is occupied or missing.
-  Both grips stay on the case. Never add random displacement to a planted foot.
-- Apply preferences in [Motion](../addons/btbodies/motion.gd) and the
-  [action pose solver](../addons/btbodies/action_pose.gd). Reconcile stride
-  and cadence with requested speed before fixing footprints. Recheck
-  clearance and joint reach. Route a temporary fatigue input through the
-  same controls so tranche 5 can drive it without changing the personality.
-- In the workshop, independently lock body, outfit and movement identity.
-  Show the effective period, preferred hand, hand swing, torso turn and
-  weight transfer. Offer normal speed, shared phase and silhouette views.
-
-### Acceptance and review
-
-Render 25 movement seeds on the very same Balanced `port/11` rig, fixed
-pelvis, head, base outfit and camera. Use the same actual shape for every
-column. Hide face, color and labels in a second silhouette pass. Show
-30 seconds of idle, start, walk, speed change, turn, reach, lift, carry,
-place and stop. Include side and rear views. Repeat on the ordinary
-generated cast to check anatomical adaptation.
-
-Measure step intervals, arm excursion, trunk counter-rotation, time between
-idle shifts and left/right phase offsets. At fixed speed and equal phase,
-inspect the closest five pairs after aligning the pelvis. Compare repeated
-takes with different tasks. At least two independent timing or carriage
-features must distinguish each directed contrast at fixed anatomy. Report
-ambiguous pairs and the cues visible in the blind pass. Metrics alone cannot
-establish recognizability. Test neutral, opposite endpoints, both hands
-busy, missing limbs, interrupted gestures and replay at different update rates.
-
-## 2. Environmental interaction
+## 1. Environmental interaction
 
 **Goal.** Keep a person convincingly supported when the floor moves under
 them. Start with the [existing footprints and contact schedule](../spec/BEHAVIOR.md#activities).
+
+### First trial for Titans
+
+Use a standalone Godot scene with three supports. Give the ground a
+fixed frame and the deck its own moving frame. Hinge the gangway to the
+deck and let its far end slide on the ground. Keep the ramp supported
+during normal passage. Build the scene with simple geometry and the
+existing case. Use the same rig, route, start time and load for each
+comparison.
+
+1. Walk from uneven ground to the deck carrying the case. Start with
+   all supports stationary. Repeat with the deck pitching and rolling.
+   Pause with one boot on each side of the upper seam. Reverse the roll
+   while both feet bear weight. Each boot must follow its own support.
+2. Once both feet are on deck, brake the platform over a short, finite
+   interval. Keep both hands on the handles and lower the stance.
+   Once stable, place the case at a clear target on the deck.
+   Verify that it follows the deck after release. Cross back empty-handed
+   and repeat the disturbance with a reachable rail, then at an opening.
+3. Put a barrier beside the landing. Permit the empty-handed passage
+   when it fits. If the case would strike the barrier on the turn, stop
+   before committing the step and report the obstruction to the caller.
+   Repeat with a wider opening to demonstrate a successful loaded turn.
+
+### Division of responsibility
+
+Titans already schedules deck traffic, reserves cargo and directs people
+to shelter. Its character system adjusts sampled poses for deck tilt and
+blends that correction out on the ramp. In a future integration, give
+BTBodies the support frames, gravity direction, available rail segments,
+clearances and requested task. Apply the resulting pose once. Do not add
+the game's existing tilt correction to that pose.
+
+| Host game | BTBodies |
+| --- | --- |
+| Choose a route, reserve space and assign work | Check the next step, body and carried load against the supplied geometry |
+| Supply transforms and surface samples at known times | Track each support, solve the planted contacts and adapt the stance |
+| Reserve a rail or mark it unavailable | Check reach and occupancy of the hand, then grip or brace without a rail |
+| Request a slower pace, a stop, shelter or resumption | Finish a safe transfer, report blocked motion or support loss and expose the held state |
+| Keep cargo reservations and authorize placement | Preserve the grip through a supported stop and report the transfer once |
+
+Use the game's tilt policy as a **workshop input sequence**. Slow from
+8° combined tilt, request shelter at 12° and brace at 16°. Ease out of
+the brace below 14°. Resume ordinary duties after three continuous
+seconds below 9°. Test a brief return to level that ends just before
+the timer expires. The game supplies these decisions. Leave the angles
+and timers out of the library's default motion rules.
 
 ### Build
 
@@ -166,8 +177,10 @@ them. Start with the [existing footprints and contact schedule](../spec/BEHAVIOR
    With no provider, use existing planned supports.
 2. Probe the next heel, ball and toe and the path between them. Validate
    support width, slope, riser clearance, leg reach and an unobstructed
-   swing. Try deterministic changes to step height, length, lateral location
-   and timing before reporting a blocked route. Leave route finding to the game.
+   swing. Sweep the body and carried case through turns against the
+   caller's obstacle bounds. Try deterministic changes to step height,
+   length, lateral location and timing before reporting a blocked route.
+   Leave route finding to the game.
 3. Store a planted point in support-local coordinates. At sample time map
    it through the current support transform. Roll from heel to toe around
    the active contact. Blend ankle pitch, roll, knee bend and pelvis height
@@ -187,6 +200,16 @@ them. Start with the [existing footprints and contact schedule](../spec/BEHAVIOR
 
 ### Acceptance and review
 
+Capture the [first trial](#first-trial-for-titans) for all 25 identities.
+Show the support ID and active pivot of each foot, both grip errors and
+the case owner at the crossing, stop and placement. Compare a world-rooted
+actor with one parented to the moving deck. Given the same world inputs,
+the resulting world contacts must agree within the [contact tolerances](#completion-checks).
+Include a constant-velocity pass to distinguish travel from acceleration.
+Repeat a seek just before and after transfer and switch detail levels
+mid-step. Verify one release event at placement during forward playback
+and that a seek restores the correct owner silently.
+
 Build a workshop course with flat ground, a cross slope, uneven steps,
 a low obstacle, a gap and a narrow bridge onto a moving deck. Drive
 a repeatable ten-second deck loop with ±6° roll, ±3° pitch and ±0.12 m
@@ -195,8 +218,10 @@ support and an out-of-reach rail. Expose the sample time, current support,
 footprints, contact normals and balance target.
 
 Run every identity unloaded and carrying a case. Repeat with and without
-a rail and with a disabled arm. Film at deck level and from overhead,
-including a fixed world camera. Show the same route on a stationary deck.
+a rail. With one disabled arm, verify a free-hand brace on the usable
+side and a clear refusal of the two-handed pickup. Film at deck level
+and from overhead, including a fixed world camera. Show the same route
+on a stationary deck.
 Measure planted drift in the supporting object's local frame, sole
 penetration, foot clearance, rail error and recovery timing. Test a
 stationary deck under different world transforms, reversal, a seek during
@@ -204,7 +229,7 @@ double support, dropped updates and explicit rejection of a gap wider
 than the reachable step. Confirm that no hand simultaneously claims a rail
 and a case handle.
 
-## 3. Procedural garments
+## 2. Procedural garments
 
 **Goal.** Derive cut, construction and movement from body measurements and
 fabric. Extend the [existing fitted layers and split coat](../spec/BEHAVIOR.md#clothing-and-equipment).
@@ -254,7 +279,7 @@ a teleport. Measure both simulation nodes and rendered cloth. Distinguish
 intentional overlaps at plackets and tucked seams from unintended clipping.
 Report the worst visible intersection and correct persistent intrusions.
 
-## 4. Mechanical construction grammar
+## 3. Mechanical construction grammar
 
 **Goal.** Infer a machine's work from its silhouette and the way it takes
 a load. Keep the [three drive families and common sockets](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
@@ -296,8 +321,8 @@ with visible consequences. Permit a user to specify key constraints directly.
 4. Apply acceleration, braking, take-up on reversal, bounded backlash and
    settling to **planned** joint travel. Slow or reject tasks beyond the
    machine's limits. Keep locks on planted feet and held objects. Changing
-   the drive must affect travel time or range in a directed trial. Allow
-   the personality to choose among feasible motions. Report approximations
+   the drive must affect travel time or range in a directed trial.
+   Expose the feasible range to the planner. Report approximations
    as animation limits, without implying engineering load certification.
 5. Reuse rigid geometry and the shared finish palette. Keep neck, eye
    alignment, hands, soles and limb interfaces compatible with the existing
@@ -325,7 +350,7 @@ whole action. A part that cannot reach a grip must cause replanning or a
 clear failure before transfer. Repeat with all ten BTFaces layouts across
 the cast and with a custom head.
 
-## 5. Physical condition and aging
+## 4. Physical condition and aging
 
 **Goal.** Follow one individual through years of change and short periods
 of exertion, injury and recovery. Keep their identity recognizable. The
@@ -334,7 +359,7 @@ caller decides what happens to the character and when.
 ### Build
 
 - Preserve the original [physical profile](../spec/BEHAVIOR.md#physical-profiles),
-  movement preferences and machine construction. Resolve the effective
+  gait settings and machine construction. Resolve the effective
   shape, capacity and movement from these plus a caller-supplied condition
   at a given time. Use the existing initial age once. Clamp edited age
   to the supported adult range shared by the two generators. Expose it
@@ -388,6 +413,60 @@ resources. Recovery to baseline inputs must reproduce baseline measurements
 and motion unless an explicit lasting change remains. Check the collar,
 grip, shoe and garment fit at every refit. Verify that a repair to one
 component leaves unaffected choices intact.
+
+## 5. Movement personalities
+
+**Goal.** Give recognizable timing and carriage to people with identical
+proportions. Preserve the physical differences already produced by
+[profiles](../spec/BEHAVIOR.md#physical-profiles) and [gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait).
+
+### Build
+
+- Add an independently selectable movement profile. Default it from
+  `body/movement/<trait>`. Support copying the resolved profile to another
+  rig and a neutral setting for controlled comparisons. Keep stature, joint
+  lengths, base stride and physical cadence in the existing profile.
+- Use bounded continuous controls for assurance, restlessness, stiffness,
+  coordination, weight transfer timing, hand preference and left/right bias.
+  Treat military, practiced manual work and relaxed carriage as editable
+  combinations. Let the player author any combination for any build.
+- Map assurance to gaze lead, chest carriage and the time spent preparing
+  to step. Map restlessness to the interval and size of idle shifts.
+  Stiffness changes the distribution of trunk and shoulder rotation.
+  Coordination shifts phase between opposing limbs. Limit asymmetry
+  around a common mean so the route finishes on target.
+- Sample longer gestures by named event index. Ease into and out of them.
+  Keep a consistent dominant side through idle, reaching and recovery.
+  Reassign a free-hand gesture when that hand is occupied or missing.
+  Both grips stay on the case. Never add random displacement to a planted foot.
+- Apply preferences in [Motion](../addons/btbodies/motion.gd) and the
+  [action pose solver](../addons/btbodies/action_pose.gd). Reconcile stride
+  and cadence with requested speed before fixing footprints. Recheck
+  clearance and joint reach. Respect the fatigue and injury limits from
+  [physical condition](#4-physical-condition-and-aging) and the travel limits
+  of [mechanical assemblies](#3-mechanical-construction-grammar). Keep
+  preferences stable through exertion, recovery and changes of equipment.
+- In the workshop, independently lock body, outfit and movement identity.
+  Show the effective period, preferred hand, hand swing, torso turn and
+  weight transfer. Offer normal speed, shared phase and silhouette views.
+
+### Acceptance and review
+
+Render 25 movement seeds on the very same Balanced `port/11` rig, fixed
+pelvis, head, base outfit and camera. Use the same actual shape for every
+column. Hide face, color and labels in a second silhouette pass. Show
+30 seconds of idle, start, walk, speed change, turn, reach, lift, carry,
+place and stop. Include side and rear views. Repeat on the ordinary
+generated cast to check anatomical adaptation.
+
+Measure step intervals, arm excursion, trunk counter-rotation, time between
+idle shifts and left/right phase offsets. At fixed speed and equal phase,
+inspect the closest five pairs after aligning the pelvis. Compare repeated
+takes with different tasks. At least two independent timing or carriage
+features must distinguish each directed contrast at fixed anatomy. Report
+ambiguous pairs and the cues visible in the blind pass. Metrics alone cannot
+establish recognizability. Test neutral, opposite endpoints, both hands
+busy, missing limbs, interrupted gestures and replay at different update rates.
 
 ## Rendered comparisons
 
