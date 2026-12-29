@@ -200,6 +200,15 @@ func create_stage():
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("cfddfc")
 	env.ambient_light_energy = .46
+	# Reflect the studio in machined surfaces while keeping the flat backdrop.
+	var studio := ProceduralSkyMaterial.new()
+	studio.sky_top_color = Color("47556b")
+	studio.sky_horizon_color = Color("bfd7ef")
+	studio.ground_horizon_color = Color("c6c2b7")
+	studio.ground_bottom_color = Color("11161d")
+	env.sky = Sky.new()
+	env.sky.sky_material = studio
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	camera.environment = env
 	for i in 2:
 		var light := DirectionalLight3D.new()

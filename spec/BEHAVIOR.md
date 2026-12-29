@@ -156,6 +156,23 @@ produced 199 hydraulic, 213 rotary and 203 linkage configurations.
 This count uses the structural dictionaries alone. Some differences,
 such as pin placement, are easier to see in motion than in silhouette.
 
+The person seed supplies `robot/enamel`, `robot/metal` and `robot/signal`
+independently of the frame. These choices match the BTFaces robot
+palette. BTBodies reads the streams directly, including for individual
+replacement limbs. It shares each rigid mesh across identities and
+assigns a [finish material](../addons/btbodies/machine.gdshader) per
+body. The material follows the local coordinates of the moving part.
+A pooled node receives the active material whenever it changes use.
+
+Hydraulic frames pair a radiator or twin tanks with telescoping barrels.
+Rotary frames have a turbine or capsule and separate stator and output
+meshes. Linkage frames leave open space between the rails and carry a
+lattice or bridge. All six chest assemblies share the collar and lower
+spine mounts. At close range a single mesh includes the covers, vents,
+recessed fasteners and markings on each rigid part. Medium detail omits
+small fittings and simplifies rounded sections. Far detail uses simpler
+bearing stacks and solid vent recesses. All three follow the same joints.
+
 The [machine renderer](../addons/btbodies/machine.gd) follows the
 shoulders, spine, pelvis and limb lengths of the same pose. The
 [hinge solver](../addons/btbodies/mechanism.gd) uses the cross product

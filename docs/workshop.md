@@ -53,6 +53,12 @@ while paused partway through a lift. The green text shows the frame,
 drive, chest and spine. Hover over it to inspect the full set of parts.
 Choose **From seed** to let the identity choose the frame.
 
+Zoom in on a shoulder or knee. The enamel, trim and signal lights match
+the generated head and stay consistent when you switch frames. Try
+`port/01` for a turbine, `port/03` for twin tanks and `port/09` for
+an open lattice. Scrub the lift to see the rotary cover move against
+the fixed side of the joint or a hydraulic rod slide into its barrel.
+
 Each limb has two controls. The first selects its construction. **Native**
 follows the chosen body. A replacement stays in place when you change
 forms or person IDs. Try a **Skeletal** left arm on a robot, then switch

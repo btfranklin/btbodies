@@ -73,6 +73,7 @@ func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
 	figure.rotation.y = PI
 	add_child(figure)
 	figure.form = form
+	figure.identity = rig.identity
 	figure.machine = Structure.resolve(rig.seed, {})
 	seek(0.)
 

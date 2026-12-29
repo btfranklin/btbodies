@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
 # The head generators are in BTFaces source ahead of its first release.
-REVISION = "7fd0ca0538ad8e499d538f5b77a66259f67aa96a"
+REVISION = "39b4b2b18454759a489d85714b796b95c63290c9"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "c65e1b43a9796b03d828f422edcb51237fa27f88414933d1253e057cbd0142c2"
+FACES_SHA256 = "6be12dac6ca4543e66733642cb5d78f05eab8c404df257ed233e5b8a0465f49e"
 
 
 def addon_digest(folder):

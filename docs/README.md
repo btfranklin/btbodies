@@ -15,7 +15,7 @@
 - [Measure garment fit and render comparisons](development.md#clothing-review)
 - [Choose a machine frame and replace limbs](../addons/btbodies/README.md#machine-frames-and-limb-sockets)
 - [Inspect structure and damage in the workshop](workshop.md#structure)
-- [Hinge travel, cable clearance and skeletal extremities](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
+- [Robot finishes, hinge travel, cable clearance and skeletal extremities](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
 - [Render and measure mechanical assemblies](development.md#mechanical-review)
 - [Prepare a human and choose detail](../addons/btbodies/README.md#human-bodies)
 - [Measure runtime deformation, memory and crowds](development.md#runtime-skinning)

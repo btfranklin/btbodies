@@ -3,7 +3,6 @@ extends "res://addons/btbodies/anatomy.gd"
 
 
 func _ready():
-	prepare()
 	form = Form.SKELETON
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-27, -32, 0)

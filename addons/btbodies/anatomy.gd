@@ -29,7 +29,6 @@ func dress(body: Dictionary) -> bool:
 		return false
 	if form == Form.HUMAN and limbs == Structure.STANDARD:
 		return true
-	prepare()
 	var u := scale_unit
 	var chest: Basis = body.chest
 	var width: Vector3 = body.sides[1].hip - body.sides[0].hip

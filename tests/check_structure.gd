@@ -21,6 +21,7 @@ func run():
 	body.position = Vector3(1., 0., 2.)
 	body.support_lost.connect(func(socket, prop): lost.append([socket, prop]))
 	choices(body)
+	finishes(body)
 	contacts(body)
 	damage(body)
 	attachments(body)
@@ -60,6 +61,40 @@ func choices(body: BTBodies.Body):
 		assert(other.walk() and not other.lift())
 		assert(body.machine == initial and body.supports("lift"))
 		other.free()
+
+
+func finishes(body: BTBodies.Body):
+	var other := generator.generate(body.rig.identity, BTBodies.Form.ROBOT)
+	var coating := body.figure.finish
+	for channel in ["enamel", "indicator", "trim"]:
+		var pigment: Vector3 = coating.get_shader_parameter(channel)
+		assert(pigment.length() > 0. and pigment == other.figure.finish.get_shader_parameter(channel))
+	for family in Structure.FAMILIES:
+		for chest in Structure.FAMILIES[family].chest:
+			assert(body.configure_machine({"chest":chest}))
+			assert(other.configure_machine({"chest":chest}))
+			var previous := 0
+			for level in [BTBodies.Detail.FAR, BTBodies.Detail.MEDIUM, BTBodies.Detail.CLOSE]:
+				assert(body.set_detail(level) and other.set_detail(level))
+				var triangles := 0
+				var found := false
+				for i in body.figure.cursor:
+					var node: MeshInstance3D = body.figure.pool[i]
+					if node.material_override == coating:
+						assert(node.mesh == other.figure.pool[i].mesh)
+						assert(node.mesh.get_surface_count() == 1)
+						found = found or node.mesh.resource_name.begins_with(chest)
+						triangles += node.mesh.surface_get_array_index_len(0) / 3
+				assert(found and triangles > previous)
+				previous = triangles
+	body.set_form(BTBodies.Form.SKELETON)
+	for i in body.figure.cursor:
+		var node: MeshInstance3D = body.figure.pool[i]
+		assert(node.get_active_material(0) is StandardMaterial3D)
+	body.set_form(BTBodies.Form.ROBOT)
+	assert(body.configure_machine({}) and body.figure.finish == coating)
+	other.free()
+
 
 
 func contacts(body: BTBodies.Body):

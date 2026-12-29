@@ -47,7 +47,7 @@ func piece(
 	place(shapes[key], pos, axes.scaled_local(size))
 
 
-func place(mesh: Mesh, pos: Vector3, axes: Basis) -> void:
+func place(mesh: Mesh, pos: Vector3, axes: Basis, finish: Material = null) -> void:
 	if cursor == pool.size():
 		var node := MeshInstance3D.new()
 		add_child(node)
@@ -55,6 +55,7 @@ func place(mesh: Mesh, pos: Vector3, axes: Basis) -> void:
 	var node: MeshInstance3D = pool[cursor]
 	cursor += 1
 	node.mesh = mesh
+	node.material_override = finish
 	node.transform = Transform3D(axes, pos)
 	node.show()
 

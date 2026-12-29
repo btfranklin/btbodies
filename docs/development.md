@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/7fd0ca0538ad8e499d538f5b77a66259f67aa96a.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/39b4b2b18454759a489d85714b796b95c63290c9.zip).
 
 ```sh
 python3 tools/setup.py
@@ -138,10 +138,14 @@ contacts. Repeat the graphical checks before committing the resource.
 
 ## Source geometry
 
-The 16 rigid body assemblies are original shapes built by
+The eight skeletal assemblies and 32 machine assemblies are built by
 [the mesh generator](../tools/model/parts.py). The generator uses millimetres
 and writes triangles, normals and vertex colors. The [packer](../tools/model/pack.gd)
-saves the named surfaces in metres. Rebuild only when changing geometry.
+saves the named surfaces in metres. Each machine part has close, medium
+and far geometry. Reserve pure red, green and blue vertex colors for the
+enamel, trim and signal masks in the [finish shader](../addons/btbodies/machine.gdshader).
+Use stock sRGB colors for the remaining surfaces. Rebuild only when
+changing geometry.
 Use a Python environment with NumPy, SciPy, scikit-image and fast-simplification.
 
 ```sh
@@ -155,7 +159,7 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with articulated skulls and robots](https://github.com/btfranklin/btfaces/commit/7fd0ca0538ad8e499d538f5b77a66259f67aa96a)
+[revision with articulated skulls and machined robot heads](https://github.com/btfranklin/btfaces/commit/39b4b2b18454759a489d85714b796b95c63290c9)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs `BTFaces.Articulated`, `skin_color` and
 `fit_neck`. If setup reports an older copy, move `addons/btfaces` outside

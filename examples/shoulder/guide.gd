@@ -8,7 +8,6 @@ var plate := MeshInstance3D.new()
 
 
 func _ready():
-	prepare()
 	# A rigid plate inside the three moving scapular landmarks.
 	var surface := ImmediateMesh.new()
 	var fill := StandardMaterial3D.new()

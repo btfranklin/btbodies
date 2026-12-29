@@ -61,6 +61,12 @@ Every body has a read-only `machine` description. The same identity uses
 the same parts on a robot and on a replacement limb. To see which parts
 fit each frame, inspect `BTBodies.Structure.FAMILIES`.
 
+Generate the body and the optional BTFaces robot head with the same
+person seed to match enamel, metal trim and signal lights. Changing the
+frame keeps those finishes. For a studio scene, give the camera an
+environment with sky reflections so the steel bearings reflect light.
+The add-on also works with a bare mount or a custom head.
+
 ```gdscript
 var person := Seedpath.create(2857927792).child("person", "port/11")
 var worker := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
@@ -126,8 +132,9 @@ A human torso can wear an outfit with replacement limbs. Only the
 remaining human sections wear fitted sleeves, trouser legs, shoes and
 gloves. A human limb on another form uses the underlying human surface
 and its preparation cost. Call `prepare_human` during loading for such
-characters. Close and medium robots show moving cables. Far detail
-drops those loops. All levels retain the same contact frames.
+characters. Close robots show fasteners, service markings and machined
+edges. Medium detail simplifies the hardware and retains the moving
+cables. Far detail drops the loops and simplifies the vents and bearings. All levels retain the same contact frames.
 
 ## Plan an activity
 
