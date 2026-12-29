@@ -1,6 +1,6 @@
 extends "res://addons/btbodies/anatomy.gd"
 ## Simplified shoulder landmarks. The shaft is the workshop's humerus.
-const Shoulder := preload("shoulder.gd")
+const Shoulder := preload("res://addons/btbodies/human/shoulder.gd")
 const COLLAR := "ffbd75"
 const BLADE := "62dbc9"
 const RIB := "58728c"

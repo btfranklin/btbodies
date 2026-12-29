@@ -1,10 +1,12 @@
 extends "skin.gd"
 ## Whole-body study. The solver works in metres, the surface in millimetres.
-const Leg := preload("../leg/leg.gd")
-const Foot := preload("../foot/foot.gd")
-const Shoulder := preload("../shoulder/shoulder.gd")
-const Elbow := preload("../elbow/elbow.gd")
-const Hand := preload("../hand/hand.gd")
+const Motion := preload("../motion.gd")
+const HeadAttachment := preload("../head_attachment.gd")
+const Leg := preload("leg.gd")
+const Foot := preload("foot.gd")
+const Shoulder := preload("shoulder.gd")
+const Elbow := preload("elbow.gd")
+const Hand := preload("hand.gd")
 const Grip := Hand.Grip
 const Digits := preload("digits.gd")
 const SHIRT := Color("287c83")
@@ -16,7 +18,7 @@ const CHEST := 48
 const TOP := 5
 const BOTTOM := TOP + 8
 var skin_color: Color
-var rig: BTBodies.Motion
+var rig: Motion
 var unit: float
 var leg: Leg
 var foot := Foot.new(2, N, 20, 16)
@@ -31,7 +33,7 @@ var armholes: Array[PackedInt32Array] = []
 var hips: Array[PackedInt32Array] = []
 
 
-func _init(model: BTBodies.Motion, pigment: Color):
+func _init(model: Motion, pigment: Color):
 	skin_color = pigment
 	rig = model
 	unit = rig.height / 1.74
@@ -58,7 +60,7 @@ func torso(body: Dictionary):
 	var front := across.cross(Vector3.UP + up).normalized()
 	var waist := Basis(across, front.cross(across), front)
 	var chest: Basis = body.chest
-	var opening := BTBodies.HeadAttachment.collar(body)
+	var opening := HeadAttachment.collar(body)
 	var back_slope := 26. * smoothstep(.15, .73, chest.y.z)
 	var loops: Array[PackedInt32Array] = []
 	var breadth := rig.span * 500. / unit

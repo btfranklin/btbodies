@@ -1,4 +1,4 @@
-extends "../surface.gd"
+extends "surface.gd"
 ## Continuous right leg patch in millimetres, from the waist through the calf.
 ## The hip is the origin. +Z is forward, +X lateral and +Y up.
 const Anatomy := preload("res://addons/btbodies/anatomy.gd")

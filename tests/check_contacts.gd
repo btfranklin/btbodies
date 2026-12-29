@@ -1,7 +1,7 @@
 extends SceneTree
 ## Sample the final assembled vertices. Report the seed, side and phase for
 ## the worst contact on each support in the same units as the skin studies.
-const Human := preload("res://examples/body/body.gd")
+const Human := preload("res://addons/btbodies/human/body.gd")
 var worst := {}
 
 

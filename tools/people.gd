@@ -1,7 +1,6 @@
 extends SceneTree
 ## Render the same four people at portrait scale, walking and lifting.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://examples/body/body.gd")
 const CAST := [
 	["port/00", BTBodies.Build.BROAD],
 	["port/05", BTBodies.Build.COMPACT],
@@ -13,7 +12,7 @@ const PANEL := Vector2i(342, 622)
 const TEAL := Color("72e1cb")
 const WHITE := Color("ecf4fa")
 var views: Array[View] = []
-var models: Array[Human] = []
+var models: Array[BTBodies.Body] = []
 var title: Label
 var progress := ColorRect.new()
 
@@ -43,12 +42,13 @@ func build():
 	title = label(24, 56, "", 21, WHITE)
 	label(1080, 22, "HUMAN MOTION     /     PORT SERIES", 17, Color("9db4ca"))
 	var faces := BTFaces.new()
+	var generator := BTBodies.new()
 	for i in CAST.size():
 		var x := 24 + i * 350
 		var person := Seedpath.create(2857927792).child("person", CAST[i][0])
-		var rig := BTBodies.Motion.new(person, CAST[i][1])
+		var model := generator.generate(person, BTBodies.Form.HUMAN, CAST[i][1])
+		var rig := model.rig
 		var head := faces.generate_portrait(person)
-		var model := Human.new(rig, head.skin_color)
 		var panel := SubViewportContainer.new()
 		panel.position = Vector2(x, 104)
 		root.add_child(panel)
@@ -58,11 +58,14 @@ func build():
 		viewport.msaa_3d = Viewport.MSAA_2X
 		panel.add_child(viewport)
 		var camera := Camera3D.new()
-		var skin := MeshInstance3D.new()
 		viewport.add_child(camera)
-		viewport.add_child(skin)
-		var view := View.new(camera, skin, head, .91)
+		var view := View.new(camera, null, null)
 		viewport.add_child(view)
+		view.add_child(model)
+		model.rotation.y = PI
+		model.skin_color = head.skin_color
+		model.attach_head(head, .91)
+		head.set_pose("resting")
 		views.append(view)
 		models.append(model)
 		label(x, 741, CAST[i][0], 22, TEAL)
@@ -85,15 +88,17 @@ func pose(t: float):
 		var model := models[i]
 		var rig := model.rig
 		var cycle := phase if lift else t / rig.period
-		var body := rig.lift(cycle) if lift else rig.walk(cycle)
+		model.lifting = lift
 		var yaw: float = [lerpf(-.38, .42, phase), lerpf(.22, 1.18, phase), lerpf(.94, .64, phase)][scene]
 		var angle := Basis(Vector3.RIGHT, .055 if close else .105) * Basis(Vector3.UP, yaw)
 		var focus := Vector3(0., .916, .14 if lift else .072)
 		if close:
-			focus = body.skull - Vector3.UP * .038 * model.unit
-		view.camera.size = .455 * model.unit if close else 2.04
+			focus = rig.walk(cycle).skull - Vector3.UP * .038 * (rig.height / 1.74)
+		view.camera.size = .455 * (rig.height / 1.74) if close else 2.04
 		view.transform = Transform3D(angle, angle * -focus)
-		view.draw(model, body, true, t, 0. if lift else cycle * rig.stride)
+		model.seek(cycle)
+		model.get_head().sample_at(t)
+		view.draw_stage(model.pose, rig.height / 1.74, 0. if lift else cycle * rig.stride)
 
 
 func run():

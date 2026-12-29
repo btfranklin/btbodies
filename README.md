@@ -7,11 +7,12 @@ Give a skeleton and a robot the same [Seedpath](https://github.com/btfranklin/se
 identity to see the same gait expressed by bones and hydraulic linkages.
 Use the joint guide to inspect the motion underneath.
 
-The three rigid forms are available in the library. The workshop adds
-skulls and robot heads from [BTFaces](https://github.com/btfranklin/btfaces)
-using each body's identity. The experimental [Full body](docs/workshop.md#full-body)
-study pairs human skin with a portrait from the same identity. The
-individual labs let you examine each joint up close.
+The library also generates [human bodies](addons/btbodies/README.md#human-bodies)
+with three levels of detail. Prepare a person during loading, then use
+the same walk and lift controls as the rigid forms. The workshop adds
+portraits, skulls and robot heads from [BTFaces](https://github.com/btfranklin/btfaces)
+using each body's identity. The [Full body](docs/workshop.md#full-body)
+study lets you compare the underlying joint corrections.
 
 ## Run the workshop
 

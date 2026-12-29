@@ -1,5 +1,5 @@
 extends "../study.gd"
-const Human := preload("body.gd")
+const Human := preload("res://addons/btbodies/human/body.gd")
 const View := preload("view.gd")
 var model: Human
 var views: Array[View] = []

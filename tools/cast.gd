@@ -1,13 +1,12 @@
 extends SceneTree
 ## Fixed, phase-matched full body plates. Run the same driver in each revision.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://examples/body/body.gd")
 const WORLD := 2857927792
 const PANEL := Vector2i(272, 456)
 const FPS := 24
 const WALK := 36
 const TOTAL := 2 * WALK + 4 * FPS + 1
-var models: Array[Human] = []
+var models: Array[BTBodies.Body] = []
 var views: Array[View] = []
 var caption: Label
 
@@ -36,11 +35,13 @@ func build(first: int, revision: String):
 	label(12, 10, "BTBodies     /     " + revision, Color("75e1cb"))
 	caption = label(820, 10, "", Color("ebf3fc"))
 	var faces := BTFaces.new()
+	var generator := BTBodies.new()
 	for i in 5:
 		var id := "port/%02d" % (i + first)
 		var person := Seedpath.create(WORLD).child("person", id)
 		var build_index := person.child("body", "build").random().below(BTBodies.Motion.TYPES.size())
-		var rig := BTBodies.Motion.new(person, build_index)
+		var model := generator.generate(person, BTBodies.Form.HUMAN, build_index)
+		var rig := model.rig
 		var head := faces.generate_portrait(person)
 		var x := 8 + i * (PANEL.x + 8)
 		var panel := SubViewportContainer.new()
@@ -51,12 +52,15 @@ func build(first: int, revision: String):
 		viewport.own_world_3d = true
 		panel.add_child(viewport)
 		var camera := Camera3D.new()
-		var skin := MeshInstance3D.new()
 		viewport.add_child(camera)
-		viewport.add_child(skin)
-		var view := View.new(camera, skin, head, .91)
+		var view := View.new(camera, null, null)
 		viewport.add_child(view)
-		models.append(Human.new(rig, head.skin_color))
+		view.add_child(model)
+		model.rotation.y = PI
+		model.skin_color = head.skin_color
+		model.attach_head(head, .91)
+		head.set_pose("resting")
+		models.append(model)
 		views.append(view)
 		label(x + 4, 509, id, Color("75e1cb"))
 		label(x + 90, 509, "%s  ·  %d cm" % [rig.TYPES[rig.type][0], roundi(rig.height * 100.)], Color("ebf3fc"))
@@ -75,13 +79,15 @@ func sample(frame: int):
 		var cycle := [t + .1, t / rig.period, t / 4.]
 		var phase: float = cycle[scene]
 		var lift := scene == 2
-		var body := rig.lift(phase) if lift else rig.walk(phase)
+		model.lifting = lift
 		var yaw: float = [.52, 1.23, .87][scene]
 		var angle := Basis(Vector3.RIGHT, .09) * Basis(Vector3.UP, yaw)
 		var focus := Vector3(0., .97, .17 if lift else .045)
 		view.camera.size = 2.17
 		view.transform = Transform3D(angle, angle * -focus)
-		view.draw(model, body, true, t, 0. if lift else phase * rig.stride)
+		model.seek(phase)
+		model.get_head().sample_at(t)
+		view.draw_stage(model.pose, rig.height / 1.74, 0. if lift else phase * rig.stride)
 
 
 func run():

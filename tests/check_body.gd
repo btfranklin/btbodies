@@ -1,5 +1,5 @@
 extends SceneTree
-const Body := preload("res://examples/body/body.gd")
+const Body := preload("res://addons/btbodies/human/body.gd")
 const Motion := BTBodies.Motion
 
 

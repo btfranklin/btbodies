@@ -1,6 +1,6 @@
 extends Node3D
 ## One moving figure, case and ground in an orthographic viewport.
-const Human := preload("body.gd")
+const Human := preload("res://addons/btbodies/human/body.gd")
 const Stage := preload("../workshop/stage.gd")
 const FloorShader := preload("floor.gdshader")
 const MaterialShader := preload("skin.gdshader")
@@ -35,11 +35,12 @@ func _init(cam: Camera3D, surface: MeshInstance3D, portrait: Node3D, size := 1.)
 	camera.add_child(fill)
 	add_child(props)
 	skin = surface
-	skin.reparent(self, false)
-	skin.scale = Vector3.ONE * .001
-	var material := ShaderMaterial.new()
-	material.shader = MaterialShader
-	skin.material_override = material
+	if skin:
+		skin.reparent(self, false)
+		skin.scale = Vector3.ONE * .001
+		var material := ShaderMaterial.new()
+		material.shader = MaterialShader
+		skin.material_override = material
 	head = portrait
 	if head:
 		attachment = BTBodies.HeadAttachment.create(head, size)
@@ -64,6 +65,10 @@ func draw(model: Human, pose: Dictionary, correct: bool, seconds: float, travel:
 		if head is BTFaces.Portrait:
 			head.select_detail(head.projected_height(camera))
 			head.sample_at(seconds)
+	draw_stage(pose, unit, travel)
+
+
+func draw_stage(pose: Dictionary, unit: float, travel: float):
 	ground.set_shader_parameter("travel", travel * 1000.)
 	for i in 2:
 		for point in ["heel", "ball", "toe"]:

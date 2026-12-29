@@ -1,7 +1,7 @@
 extends SceneTree
 ## Close-ups for the anatomy comparison. Uses the same rig and camera on both builds.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://examples/body/body.gd")
+const Human := preload("res://addons/btbodies/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
 const FPS := 24
 const SHOTS := [

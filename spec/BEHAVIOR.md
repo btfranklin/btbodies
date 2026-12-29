@@ -67,7 +67,7 @@ The robot measures the hinge plane from each pose. Two fixed-length
 pieces slide along the line between their mounting pins. The hoses bend
 along prescribed arcs. The simulation does not model hydraulic forces or
 cable collisions. Skeletons have simplified extremities.
-The three forms pool mesh instances and share immutable part geometry.
+The three rigid forms pool mesh instances and share immutable part geometry.
 Each body owns its own pose and playback clock.
 
 ## Workshop skin studies
@@ -157,8 +157,7 @@ sections, rounds the finger joints along tangent arcs and shapes the
 pads against the bar. The cutaway colors measure radial distance to
 the full cylinder even where the drawing omits the near end. The
 two-handed view mirrors the skin across the case and follows the
-runtime wrist and elbow positions. The skin is a workshop experiment
-for this handle shape. It does not predict pressure, solve grasping for
+runtime wrist and elbow positions. The hand fits this handle shape. It does not predict pressure, solve grasping for
 arbitrary props or resolve collisions between fingers.
 
 ## Foot roll
@@ -188,7 +187,7 @@ the front ankle crease during forward lean and spreads and flattens the
 pads as they approach the floor. The inner arch retains clearance.
 
 The bottom view colors the surface by height. The stride readouts sample
-the lowest vertex in each region. The skin runs in the workshop only.
+the lowest vertex in each region. This isolated view runs in the workshop.
 Its open calf boundary and toe seams may show when orbiting. The model
 uses a flat floor and does not simulate forces or independent toe joints.
 
@@ -225,9 +224,44 @@ the surface while the joint positions stay fixed. The
 spread, thumb opposition, release, lateral elevation, reach and twist.
 These are controlled study poses.
 
-The shirt and shorts use vertex colors. The workshop builds the meshes
-on the CPU. The installable add-on provides the joint guide, skeleton
-and robot.
+The CPU diagnostic uses vertex colors for the shirt and shorts. The
+[public human](../addons/btbodies/README.md#human-bodies) uses the same
+surface to prepare a pose texture and uses interpolated material coordinates
+for the fabric edges.
+
+## Runtime skinning
+
+The [baker](../addons/btbodies/human/bake.gd) evaluates the corrected
+surface once at each of 24 walking phases and 11 points on the upward
+lift. The descent reverses that path. The first sample supplies the
+reference positions and fixed topology. Each vertex belongs to one of
+[19 local frames](../addons/btbodies/human/binding.gd). Each sample stores
+the position in metres and the area-weighted unit normal relative to that
+posed frame. This includes the corrected folds and changes of volume.
+The texture uses half floats, two strips per sample, with 1,024 columns
+and 19 rows per strip. It belongs to one resolved rig.
+
+The motion solver runs at the requested time. The vertex shader interpolates
+four local samples with cubic weights and transforms the result by the
+live frame. It applies the flat floor limit to the feet in posed space.
+The collar, grip and prop use the same full pose at every distance.
+The three surfaces contain 38,352, 4,794 and 1,198 triangles. Lower levels
+keep a subset of the original vertex addresses. Near the camera use the
+close surface to see individual digits.
+
+Automatic detail measures the projection of the standing height parallel
+to the camera's up axis at the body's midpoint. This keeps a crouch from
+changing the level. On approach, the thresholds are 110 and 352 pixels.
+On retreat they are 288 and 90 pixels. A cut can cross both at once.
+Outside a conservative screen margin the clock and pose continue while
+the material waits for the next visible frame. A camera change also
+updates a paused human. Attached portraits measure their own projected
+height independently.
+
+The generator caches four exact matches by body seed, build and hip span.
+Each instance keeps its own material, skin tone, head and clock. A form
+change retains the prepared mesh on the node until it is freed. See the
+[measurement procedure](../docs/development.md#runtime-skinning).
 
 ## Head and neck
 
@@ -236,8 +270,8 @@ with a joint. The body can carry one [head](../addons/btbodies/README.md#head-at
 through any number of form changes. Detaching returns the node to its
 caller. The runtime depends only on Seedpath.
 
-The workshop passes `rig.identity` to BTFaces to generate a skull for
-the skeleton or a robot head for the machine. When the selected form
+The workshop passes `rig.identity` to BTFaces to generate a portrait,
+skull or robot head for the matching form. When the selected form
 changes, the workshop replaces the attachment to match. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
 same identity and retain their heads through changes of motion.

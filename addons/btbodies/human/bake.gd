@@ -1,0 +1,101 @@
+extends RefCounted
+## Prepare immutable local-space positions and normals. No rendering or nodes
+## are needed to sample the corrected reference surface.
+const Binding := preload("binding.gd")
+const Model := Binding.Model
+const DETAIL := preload("detail.res")
+const WIDTH := 1024
+var binding: Binding
+var image: Image
+var rows: int
+var arrays := []
+var indices: Array[PackedInt32Array] = []
+
+
+func _init(rig: Model.Motion):
+	var skin := Model.new(rig, Color(0., 0., 0., 0.))
+	var stream := PackedByteArray()
+	for index in Binding.WALK + Binding.LIFT:
+		var pose := Binding.sample_pose(rig, index)
+		skin.pose(pose, true)
+		var joints := Binding.frames(pose)
+		var normals := skin.surface_normals()
+		if not binding:
+			binding = Binding.new(skin)
+			rows = ceili(float(skin.points.size()) / WIDTH)
+			prepare_mesh(skin, normals)
+		for field in [binding.localize(skin.points, joints, false), binding.localize(normals, joints, true)]:
+			field.resize(rows * WIDTH)
+			stream.append_array(field.to_byte_array())
+	image = Image.create_from_data(WIDTH, stream.size() / (12 * WIDTH), false, Image.FORMAT_RGBF, stream)
+	image.convert(Image.FORMAT_RGBAH)
+
+
+func prepare_mesh(skin: Model, normals: PackedVector3Array):
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = Transform3D.IDENTITY.scaled(Vector3.ONE * .001) * skin.points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var coords := PackedVector2Array()
+	# Use longitudinal coordinates for hems. A simplified triangle may
+	# span several rings on either side of a fabric edge.
+	var fabric := PackedVector2Array()
+	var colors := skin.colors.duplicate()
+	for bone in Binding.BONES:
+		for id in range(binding.starts[bone], binding.starts[bone + 1]):
+			coords.append(Vector2(id, bone))
+			var section := (bone - 3) % Binding.SIDE
+			var cuff := 12.
+			var belt := -14.
+			if bone < 3:
+				var row := skin.uv[id].y
+				belt = row - 25.
+				if row <= 5.:
+					belt = -20. - (5. - row)
+				cuff = -14.
+			elif section < 5:
+				belt = minf(12., 4. + .42 * (id - binding.starts[bone - section]) / Model.N)
+				if section == 0:
+					var ring := skin.leg.hip_ring + (id - binding.starts[bone]) / Model.N
+					cuff = (-skin.leg.rest[ring * Model.N].y / skin.unit - 151.) / 10.
+			elif section < 7:
+				var start := binding.starts[bone - (section - 5)]
+				cuff = float((id - start) / Model.N - 10)
+			fabric.append(Vector2(belt, cuff))
+			if colors[id].a == 1.:
+				colors[id] = Color(0., 0., 0., 0.)
+	arrays[Mesh.ARRAY_TEX_UV] = fabric
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV2] = coords
+	indices = [skin.indices, DETAIL.get_meta("medium"), DETAIL.get_meta("far")]
+
+
+# Retain original atlas coordinates while dropping unused vertex attributes.
+func simplified(order: PackedInt32Array) -> Array:
+	var result := []
+	result.resize(Mesh.ARRAY_MAX)
+	var compact := PackedInt32Array()
+	var source := PackedInt32Array()
+	var remap := {}
+	for id in order:
+		if not remap.has(id):
+			remap[id] = source.size()
+			source.append(id)
+		compact.append(remap[id])
+	for field in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		var values = arrays[field].slice(0, source.size())
+		for i in source.size():
+			values[i] = arrays[field][source[i]]
+		result[field] = values
+	result[Mesh.ARRAY_INDEX] = compact
+	return result
+
+
+func meshes() -> Array[ArrayMesh]:
+	var result: Array[ArrayMesh] = []
+	arrays[Mesh.ARRAY_INDEX] = indices[0]
+	for level in indices.size():
+		var mesh := ArrayMesh.new()
+		var surface := arrays if level == 0 else simplified(indices[level])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+		result.append(mesh)
+	return result

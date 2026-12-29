@@ -1,6 +1,6 @@
 # BTBodies for Godot
 
-Generate skeletons, articulated robots and joint guides in Godot 4.8 or
+Generate people, skeletons, articulated robots and joint guides in Godot 4.8 or
 later. Install [Seedpath for Godot](https://github.com/btfranklin/seedpath/releases)
 0.1.0 or later in `addons/seedpath` and place this folder at
 `addons/btbodies`. Open the project in the editor to register both classes.
@@ -21,11 +21,11 @@ func _ready():
 ## Controls
 
 - `generate(person, form, build, pelvis)` returns a new node owned by the caller.
-  The default form is `Form.SKELETON`. Other choices are `Form.ROBOT`
+  The default form is `Form.SKELETON`. Other choices are `Form.HUMAN`, `Form.ROBOT`
   and `Form.GUIDES`. A null person or unknown selection returns null.
 - Read `body.rig.identity` to pass the original person seed to another
   generator such as [BTFaces](https://github.com/btfranklin/btfaces).
-  The full human figure and portrait comparison run in the workshop.
+  Every form can carry a custom head.
 - Use `BTBodies.Build.GENERATED` for a seeded build, the default. Override
   it with `BALANCED`, `LONG_LEGS`, `LONG_TORSO`, `BROAD`, `COMPACT` or `TALL`.
 - The optional fourth argument defaults to `BTBodies.Pelvis.GENERATED`.
@@ -52,12 +52,52 @@ func _ready():
   place or move the parent forward at `body.rig.stride / body.rig.period`
   metres per second. The body has no collision or pathfinding component.
 
-The runtime uses GDScript and the included mesh resource. Keep the
+The runtime uses GDScript, Godot shaders and the included mesh resources. Keep the
 MIT license with copies. Seedpath has its own MIT notice.
+
+## Human bodies
+
+Use the same generator for preparation and creation. This example
+assumes a lit scene with a camera, as above.
+
+```gdscript
+var bodies := BTBodies.new()
+var person := Seedpath.create(2857927792).child("person", "port/11")
+
+func _ready():
+    bodies.prepare_human(person, BTBodies.Build.BALANCED)
+    var body := bodies.generate(person, BTBodies.Form.HUMAN, BTBodies.Build.BALANCED)
+    body.skin_color = Color("a76e54")
+    add_child(body)
+    body.walk()
+```
+
+- Call `prepare_human(person, build, pelvis)` during loading. It runs
+  synchronously and returns false for invalid inputs. The first use of a
+  new body can take several seconds. Generating a human or switching to
+  the form on a cache miss does this work immediately.
+- Each generator keeps the four most recently used sets of geometry.
+  One set includes about 10.4 MiB of pose data and three meshes. Use
+  matching person, build and pelvis settings. For a larger cast, create
+  each body as you prepare it and keep the nodes. Eviction leaves live
+  characters intact. Release the generator to drop the cache.
+- Set `body.skin_color` independently. For a BTFaces portrait, assign
+  `body.skin_color = portrait.skin_color` to match its neck.
+- Read `body.active_detail` to see the current human mesh. With
+  `BTBodies.Detail.AUTO`, the initial selection is close at 320 projected
+  pixels and above, medium at 100–319 pixels and far below 100 pixels.
+  The switch points move by 10% with direction to avoid flicker. With
+  no active camera, automatic selection uses close detail.
+- Use `body.set_detail(BTBodies.Detail.MEDIUM)` to lock a level. The
+  other choices are `CLOSE`, `FAR` and `AUTO`. A portrait with its own
+  projection and detail controls follows its own size on screen.
+- The GPU moves the visible surface. Use pose landmarks for interactions.
+  The stored mesh positions describe the first walk sample. The supplied
+  shirt and shorts are part of the surface material.
 
 ## Head attachments
 
-All three forms start with a bare neck. BTBodies places the head and
+All forms start with a bare neck. BTBodies places the head and
 moves it with the rig. You can [generate one with BTFaces](#generated-heads)
 or attach a scene of your own.
 
@@ -136,9 +176,16 @@ workshop uses this identity and head size.
 
 ```gdscript
 var portrait := BTFaces.new().generate_portrait(body.rig.identity)
+# Optional during loading, when the camera will change distances.
+portrait.prewarm_levels()
+body.skin_color = portrait.skin_color
 if not body.attach_head(portrait, 0.91):
     portrait.free()
 ```
+
+A portrait normally builds each detail level when it first appears.
+Calling `prewarm_levels()` stores all four on that head. This can reduce
+hitches on a camera move at the cost of extra loading time and memory.
 
 ### Custom body renderers
 

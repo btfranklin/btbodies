@@ -87,6 +87,55 @@ to check shared edges, edge lengths,
 ground clearance and two-handed contact. The test samples both
 motions across all six builds.
 
+## Runtime skinning
+
+After setup and import, run these tools on a graphical display. Keep
+the Godot build, renderer, adapter, VSync and window size fixed between
+runs. Allow time to prepare each distinct rig. The headless tests cover
+ownership, level changes, camera removal, shared geometry and the clean
+consumer. Use the graphical checks for actual vertex positions.
+
+```sh
+work="$(mktemp -d)"
+mkdir "$work/trial" "$work/detail"
+godot --disable-vsync --script tools/skeletal_trial.gd -- "$work/trial" 600
+godot --disable-vsync --script tools/verify_skin.gd -- "$work/vertices.json"
+godot --disable-vsync --script tools/lifetime.gd -- "$work/lifetime.json"
+godot --disable-vsync --script tools/detail.gd -- "$work/detail"
+ffmpeg -framerate 30 -i "$work/detail/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p "$work/detail.mp4"
+```
+
+The skeletal trial compares a weighted Godot skeleton with and without
+corrective blend shapes against the CPU reference, then times corrected
+skinning and the shipping shader. The shader check draws two points per
+vertex and reads their RGB bytes at 1/16 mm steps. It samples 48 off-key
+poses per motion for each build, alternating pelvic presets. Limits are
+15 mm peak and 3 mm RMS per region, 1 mm under the planted sole and
+0.5 mm for the closest radial grip in nominal body coordinates. The
+volume check caps three rings on either side of the elbow and knee.
+The lifetime trial prepares the cast twice and exercises recent entries,
+switches, frees and cache release. Object counts are live counts.
+
+Use a fresh process for each 1080p crowd size. Repeat with `--heads` for
+portraits. Steady portrait runs call `prewarm_levels()` before attachment
+and record that cost separately. Cold runs include lazy portrait
+creation. Compare `--detail close` with automatic detail at 32. Add
+`--cold` for first use or `--capture "$work/pan"` for an untimed replay
+of the pan at 60 samples per second. The fixed clock lets frame indices
+match the timed trace. The two capture options are mutually exclusive.
+
+```sh
+for n in 0 1 8 32 64
+do
+    godot --disable-vsync --script tools/crowd.gd -- --count "$n" --output "$work/$n.json"
+done
+```
+
+After changing topology, regenerate the two reduced index sets with
+`godot --headless --script tools/build_detail.gd` in the editor build.
+The simplification guide emphasizes clothing edges and finger and foot
+contacts. Repeat the graphical checks before committing the resource.
+
 ## Source geometry
 
 The 16 rigid body assemblies are original shapes built by

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Measure the actual triangles of the assembled sleeve in its moving frame.
-const Body := preload("res://examples/body/body.gd")
+const Body := preload("res://addons/btbodies/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
-const Shoulder := preload("res://examples/body/shoulder_surface.gd")
+const Shoulder := preload("res://addons/btbodies/human/shoulder_surface.gd")
 var least_area := INF
 var least_alignment := INF
 var least_collar := INF

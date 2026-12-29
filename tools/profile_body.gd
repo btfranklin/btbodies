@@ -7,7 +7,7 @@ const SAMPLE_RATE := 60.
 const STAGES := ["pose", "deformation", "normals", "mesh_submission", "total"]
 
 
-class ProfiledBody extends "../examples/body/body.gd":
+class ProfiledBody extends "res://addons/btbodies/human/body.gd":
 	var collect_regions := true
 	var regions := {}
 	var normal_us := 0

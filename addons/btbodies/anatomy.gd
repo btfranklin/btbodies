@@ -1,6 +1,6 @@
 extends "figure.gd"
 ## Independent rigid assemblies following the same pose landmarks.
-enum Form { GUIDES, SKELETON, ROBOT }
+enum Form { GUIDES, SKELETON, ROBOT, HUMAN }
 const Grip := preload("grip.gd")
 const PIECES := preload("parts.res")
 const BONE := "e5d3a9"

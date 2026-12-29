@@ -1,7 +1,8 @@
 # BTBodies design and implementation plan
 
 **Status — in progress.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface)
-is implemented in the workshop. Tranches 2–6 remain open. This is the implementation
+and [runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) are implemented.
+Tranches 3–6 remain open. This is the implementation
 brief for a Goal loop. The [generation contract](../spec/BEHAVIOR.md) and
 [add-on guide](../addons/btbodies/README.md) describe what ships today.
 
@@ -45,7 +46,7 @@ At [the planning revision](https://github.com/btfranklin/btbodies/commit/85cdc3a
 the [public generator](../addons/btbodies/btbodies.gd) creates a joint
 guide, skeleton or robot. The [motion solver](../addons/btbodies/motion.gd)
 supports a two-step walking cycle and a four-second case lift. The workshop
-adds a [human surface](../examples/body/body.gd) evaluated on the CPU.
+adds a [human surface](../addons/btbodies/human/body.gd) evaluated on the CPU.
 It samples the joint studies at reduced resolution. The shirt and shorts
 are vertex colors. The fingers and toes are separate patches.
 
@@ -164,8 +165,8 @@ and the bottom of a squat. Establish the cost of that quality.
 
 ### Implementation
 
-1. Measure the current [body assembly](../examples/body/body.gd) and
-   [skin updates](../examples/body/skin.gd) before changing them. Record
+1. Measure the current [body assembly](../addons/btbodies/human/body.gd) and
+   [skin updates](../addons/btbodies/human/skin.gd) before changing them. Record
    vertex and triangle counts by region, generation time, per-frame pose,
    deformation, normal calculation and upload costs. Repeat on the finished
    surface using the [performance protocol](#performance-protocol).

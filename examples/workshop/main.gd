@@ -18,9 +18,11 @@ const BRIGHT := Color("f1f4f5")
 const MUTED := Color("a3b8ca")
 const GREEN := Color("75e2c6")
 const AMBER := Color("ffc17f")
-const FORMS := ["Joint guide", "Skeleton", "Robot", "Compare"]
-const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT]
+const FORMS := ["Joint guide", "Skeleton", "Robot", "Human", "Compare"]
+const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT, BTBodies.Form.HUMAN]
+const COMPARE := 4
 const HEAD_TYPES := {
+	BTBodies.Form.HUMAN: BTFaces.HeadType.HUMAN,
 	BTBodies.Form.SKELETON: BTFaces.HeadType.SKULL,
 	BTBodies.Form.ROBOT: BTFaces.HeadType.ROBOT,
 }
@@ -44,7 +46,8 @@ var time := HSlider.new()
 var progress: Label
 var stats := []
 var copy := Button.new()
-var form := 3
+var form := COMPARE
+var detail := OptionButton.new()
 var lifting := false
 var paused := false
 var slow := false
@@ -213,7 +216,7 @@ func create_controls():
 	pelvis.item_selected.connect(func(_i): rebuild())
 	put(ui, pelvis, 1250, 192, 156, 44)
 	label(ui, 1084, 254, 320, 24, "Body", 15, MUTED)
-	for i in 4:
+	for i in FORMS.size():
 		form_buttons.append(
 			button(
 				ui,
@@ -225,17 +228,25 @@ func create_controls():
 				set_form.bind(i)
 			)
 		)
-	label(ui, 1084, 394, 320, 24, "Motion", 15, MUTED)
+	decorate(detail)
+	for item in ["Auto detail", "Close", "Medium", "Far"]:
+		detail.add_item(item)
+	detail.item_selected.connect(func(i):
+		bodies[0].set_detail(i)
+		refresh()
+	)
+	put(ui, detail, 1250, 386, 156, 42)
+	label(ui, 1084, 441, 320, 24, "Motion", 15, MUTED)
 	for i in 2:
 		motion_buttons.append(
 			button(
-				ui, 1084 + i * 166, 424, 156, 44, ["Walk", "Lift case"][i], set_motion.bind(i == 1)
+				ui, 1084 + i * 166, 468, 156, 44, ["Walk", "Lift case"][i], set_motion.bind(i == 1)
 			)
 		)
-	panel(ui, 1084, 496, 322, 1, LINE)
-	label(ui, 1084, 512, 322, 32, "Measurements", 19, BRIGHT)
+	panel(ui, 1084, 532, 322, 1, LINE)
+	label(ui, 1084, 540, 322, 32, "Measurements", 19, BRIGHT)
 	for i in 5:
-		var y := 555 + i * 32
+		var y := 578 + i * 28
 		label(
 			ui,
 			1084,
@@ -302,9 +313,10 @@ func rebuild():
 func set_form(index: int):
 	form = index
 	select(form_buttons, form)
+	detail.disabled = form != BTBodies.Form.HUMAN
 	for i in 2:
-		var shown := i == 0 or form == 3
-		var variant: int = i + 1 if form == 3 else form
+		var shown := i == 0 or form == COMPARE
+		var variant: int = i + 1 if form == COMPARE else form
 		bodies[i].visible = shown
 		stages[i].visible = shown
 		names[i].visible = shown
@@ -323,6 +335,9 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 	body.set_form(variant)
 	if variant in HEAD_TYPES:
 		var head := faces.generate_head(body.rig.identity, HEAD_TYPES[variant])
+		if variant == BTBodies.Form.HUMAN:
+			body.skin_color = head.get("skin_color")
+			body.set_detail(detail.selected)
 		if not body.attach_head(head):
 			if head:
 				head.free()
@@ -351,7 +366,7 @@ func refresh():
 		if not body.visible:
 			continue
 		var stage: Stage = stages[i]
-		var offset: float = (i - .5) * 460. if form == 3 else 0.
+		var offset: float = (i - .5) * 460. if form == COMPARE else 0.
 		body.position.x = offset * camera.size / AREA.y
 		body.rotation.y = PI + yaw
 		stage.position = body.position
@@ -363,6 +378,8 @@ func refresh():
 func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
 	body.seek(phase)
+	if body.figure.form == BTBodies.Form.HUMAN:
+		names[i].text = "HUMAN   /   " + BTBodies.Detail.find_key(body.active_detail)
 	var head := body.get_head()
 	if head:
 		var duration := 4. if lifting else body.rig.period
@@ -429,14 +446,14 @@ func open_lab(tab: Tab):
 
 
 func example() -> String:
-	var index := 1 if form == 3 else form
+	var index := 1 if form == COMPARE else form
 	var code := (
 		'var person := Seedpath.create(%d).child("person", %s)\n'
 		% [WORLD, JSON.stringify(identity)]
 	)
 	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
 	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
-	for i in 2 if form == 3 else 1:
+	for i in 2 if form == COMPARE else 1:
 		var variant: BTBodies.Form = VIEWS[index + i]
 		var key: String = BTBodies.Form.find_key(variant)
 		var variable := key.to_lower()
@@ -451,8 +468,11 @@ func example() -> String:
 				% [variable, kind]
 				+ "%s.get_head().play()\n" % variable
 			)
+		if variant == BTBodies.Form.HUMAN:
+			code += 'human.skin_color = human.get_head().get("skin_color")\n'
+			code += "human.set_detail(BTBodies.Detail.%s)\n" % BTBodies.Detail.find_key(detail.selected)
 		code += "add_child(%s)\n" % variable
-		if form == 3:
+		if form == COMPARE:
 			code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]
 		code += "%s.%s()\n" % [variable, "lift" if lifting else "walk"]
 	return code

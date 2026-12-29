@@ -1,4 +1,4 @@
-extends "../surface.gd"
+extends "surface.gd"
 ## Right elbow patch. Distances are in mm. +X runs down the extended arm,
 ## +Y faces the elbow crease, +Z points out along the hinge.
 const SIDES := 80

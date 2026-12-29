@@ -1,5 +1,5 @@
 extends SceneTree
-const Arm = preload("res://examples/elbow/elbow.gd")
+const Arm = preload("res://addons/btbodies/human/elbow.gd")
 const Motion = preload("res://addons/btbodies/motion.gd")
 
 

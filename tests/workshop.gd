@@ -11,12 +11,22 @@ func run():
 	app.scrub(.34)
 	assert(app.paused and app.phase == .34)
 	assert(app.bodies[0].pose == app.bodies[1].pose)
-	for form in 4:
+	for form in app.FORMS.size():
 		app.set_form(form)
 		assert(app.bodies[0].phase == .34)
-		assert(app.bodies[1].visible == (form == 3))
+		assert(app.bodies[1].visible == (form == app.COMPARE))
 		if form == 0:
 			assert(app.bodies[0].get_head() == null)
+		elif form == BTBodies.Form.HUMAN:
+			var human: BTBodies.Body = app.bodies[0]
+			assert(human.get_head() is BTFaces.Portrait)
+			assert(human.skin_color == human.get_head().get("skin_color"))
+			app.detail.select(BTBodies.Detail.FAR)
+			app.detail.item_selected.emit(BTBodies.Detail.FAR)
+			assert(human.active_detail == BTBodies.Detail.FAR)
+			var example := GDScript.new()
+			example.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+			assert(example.reload() == OK)
 		else:
 			assert(app.bodies[0].get_head().name == ("Robot" if form == 2 else "Skull"))
 	var skull: MeshInstance3D = app.bodies[0].get_head()

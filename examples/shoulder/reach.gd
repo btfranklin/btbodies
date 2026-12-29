@@ -1,4 +1,4 @@
-extends "shoulder.gd"
+extends "res://addons/btbodies/human/shoulder.gd"
 ## Right shoulder. Travel 0–60 lifts to horizontal, 60–120 sweeps
 ## across the chest. Twist is independent rotation around the shaft.
 const STEP := 15.

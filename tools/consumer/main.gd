@@ -5,6 +5,9 @@ const Surveyor := preload("res://examples/heads/surveyor.tscn")
 func _ready():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	var bodies := BTBodies.new()
+	if not bodies.prepare_human(person):
+		get_tree().quit(1)
+		return
 	var data := PackedVector3Array()
 	for form in BTBodies.Form.values():
 		var body := bodies.generate(person, form)
@@ -38,7 +41,34 @@ func _ready():
 		if eyes.basis.z.y <= 0. or body.get_head() != head or body.detach_head() != head:
 			get_tree().quit(1)
 			return
-		head.free()
+		if form == BTBodies.Form.HUMAN:
+			var walker := bodies.generate(person, BTBodies.Form.HUMAN)
+			add_child(walker)
+			walker.skin_color = Color.SIENNA
+			walker.walk()
+			walker.seek(.125)
+			walker.set_detail(BTBodies.Detail.FAR)
+			body.set_detail(BTBodies.Detail.CLOSE)
+			if (not walker.attach_head(head) or body.attach_head(head)
+					or walker.human.data != body.human.data or walker.human.mesh == body.human.mesh
+					or walker.human.material == body.human.material or body.skin_color == walker.skin_color
+					or body.phase != .5 or walker.phase != .125 or not body.lifting or walker.lifting):
+				get_tree().quit(1)
+				return
+			walker.set_form(BTBodies.Form.SKELETON)
+			walker.set_form(BTBodies.Form.HUMAN)
+			if walker.get_head() != head or not walker.human.visible or not walker.human.mesh:
+				get_tree().quit(1)
+				return
+			data.append(walker.pose.pelvis)
+			data.append(Vector3(walker.human.mesh.surface_get_array_len(0),
+				body.human.mesh.surface_get_array_len(0), walker.active_detail))
+			walker.free()
+			if is_instance_valid(head):
+				get_tree().quit(1)
+				return
+		else:
+			head.free()
 		body.free()
 	var context := HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)

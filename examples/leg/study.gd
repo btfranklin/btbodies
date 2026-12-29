@@ -1,5 +1,5 @@
 extends "../study.gd"
-const Leg := preload("leg.gd")
+const Leg := preload("res://addons/btbodies/human/leg.gd")
 const Guide := preload("guide.gd")
 var patch: Leg
 var person := Seedpath.create(2857927792).child("person", "port/00")

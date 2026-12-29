@@ -1,7 +1,7 @@
 extends RefCounted
 ## Reference foot in millimetres, +Z forward, +X toward the great toe.
 ## The pose supplies the ankle, ball and toe axes for the selected build.
-const Surface := preload("../surface.gd")
+const Surface := preload("surface.gd")
 const Motion := preload("res://addons/btbodies/motion.gd")
 const LENGTH := 1740. * Motion.FOOT_LENGTH
 const BALL := LENGTH * Motion.BALL_OFFSET

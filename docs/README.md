@@ -2,6 +2,8 @@
 
 - [Run the project](../README.md)
 - [Install the add-on and animate a body](../addons/btbodies/README.md)
+- [Prepare a human and choose detail](../addons/btbodies/README.md#human-bodies)
+- [Measure runtime deformation, memory and crowds](development.md#runtime-skinning)
 - [Workshop controls, head motion, skin studies and pelvic proportions](workshop.md)
 - [Generate a skull or robot head with BTFaces](../addons/btbodies/README.md#generated-heads)
 - [Attach a custom head or fit a neck](../addons/btbodies/README.md#head-attachments)

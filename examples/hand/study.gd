@@ -1,5 +1,5 @@
 extends "../study.gd"
-const Hand := preload("hand.gd")
+const Hand := preload("res://addons/btbodies/human/hand.gd")
 const Grip := Hand.Grip
 const Stage := preload("res://examples/workshop/stage.gd")
 var patch := Hand.new()

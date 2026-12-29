@@ -1,7 +1,7 @@
 extends SceneTree
 ## Review explicit pelvis selections independently of seed and build.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://examples/body/body.gd")
+const Human := preload("res://addons/btbodies/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
 const CAST := [5, 11, 3, 18]
 const BUILDS := [BTBodies.Build.COMPACT, BTBodies.Build.BALANCED, BTBodies.Build.LONG_LEGS, BTBodies.Build.BROAD]

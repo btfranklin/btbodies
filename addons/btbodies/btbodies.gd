@@ -6,6 +6,8 @@ const HeadAttachment := Body.HeadAttachment
 const Motion := preload("motion.gd")
 const Pelvis := Motion.Pelvis
 const Form := Body.Figure.Form
+const Detail := Body.Detail
+var human_cache := Body.Cache.new()
 enum Build { GENERATED = -1, BALANCED, LONG_LEGS, LONG_TORSO, BROAD, COMPACT, TALL }
 
 
@@ -15,14 +17,25 @@ func generate(
 	build := Build.GENERATED,
 	pelvis := Pelvis.GENERATED
 ) -> Body:
-	if (
-		person == null
-		or not Form.values().has(form)
-		or not Build.values().has(build)
-		or not Pelvis.values().has(pelvis)
-	):
+	if form not in Form.values():
 		return null
-	var index: int = build
+	var rig := _motion(person, build, pelvis)
+	return Body.new(rig, form, human_cache) if rig else null
+
+
+## Prepare both actions and all three detail levels during loading.
+func prepare_human(person: Seedpath.Seed, build := Build.GENERATED, pelvis := Pelvis.GENERATED) -> bool:
+	var rig := _motion(person, build, pelvis)
+	if not rig:
+		return false
+	human_cache.acquire(rig)
+	return true
+
+
+func _motion(person: Seedpath.Seed, build: Build, pelvis: Pelvis) -> Motion:
+	if person == null or build not in Build.values() or pelvis not in Pelvis.values():
+		return null
+	var index := int(build)
 	if build == Build.GENERATED:
 		index = person.child("body", "build").random().below(Motion.TYPES.size())
-	return Body.new(Motion.new(person, index, pelvis), form)
+	return Motion.new(person, index, pelvis)
