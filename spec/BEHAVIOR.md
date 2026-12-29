@@ -84,6 +84,14 @@ move across the riser. Descending feet move across the edge before they
 drop. The public trajectory follows the route surface. Pelvis bob and
 balance shifts stay in the pose.
 
+In-place turns use a pair of steps for up to 180° in either direction.
+The head leads the chest. The inside foot steps toward the new heading
+while the outside foot pivots on its toe. The inside heel then bears the
+weight as the trailing foot comes through. Both feet finish flat around
+the original center. A longer rotation uses two equal pairs. Turn time
+depends on angle and cadence. Carrying a case adds 20% to the duration.
+On a moving surface the toe and heel pivots stay in support coordinates.
+
 The [pose solver](../addons/btbodies/action_pose.gd) combines weight,
 breathing, lean and arm swing before solving for leg length and wrist
 reach. It turns the head toward a fixed point up to 1.18 radians to

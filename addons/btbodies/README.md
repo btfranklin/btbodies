@@ -194,7 +194,7 @@ when using variable inputs. A rejected request leaves the plan intact.
 | Method | Inputs and behavior |
 | --- | --- |
 | `idle(seconds, look_at)` | Optional fixed point in start space. The head turns toward it and returns to neutral. |
-| `turn(radians)` | Turn on the spot by up to one revolution in either direction. |
+| `turn(radians)` | Turn in place in either direction, up to one revolution. Two steps through a half turn, four beyond it. Carrying a case slows the turn. |
 | `travel(speeds, radians)` | One target speed per intermediate step, 0.1–3.4 m/s, up to 1.5 m/s loaded. Optional total yaw, at most 0.50 rad per interval. Starts and ends at rest. |
 | `pick_up(frame)`, `place(frame)` | A level case aligned with `plan.end_frame`. In reference dimensions, center it at (0, 0.43, −0.445) from that frame, within 12, 26 and 31 mm on each axis. Scale the offset and tolerance by height divided by 1.74. |
 | `sit(frame, hold)` | Aligned point on the seat surface 0.36–0.53 m above the ground, within 25 mm of the centerline and 32–53% of leg length behind the ankles. The body rises after the hold. |

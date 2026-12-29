@@ -126,6 +126,8 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	var pelvis := Vector3(shift, stand, 0.)
 	var yaw := -.145 * swing * pace
 	var twist := .13 * swing * pace
+	if kind == &"turn":
+		twist = state.lead * .35
 	var roll := -.024 * w
 	var lean := r.forward_lean + run * .16
 	var crouch := 0.
@@ -209,7 +211,9 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	if kind == &"travel":
 		pose.action = &"run" if run > .5 else &"walk"
 	pose.look = Basis(X, .21 * crouch if handling else 0.)
-	if c.has("look"):
+	if kind == &"turn":
+		pose.look = Basis(Y, state.lead)
+	elif c.has("look"):
 		var dir: Vector3 = pose.chest.inverse() * (c.look - pose.skull)
 		var pan := clampf(atan2(dir.x, dir.z), -1.18, 1.18)
 		var pitch := clampf(-atan2(dir.y, Vector2(dir.x, dir.z).length()), -.51, .61)

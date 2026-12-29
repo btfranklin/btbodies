@@ -158,12 +158,61 @@ func check_supports(rig: Motion):
 	assert(airborne and planted_seat and on_ladder and roll[0] and roll[1])
 
 
+func check_turn(rig: Motion, angle: float, loaded: bool):
+	var plan := Activity.new(rig)
+	if loaded:
+		assert(plan.pick_up(Transform3D(Basis.IDENTITY, Vector3(0., .43, -.445) * (rig.height / 1.74))))
+	var start := plan.duration
+	assert(plan.turn(angle))
+	var expected := plan.end_frame
+	assert(expected.is_equal_approx(Transform3D(Basis(Vector3.UP, angle), Vector3.ZERO)))
+	var path: Activity.Steps = plan.clips.back().path
+	var lead := int(angle > 0.)
+	var pairs := 2 if absf(angle) > PI else 1
+	assert(path.events.size() == 4 * pairs)
+	for i in path.events.size():
+		var event: Dictionary = path.events[i]
+		assert(event.kind == (&"plant" if i % 2 else &"toe_off"))
+		assert(event.side == (lead if i % 4 < 2 else 1 - lead))
+		assert(i == 0 or event.time > path.events[i - 1].time)
+	var looking := plan.sample(start + .22 * path.duration / pairs)
+	assert(looking.look.z.x * angle > 0. and looking.chest.z.x * angle > 0.)
+	var anchors := [{}, {}]
+	var previous := 0.
+	for j in 121 * pairs:
+		var t := path.duration * j / (121 * pairs - 1)
+		var p := plan.sample(start + t)
+		var heading: float = atan2(p.root.basis.z.x, p.root.basis.z.z)
+		var change := angle_difference(previous, heading)
+		assert(change * signf(angle) >= -.00001 and absf(change) < .06)
+		previous = heading
+		assert(p.sides[0].planted or p.sides[1].planted)
+		assert(p.sides[0].ankle.distance_to(p.sides[1].ankle) > rig.track * .90)
+		for i in 2:
+			var leg: Dictionary = p.sides[i]
+			assert(leg.heel.y >= -.00001 and leg.toe.y >= -.00001)
+			var contact := {}
+			for key in ["heel", "toe"]:
+				if leg.planted and absf(leg[key].y) < .000001:
+					var point: Vector3 = p.root * leg[key]
+					contact[key] = anchors[i].get(key, point)
+					assert(point.distance_to(contact[key]) < .00002)
+			assert(leg.planted == (not contact.is_empty()))
+			anchors[i] = contact
+			if loaded:
+				var grip: Vector3 = p.box + Grip.center(i * 2. - 1., rig.height / 1.74)
+				assert(p.held and leg.hand.distance_to(grip) < .00001)
+	assert(plan.sample(plan.duration).displacement.is_equal_approx(expected))
+
+
 func _initialize():
 	for build in [4, 5]:
 		var person := Seedpath.create(2857927792).child("person", "port/%02d" % build)
 		var body := BTBodies.new().generate(person, BTBodies.Form.GUIDES, build)
 		check_supports(body.rig)
 		check_targets(body.rig)
+		for angle in [-TAU, -PI, -.45, PI / 2., PI, TAU]:
+			check_turn(body.rig, angle, build == 5)
 		check_interrupt(body.rig)
 		check_replay(body)
 		body.free()

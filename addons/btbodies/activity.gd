@@ -112,9 +112,7 @@ func turn(radians: float) -> bool:
 		return false
 	if not is_finite(radians) or absf(radians) > TAU or is_zero_approx(radians):
 		return false
-	var values := PackedFloat32Array()
-	values.resize(maxi(1, ceili(absf(radians) / .46) - 1))
-	_steps(&"turn", Steps.new(rig, values, radians))
+	_steps(&"turn", Steps.new(rig, [], radians, 0., 0., holding))
 	return true
 
 

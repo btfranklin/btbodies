@@ -227,11 +227,37 @@ func profiles():
 					assert(absf(leg.hip.distance_to(leg.knee) - rig.thigh) < .001)
 
 
+func pivot_on_deck(rig: BTBodies.Motion):
+	var plan := Activity.new(rig)
+	assert(plan.turn(PI))
+	var deck := func(t: float):
+		var frame := Transform3D(Basis(Vector3.BACK, .09 * sin(4. * t)), Vector3.RIGHT * .23 * t)
+		return [{"id":"deck", "size":Vector2(3., 4.), "frame":frame}]
+	assert(plan.ground(deck), plan.last_error)
+	var path: Activity.Steps = plan.clips[0].path
+	var start := plan.sample(0.)
+	var end := plan.sample(plan.duration)
+	var toe: Vector3 = start.displacement * (Activity.FLIP * start.sides[0].toe)
+	var last: Transform3D = deck.call(plan.duration)[0].frame
+	var heel: Vector3 = last.inverse() * (end.displacement * (Activity.FLIP * end.sides[1].heel))
+	for j in 121:
+		var t := plan.duration * j / 120.
+		var p := plan.sample(t)
+		var frame: Transform3D = deck.call(t)[0].frame
+		var local: Transform3D = frame.inverse() * p.displacement * Transform3D(Activity.FLIP, Vector3.ZERO)
+		if t < path.swings[0][0].start:
+			assert(p.sides[0].support == "deck" and toe.distance_to(local * p.sides[0].toe) < .001)
+		if t >= path.swings[1][0].end:
+			assert(p.sides[1].support == "deck" and heel.distance_to(local * p.sides[1].heel) < .001)
+		assert(p.sides[0].planted or p.sides[1].planted)
+
+
 func _initialize():
 	var body := BTBodies.new().generate(Seedpath.create(WORLD).child("person", "port/00"),
 		BTBodies.Form.GUIDES, BTBodies.Build.BALANCED)
 	hazards(body)
 	split_stance(body.rig)
+	pivot_on_deck(body.rig)
 	profiles()
 	terrain(body.rig)
 	crossing(body)

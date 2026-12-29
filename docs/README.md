@@ -11,7 +11,7 @@ and limits of the current implementation.
 | Task | Game code | Workshop | How it works |
 | --- | --- | --- | --- |
 | Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
-| Walk, turn, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
+| Walk, pivot in place, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
 | Cross uneven ground or a moving deck | [Moving supports](../addons/btbodies/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |
 | Prepare a human for rendering | [Human bodies](../addons/btbodies/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
 | Fit layers and equipment | [Clothing](../addons/btbodies/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Panels and coat motion](../spec/BEHAVIOR.md#clothing-and-equipment) |
@@ -28,7 +28,7 @@ and limits of the current implementation.
   [source geometry](development.md#source-geometry) and [workshop dependencies](development.md#btfaces-and-the-workshop).
 - [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
   and [profile loading and crowds](development.md#runtime-skinning).
-- Run the [movement](development.md#movement-review), [clothing](development.md#clothing-review)
+- Run the [movement](development.md#movement-review), [clothing](development.md#clothing-review),
   [mechanical](development.md#mechanical-review) or [gangway](development.md#gangway-review) comparisons.
 
 ## Plans and history

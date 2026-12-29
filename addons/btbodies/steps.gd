@@ -17,16 +17,21 @@ var duration := 0.
 var rise: float
 var turn: float
 var first: int
+var pivoting := false
 var pause_step := -1
 var pause_at := INF
 var pause_length := 0.
 
 
-func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0., depth := 0.):
+func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0., depth := 0., loaded := false):
 	rig = model
 	rise = height
 	turn = angle
 	first = int(turn > 0.)
+	if values.is_empty():
+		pivoting = true
+		_plan_turn(loaded)
+		return
 	var intervals := values.size() + 1
 	var yaw := angle / intervals
 	var natural := rig.stride / rig.period
@@ -68,6 +73,81 @@ func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0.
 		events.append({"time": end, "kind": &"plant", "side": i})
 
 
+## One transfer opens the stance, the other brings the trailing foot
+## through. Split spins longer than a half turn into two such pairs.
+func _plan_turn(loaded: bool):
+	var pairs := 1 if absf(turn) <= PI or is_equal_approx(absf(turn), PI) else 2
+	var angle := turn / pairs
+	var period := (.58 + .60 * absf(angle) / PI) * sqrt(rig.period)
+	if loaded:
+		period *= 1.20
+	duration = period * pairs
+	for k in pairs + 1:
+		anchors.append(Transform3D(Basis(UP, k * angle), Vector3.ZERO))
+		times.append(period * k)
+		if k == pairs:
+			break
+		for j in 2:
+			var side := first if j == 0 else 1 - first
+			var start := period * (k + .13 + .41 * j)
+			var end := period * (k + .46 + .41 * j)
+			swings[side].append({"start": start, "end": end, "a": k, "b": k + 1})
+			events.append({"time": start, "kind": &"toe_off", "side": side})
+			events.append({"time": end, "kind": &"plant", "side": side})
+
+
+func _turn_pose(t: float) -> Dictionary:
+	var k := clampi(times.bsearch(t) - 1, 0, times.size() - 2)
+	var angle := turn / (times.size() - 1)
+	var u := clampf((t - times[k]) / (times[k + 1] - times[k]), 0., 1.)
+	var yaw := angle * smoothstep(.07, .93, u)
+	var root := Transform3D(Basis(UP, angle * k + yaw), Vector3.ZERO)
+	var feet := []
+	for i in 2:
+		feet.append(_turn_foot(k, i, t, u, angle, yaw))
+	var effort := sqrt(absf(angle) / PI)
+	var weight := smoothstep(0., .23, u) * smoothstep(1., .77, u) * effort
+	var shift := signf(angle) * weight * (2. * smoothstep(.32, .68, u) - 1.)
+	# Look into the turn before the trunk follows. Decelerate into
+	# the requested heading without looking past it.
+	var lead := angle * smoothstep(0., .76, u) - yaw
+	var follow := smoothstep(.50, .79, u) * smoothstep(1., .79, u)
+	var swing := -1.4 * lead + .55 * signf(angle) * effort * follow
+	return {"root": root, "feet": feet, "swing": swing, "lateral": shift,
+		"run": 0., "speed": 0., "weight": 0., "bob": weight, "lead": lead}
+
+
+func _turn_foot(k: int, i: int, t: float, u: float, angle: float, yaw: float) -> Dictionary:
+	var side := i * 2. - 1.
+	var inside := i == first
+	var s: Dictionary = swings[i][k]
+	var phase := clampf((t - s.start) / (s.end - s.start), 0., 1.)
+	var blend := smoothstep(0., 1., phase)
+	var arc := sin(PI * phase) ** 2
+	var width := X * side * rig.track * .5
+	var end := Basis(UP, angle)
+	var effort := sqrt(absf(angle) / PI)
+	var a := width
+	var b := end * width
+	var heading: float
+	var pitch: float
+	if inside:
+		# Land on the heel, then let the forefoot turn down into place.
+		var swivel := angle * .36 * smoothstep(.79, .46, u)
+		heading = (angle - swivel) * blend
+		b += (Basis(UP, angle - swivel).z - end.z) * rig.foot * Motion.ANKLE_OFFSET
+		pitch = .16 * effort * blend * smoothstep(.88, .76, u)
+	else:
+		# Keep the toe fixed as the heel lifts and swings outwards.
+		var swivel := angle * .36 * smoothstep(.12, .48, u)
+		heading = lerpf(swivel, angle, blend)
+		a += (F - Basis(UP, swivel).z) * rig.foot * (1. - Motion.ANKLE_OFFSET)
+		pitch = -.32 * effort * (1. - blend) * smoothstep(.02, .12, u)
+	var point := Basis(UP, -yaw) * a.lerp(b, blend)
+	point += (X * side * .056 + UP * .037) * rig.height * effort * arc
+	return sole(rig, point, heading - yaw, pitch, -minf(0., pitch) * .55, t < s.start or t >= s.end)
+
+
 func tangent(k: int) -> Vector3:
 	if k == 0 or k == times.size() - 1:
 		return Vector3.ZERO
@@ -101,6 +181,8 @@ func phase_at(time: float) -> float:
 
 
 func sample(t: float) -> Dictionary:
+	if pivoting:
+		return _turn_pose(t)
 	var clock_time := t
 	t = phase_at(t)
 	var j := clampi(times.bsearch(t) - 1, 0, times.size() - 2)

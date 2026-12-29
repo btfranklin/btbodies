@@ -248,7 +248,33 @@ func _sample(mark: Dictionary, tick: float) -> Dictionary:
 		"demand": demand, "accel": acceleration}
 
 
-func _swing(c: Dictionary, side: int, time: float, tick: float, marks: Array) -> Dictionary:
+## Express the planned swivel relative to the planted footprint. During
+## transfer, map the same arc through both moving frames and blend them.
+func _turn_contact(path: Steps, side: int, time: float, tick: float, marks: Array, state: Dictionary) -> Dictionary:
+	var foot: Dictionary = state.feet[side]
+	var planned: Transform3D = state.root * Transform3D(Basis(UP, foot.foot_yaw), foot.print_origin)
+	var k := clampi(path.times.bsearch(time) - 1, 0, marks.size() - 2)
+	var swing: Dictionary = path.swings[side][k]
+	var u := smoothstep(swing.start, swing.end, time)
+	var i := k + int(time >= swing.end)
+	var result := _sample(marks[i], tick)
+	result.foot *= path.footprint(i, side * 2. - 1.).inverse() * planned
+	result.air = planned.origin.y
+	if time > swing.start and time < swing.end:
+		var next := _sample(marks[k + 1], tick)
+		next.foot *= path.footprint(k + 1, side * 2. - 1.).inverse() * planned
+		result.foot = result.foot.interpolate_with(next.foot, u)
+		result.accel = result.accel.lerp(next.accel, u)
+		result.demand = lerpf(result.demand, next.demand, u)
+		var extra: float = marks[k + 1].lift * 4. * u * (1. - u)
+		result.foot.origin.y += extra
+		result.air += extra
+	return result
+
+
+func _swing(c: Dictionary, side: int, time: float, tick: float, marks: Array, state: Dictionary) -> Dictionary:
+	if c.kind == &"turn":
+		return _turn_contact(c.path, side, time, tick, marks, state)
 	var index := 0
 	if c.has("path"):
 		for s in c.path.swings[side]:
@@ -320,7 +346,7 @@ func ground(c: Dictionary, index: int, t: float, state: Dictionary, hands: int):
 	var contacts := []
 	var front := Vector3.ZERO
 	for i in 2:
-		var s := _swing(c, i, time, tick, tracks[i])
+		var s := _swing(c, i, time, tick, tracks[i], state)
 		contacts.append(s)
 		var foot: Transform3D = s.foot
 		var limb: Dictionary = state.feet[i]
