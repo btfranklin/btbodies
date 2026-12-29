@@ -17,7 +17,7 @@ func record(name: String, value: float, frame: String):
 func inspect(wear: Wear, pose: Dictionary, plan, t: float, level: int, label: String, head: Node3D):
 	var belt := wear.mount("belt", pose)
 	var cloth := wear.tails
-	cloth.apply(pose, belt, level, true, false, plan, t, t)
+	cloth.apply(pose, belt, level, true, false, wear.history(pose, plan, t, t))
 	head.transform = BTBodies.HeadAttachment.eyes(pose, 1.)
 	wear.accessories.apply(pose, level, head, "boots", true, Color.BROWN, Color.TAN)
 	var pin := Vector3.ZERO

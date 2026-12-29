@@ -4,12 +4,18 @@ extends Node3D
 const Accessories := preload("accessories.gd")
 const Kit := preload("kit.gd")
 const Tails := preload("tails.gd")
+const Scarf := preload("scarf.gd")
+const Patterns := preload("patterns.gd")
+const Fitted := preload("fitted.gd")
 const Outfit := preload("outfit.gd")
 const Human := preload("../human/renderer.gd")
 const LINEN := Color("dec298")
 var accessories: Accessories
 var kit := Kit.new()
 var tails: Tails
+var scarf: Scarf
+var options := {}
+var pattern: Patterns
 var rig: Human.Motion
 var unit: float
 var dye: Color
@@ -22,6 +28,8 @@ func _init(model: Human.Motion, sections: Dictionary):
 	measurements = rig.profile.measurements.duplicate()
 	measurements.merge(sections)
 	measurements.merge({
+		"chest_fullness": rig.profile.chest, "thigh_scale": rig.profile.thigh,
+		"hip_scale": rig.profile.hips, "waist_scale": rig.profile.waist,
 		"inseam": rig.legs - .068 * unit, "hand_width": .086 * rig.profile.palm * unit,
 		"wrist_radii": Vector2(.0205, .0275 * rig.profile.palm) * unit,
 		"ankle_height": rig.foot * rig.ANKLE_HEIGHT, "sole": .016 * rig.foot / .25752
@@ -30,7 +38,9 @@ func _init(model: Human.Motion, sections: Dictionary):
 	var swatch := rig.identity.child("clothing", "dye").random().below(Outfit.COLORS.size())
 	dye = Outfit.COLORS[swatch]
 	accessories = Accessories.new(rig)
-	tails = Tails.new(rig, dye)
+	tails = Tails.new(measurements, dye)
+	scarf = Scarf.new(measurements, dye.lightened(.23))
+	add_child(scarf)
 	add_child(accessories)
 	add_child(kit)
 	add_child(tails)
@@ -62,7 +72,23 @@ func mount(name: String, pose: Dictionary) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
+func fit(items: Dictionary, edits: Dictionary, reset := false) -> bool:
+	var garment: String = "shirt" if items.outer == "none" else items.outer
+	var next := Patterns.defaults(rig.identity, garment) if reset else Patterns.change(options, edits)
+	if next.is_empty():
+		return false
+	var draft := Patterns.new(measurements, rig.identity, garment, next)
+	if not draft.valid():
+		return false
+	pattern = draft
+	options = next
+	tails.configure(pattern.fabric, options, pattern)
+	scarf.configure(pattern.fabric, options, pattern)
+	return true
+
+
 func configure(material: ShaderMaterial, items: Dictionary, cutaway: bool):
+	Fitted.bind_pattern(material, pattern, options, measurements)
 	material.set_shader_parameter("clothes", Vector4(float(items.shirt), float(items.trousers),
 		float(items.gloves), ["bare", "shoes", "boots"].find(items.footwear)))
 	material.set_shader_parameter("layers", Vector4(["none", "jacket", "coat"].find(items.outer),
@@ -72,10 +98,22 @@ func configure(material: ShaderMaterial, items: Dictionary, cutaway: bool):
 	material.set_shader_parameter("hide_color", Vector3(Kit.LEATHER.r, Kit.LEATHER.g, Kit.LEATHER.b))
 
 
-func apply(body, head: Node3D):
-	var items: Dictionary = body.outfit
-	var pose: Dictionary = body.pose
-	var level: int = body.active_detail
+func history(pose: Dictionary, plan, time: float, phase: float) -> Callable:
+	# The scarf and coat ask for the same samples. Keep them only for this pose.
+	var samples := {}
+	return func(ago: float) -> Dictionary:
+		if not samples.has(ago):
+			if plan:
+				samples[ago] = plan.sample(maxf(0., time - ago))
+			elif pose.has("box"):
+				samples[ago] = rig.lift(fposmod(phase - ago / 4., 1.))
+			else:
+				samples[ago] = rig.walk(fposmod(phase - ago / rig.period, 1.))
+		return samples[ago]
+
+
+func apply(pose: Dictionary, level: int, material: ShaderMaterial, coverage: Vector4,
+		head: Node3D, items: Dictionary, moving: bool, cutaway: bool, sample: Callable):
 	var fit := Vector4(unit, 0., 0., 0.)
 	for i in 2:
 		var l: Dictionary = pose.sides[i]
@@ -83,14 +121,24 @@ func apply(body, head: Node3D):
 		var leg: Vector3 = (l.knee - l.hip).normalized()
 		fit[i + 1] = smoothstep(1., -.45, arm.dot((l.wrist - l.elbow).normalized()))
 		fit.w = maxf(fit.w, smoothstep(1., -.45, leg.dot((l.ankle - l.knee).normalized())))
-	body.human.material.set_shader_parameter("fitting", fit)
+	material.set_shader_parameter("fitting", fit)
 	accessories.apply(pose, level, head, items.footwear, items.hat, Kit.LEATHER, dye)
-	var coverage: Vector4 = body.figure.human_coverage()
 	for side in 2:
 		if coverage[side + 2] < 2.:
 			accessories.feet[side].hide()
-	kit.apply(mount("pack", pose), mount("holster", pose), unit, items, level, body.cutaway)
+	var pack := mount("pack", pose)
+	kit.apply(pack, mount("holster", pose), unit, items, level, cutaway)
 	tails.visible = items.outer == "coat"
+	scarf.visible = items.scarf
+	if not tails.visible and not scarf.visible:
+		return
+	var obstacles := {"pack": pack} if items.pack and not cutaway else {}
+	for limb: Dictionary in pose.sides:
+		if limb.has("rail_segment"):
+			obstacles.rail = limb.rail_segment
+			break
+	var belt := belt_frame(pose, unit)
 	if tails.visible:
-		tails.apply(pose, belt_frame(pose, unit), level, body.coat_motion, body.cutaway,
-			body.activity, body.elapsed, body.phase)
+		tails.apply(pose, belt, level, moving, cutaway, sample, obstacles)
+	if scarf.visible:
+		scarf.apply(pose, belt, level, moving, cutaway, sample, obstacles)

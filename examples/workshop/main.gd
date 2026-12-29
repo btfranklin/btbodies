@@ -362,6 +362,20 @@ func open_outfits():
 	outfits.open()
 
 
+func compare_outfits(other_build: int):
+	# Keep the primary wearer, pose and camera while changing the right pane.
+	if bodies[1].rig.type != other_build:
+		bodies[1].free()
+		var other := generator.generate(
+			bodies[0].rig.identity, BTBodies.Form.SKELETON, other_build, pelvis.selected, overrides
+		)
+		frames[1].add_child(other)
+		structure.fit(other)
+		bodies[1] = other
+		prepare_motion()
+	set_form(BTBodies.Form.HUMAN)
+
+
 func open_structure():
 	settings.hide()
 	structure.refresh()
@@ -433,7 +447,7 @@ func set_form(index: int):
 	select(form_buttons, form)
 	detail.disabled = form != BTBodies.Form.HUMAN
 	for i in 2:
-		var shown := i == 0 or form == COMPARE
+		var shown := i == 0 or form == COMPARE or outfits.comparing()
 		var variant: int = i + 1 if form == COMPARE else form
 		bodies[i].visible = shown
 		frames[i].visible = shown
@@ -442,6 +456,8 @@ func set_form(index: int):
 		names[i].text = FORMS[variant].to_upper()
 		if shown:
 			dress(bodies[i], VIEWS[variant])
+			if i == 1 and outfits.comparing():
+				outfits.fit_other(bodies[i])
 	if structure.visible:
 		structure.refresh()
 	refresh()
@@ -466,7 +482,7 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 			if head:
 				head.free()
 			push_error("Could not attach the generated head.")
-		if variant == BTBodies.Form.HUMAN:
+		if variant == BTBodies.Form.HUMAN and body == bodies[0]:
 			outfits.fit(body)
 
 
@@ -550,7 +566,7 @@ func refresh():
 		var body: BTBodies.Body = bodies[i]
 		if not body.visible:
 			continue
-		var offset: float = (i - .5) * 460. if form == COMPARE else 0.
+		var offset: float = (i - .5) * 460. if bodies[1].visible else 0.
 		stages[i].position.x = offset * camera.size / AREA.y
 		stages[i].rotation.y = yaw
 		var view := Transform3D(Basis(Vector3.UP, PI + yaw), stages[i].position)
@@ -577,7 +593,7 @@ func pose(i: int):
 		var platform: Stage = supports[i].props if on_route() else stages[i]
 		platform.draw_support(body.pose.pelvis, unit)
 	if body.figure.form == BTBodies.Form.HUMAN:
-		names[i].text = "HUMAN   /   " + BTBodies.Detail.find_key(body.active_detail)
+		names[i].text = outfits.caption(body) + "   /   " + BTBodies.Detail.find_key(body.active_detail)
 	var head := body.get_head()
 	if head:
 		head.sample_at((cycles + phase) * duration())
@@ -668,7 +684,7 @@ func open_lab(tab: Tab):
 
 
 func example() -> String:
-	var index := 1 if form == COMPARE else form
+	var paired := form == COMPARE or outfits.comparing()
 	var code := (
 		'var person := Seedpath.create(%d).child("person", %s)\n'
 		% [WORLD, JSON.stringify(identity)]
@@ -684,19 +700,23 @@ func example() -> String:
 		extra = ", proportions"
 	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
 	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
-	for i in 2 if form == COMPARE else 1:
-		var variant: BTBodies.Form = VIEWS[index + i]
+	for i in 2 if paired else 1:
+		var variant: BTBodies.Form = VIEWS[1 + i if form == COMPARE else form]
 		var key: String = BTBodies.Form.find_key(variant)
 		var variable := key.to_lower()
+		if i == 1 and outfits.comparing():
+			variable = "other"
+			build_name = BTBodies.Build.find_key(bodies[i].rig.type)
 		code += (
 			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s%s)\n"
 			% [variable, key, build_name, profile, extra]
 		)
 		if variant in HEAD_TYPES:
 			if variant == BTBodies.Form.HUMAN and overrides.has("age_years"):
-				code += "var face_controls := BTFaces.Controls.new()\n"
-				code += "face_controls.age_years = human.rig.profile.values.age_years\n"
-				code += "human.attach_head(BTFaces.new().generate_portrait(person, face_controls))\n"
+				if i == 0:
+					code += "var face_controls := BTFaces.Controls.new()\n"
+					code += "face_controls.age_years = human.rig.profile.values.age_years\n"
+				code += "%s.attach_head(BTFaces.new().generate_portrait(person, face_controls))\n" % variable
 			else:
 				var kind: String = BTFaces.HeadType.find_key(HEAD_TYPES[variant])
 				code += (
@@ -706,20 +726,20 @@ func example() -> String:
 			if not parked():
 				code += "%s.get_head().play()\n" % variable
 		if variant == BTBodies.Form.HUMAN:
-			code += 'human.skin_color = human.get_head().get("skin_color")\n'
-			code += "human.set_detail(BTBodies.Detail.%s)\n" % BTBodies.Detail.find_key(detail.selected)
-			code += outfits.example()
+			code += '%s.skin_color = %s.get_head().get("skin_color")\n' % [variable, variable]
+			code += "%s.set_detail(BTBodies.Detail.%s)\n" % [variable, BTBodies.Detail.find_key(detail.selected)]
+			code += outfits.example(variable, i == 1)
 		code += structure.example(variable)
 		if not on_route():
 			code += "add_child(%s)\n" % variable
-			if form == COMPARE:
+			if paired:
 				code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]
 			code += "%s.%s()\n" % [variable, "park" if parked() else ACTIONS[motion.text]]
 		else:
 			var group := variable + "_stage"
 			var props := variable + "_props"
 			code += "var %s := Node3D.new()\nadd_child(%s)\n" % [group, group]
-			if form == COMPARE:
+			if paired:
 				code += "%s.position.x = %.2f\n" % [group, .75 * (i * 2 - 1)]
 			code += "%s.add_child(%s)\n" % [group, variable]
 			code += '%s.follow(Route.build(%s.rig, "%s", targets))\n' % [variable, variable, motion.text]

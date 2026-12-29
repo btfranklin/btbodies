@@ -410,6 +410,7 @@ func _ready():
     wearer.dress("coat")
     wearer.equip("pack", false)
     wearer.equip("footwear", "shoes")
+    wearer.tailor({"pattern": 11, "fabric": "canvas", "roll": .6, "wear": .85})
     wearer.lift()
 ```
 
@@ -419,7 +420,7 @@ func _ready():
 | `fitted` | Shirt, trousers and shoes |
 | `gear` | Shirt, trousers, boots, gloves, hat, belt, holster, strap and pack |
 | `jacket` | Gear with a long-sleeved jacket |
-| `coat` | Gear with long sleeves and moving coat tails |
+| `coat` | Gear with sleeves, moving coat tails and a scarf |
 | `seeded` | One of fitted, gear, jacket or coat from the person's clothing seed |
 
 Read the current slots in `body.outfit`. Replace them with
@@ -429,11 +430,11 @@ or another form. Switching away from Human hides the outfit. Switching
 back restores it. A new body needs its own outfit.
 
 - Use booleans for `shirt`, `trousers`, `gloves`, `hat`, `belt`,
-  `holster`, `strap` and `pack`.
+  `holster`, `strap`, `scarf` and `pack`.
 - Choose `bare`, `shoes` or `boots` for `footwear` and `none`,
   `jacket` or `coat` for `outer`.
 - Put trousers on before the belt, then attach the holster. Put the shirt
-  on before the outer layer or strap. A pack needs a strap. Remove pieces
+  on before the outer layer, scarf or strap. A pack needs a strap. Remove pieces
   in reverse order. Missing garments expose the base surface.
 - A hat appears when a head is attached. To customize the fit, add a
   direct child Marker3D named `HatAnchor` at the center of the hat band
@@ -449,9 +450,30 @@ back restores it. A new body needs its own outfit.
   Chest, waist, belt and hips are circumferences in metres. The moving
   mounts follow the pose independently of these reference measurements.
 - Set `body.coat_motion = false` for a simple joint-driven drape.
-  The default uses bounded panel motion, with no lag at far detail.
+  The default uses bounded motion for coat tails and scarf ends.
   Set `body.cutaway = true` to expose half the shirt under the outer
   layer and hide the pack for inspection. Reset it to false for play.
+
+### Tailoring
+
+After dressing a human, read `body.tailoring` for the effective settings.
+Pass any subset to `body.tailor(edits)`. It returns false and keeps the
+entire previous fit if a value or key is invalid. Equipping a layer keeps
+these settings. Dressing again restores the seeded defaults.
+
+| Key | Values and effect |
+| --- | --- |
+| `pattern` | Integer seed for a shared cut, or −1 to use the wearer. Supply the same ease, roll and fastening to reproduce a cut on another body. Dye and repair locations follow the wearer. |
+| `fabric` | `light`, `canvas` or `leather` for thickness, finish and motion |
+| `ease` | 0 to 1 for close to loose fit |
+| `roll` | 0 to 1 for full sleeves through a thick roll near the elbow |
+| `fastening` | `buttons`, `zip` or `open`. The open outer layer reveals a strip of shirt. |
+| `wear` | 0 to 1 for clean through faded, scuffed and repaired |
+| `view` | `normal`, `pattern`, `seams` or `clearance` |
+
+Fitted clothes share the skin surface. The coat and scarf use a small
+grid with local contact constraints. Check unusually bulky layers and
+props in motion. They can cross between samples.
 
 ## Head attachments
 

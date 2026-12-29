@@ -15,6 +15,7 @@ varying vec4 limb;
 varying vec4 regions;
 varying float cut;
 varying float height;
+varying float clearance;
 
 void vertex() {
 	deform(UV2, VERTEX, NORMAL);
@@ -26,8 +27,10 @@ void vertex() {
 		bool end = section == 7 || (section >= 2 && section <= 4);
 		exposed = step(end ? 1.5 : 0.5, coverage[slot]);
 	}
+	vec3 surface = VERTEX;
 	vec4 fit = vec4(0.0);
 	if (torso_visible) { fit = tailor(CUSTOM0, bone, VERTEX, NORMAL); }
+	clearance = dot(VERTEX - surface, NORMAL);
 	trunk = vec4(fit.xyz, 1.0) * float(fit.w == 1.0 || fit.w == 3.0);
 	limb = vec4(fit.xyz, 1.0) * float(fit.w == 2.0 || fit.w == 4.0 || fit.w == 5.0);
 	regions = vec4(float(fit.w < 0.0), float(fit.w == 2.0), float(fit.w == 4.0), float(fit.w == 5.0));
@@ -52,13 +55,13 @@ void fragment() {
 	if (exposed < 0.5 || regions.x > 0.5) { discard; }
 	if (trunk.w >= 0.5) {
 		vec3 panel = trunk.xyz / trunk.w;
-		rgb = textile(vec4(panel, panel.z < 25.5 ? 1.0 : 3.0), rgb, cut);
+		rgb = textile(vec4(panel, panel.z < 25.5 ? 1.0 : 3.0), rgb, cut, clearance);
 	} else if (limb.w >= 0.5) {
 		float zone = regions.y > 0.0 ? 2.0 : (regions.z >= regions.w ? 4.0 : 5.0);
-		rgb = textile(vec4(limb.xyz / limb.w, zone), rgb, cut);
+		rgb = textile(vec4(limb.xyz / limb.w, zone), rgb, cut, clearance);
 	}
 	rgb *= mix(.64, 1., smoothstep(0., .058, height));
-	ROUGHNESS = .74;
+	ROUGHNESS = (trunk.w + limb.w) > 0.5 ? 0.96 - 0.38 * finish.y : 0.74;
 	SPECULAR = .31;
 	ALBEDO = OUTPUT_IS_SRGB ? rgb : pow(rgb, vec3(2.2));
 }

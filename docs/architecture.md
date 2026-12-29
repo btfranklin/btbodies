@@ -96,10 +96,21 @@ has no scene queries, traffic reservations or game-specific tilt thresholds.
 
 ## Clothes, heads and distance
 
-The [wardrobe](../spec/BEHAVIOR.md#clothing-and-equipment) fits layers
-to the measured human. Fitted panels follow the skin. Boots, hats and
-equipment use their own mounts. Split coat tails sample an earlier pose
-at close and medium detail. This makes a scrub to the same time repeatable.
+The [wardrobe](../spec/BEHAVIOR.md#clothing-and-equipment) adapts the human
+to the garment system. It gathers measurements once and supplies local poses,
+a short history sampler and nearby equipment and rail frames during playback.
+The workshop uses the same dress, equip and tailor calls as a game.
+
+- [Patterns](../addons/btbodies/wear/patterns.gd) drafts flat pieces in metres
+  from an identity, measurements and controls. It can check the fit without
+  instantiating a body, a scene or a material.
+- [Fitted](../addons/btbodies/wear/fitted.gd) maps pattern distances to the
+  existing skin's section coordinates. A different skin layout would need a
+  corresponding mapping. Boots, hats and equipment use separate mounts.
+- [Cloth](../addons/btbodies/wear/cloth.gd) supplies the shared grid,
+  local motion and contact projections. Coat tails and scarf ends place
+  their own pins and set their own constraints. All history samples expire
+  at the end of a pose update.
 
 BTBodies needs only Seedpath. Use a bare neck, a [custom head](../addons/btbodies/README.md#custom-scenes)
 or a [generated head](../addons/btbodies/README.md#generated-heads).

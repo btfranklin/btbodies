@@ -1,16 +1,16 @@
 # BTBodies design for movement, environment and physical change
 
 **In progress.** The [original six tranches](BTBODIES_DESIGN.md) and
-environmental interaction are implemented. The first trial below records
+the environmental interaction and garment systems are implemented. The first two trials record
 the original targets. See [the contract](../spec/BEHAVIOR.md#moving-supports)
 for the supported inputs and limits, [Gangway](workshop.md#gangway) for
 the scene and [the review procedure](development.md#gangway-review) for measurements.
-Garments, machine construction, physical condition and movement
+Machine construction, physical condition and movement
 personalities remain [proposals](future.md), in that order.
 
 ## Goal prompt
 
-> Implement tranches 2 through 5 of BTBodies `docs/BTBODIES_EVOLUTION.md` in
+> Implement tranches 3 through 5 of BTBodies `docs/BTBODIES_EVOLUTION.md` in
 > order. Work directly on main. Begin each tranche at the preceding accepted
 > commit. Own runtime changes, workshop controls, examples, tests, current
 > documentation and actual Godot comparisons for all 25 identities. Inspect
@@ -24,7 +24,7 @@ personalities remain [proposals](future.md), in that order.
 | Order | Deliverable | Decisive comparison |
 | --- | --- | --- |
 | 1 · Implemented | [Environmental interaction](#1-environmental-interaction) | Loaded gangway crossing onto a stationary and a moving deck |
-| 2 | [Procedural garments](#2-procedural-garments) | Same cut across bodies, fabrics and actions |
+| 2 · Implemented | [Procedural garments](#2-procedural-garments) | Same cut across bodies, fabrics and actions |
 | 3 | [Mechanical construction grammar](#3-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
 | 4 | [Physical condition and aging](#4-physical-condition-and-aging) | One person over time, including setbacks and recovery |
 | 5 | [Movement personalities](#5-movement-personalities) | One body and outfit, 25 movement signatures |
@@ -211,6 +211,10 @@ than the reachable step. Confirm that no hand simultaneously claims a rail
 and a case handle.
 
 ## 2. Procedural garments
+
+See the [clothing contract](../spec/BEHAVIOR.md#clothing-and-equipment)
+for fit and collision limits and [Outfits](workshop.md#outfits) for comparison controls.
+The following requirements record the original trial.
 
 **Goal.** Derive cut, construction and movement from body measurements and
 fabric. Extend the [existing fitted layers and split coat](../spec/BEHAVIOR.md#clothing-and-equipment).

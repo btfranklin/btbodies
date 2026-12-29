@@ -530,7 +530,23 @@ of anatomy, gait and view distance. A build change creates a newly fitted
 body. Apply the recipe and any slot edits to it. See the
 [slot rules](../addons/btbodies/README.md#clothing-and-equipment).
 
-The first walk sample supplies closed chest, waist, belt and hip rings.
+The first walk sample supplies chest, waist, belt, hip, upper arm,
+wrist and thigh rings. [Patterns](../addons/btbodies/wear/patterns.gd)
+uses circumference and limb length to draft tapered pieces in metres.
+The sleeve and leg use mirrored templates. The two halves of the sleeve
+cap share the front and back armhole lengths. Seam segments run in matching
+directions, with the same fractional distance along each segment. The fit
+checks winding, positive area, paired lengths within 0.01 mm and nonzero
+opening lengths before replacing the active pattern.
+
+The independent `clothing/pattern`, `clothing/fabric` and `clothing/wear`
+paths supply cut details, cloth choice and condition. A pattern seed
+overrides cut details only. Pocket, knee, cuff and repair coordinates
+move with the panels across poses and detail changes. Wear darkens cuffs,
+knees and hems. A fade value above 0.56 adds stitched repairs. The optional
+scarf requires a shirt. See [tailoring](../addons/btbodies/README.md#tailoring)
+for the public controls.
+
 The wardrobe combines these circumferences with the resolved collar,
 shoulder, hand, wrist, inseam, ankle and sole dimensions. The
 [fitted panels](../addons/btbodies/wear/panels.gdshaderinc) share the
@@ -556,33 +572,32 @@ The belt follows the hip line and lower spine. The small fasteners
 disappear below close detail and the holster disappears at far detail.
 Identical hat, shoe and hardware patterns share geometry.
 
-The [coat](../addons/btbodies/wear/tails.gd) adds two split panels pinned
-at the belt. The simple mode uses joint directions and seat height.
-The default samples the same action 145 ms earlier to bias the hem toward
-the trailing leg and away from a turn. Each link takes at most three
-projections against a tapered thigh capsule and clears the seat plane.
-The close, medium and far grids use 96, 48 and 32 points in total. Far
-detail drops the extra pose sample. The solver uses local coordinates
-and absolute time. A fixed pose settles after the history interval.
-Seeking or teleporting needs no velocity reset. Walking and lifting
-wrap the sample across the loop and a planned activity clamps at its start.
+The [coat](../addons/btbodies/wear/tails.gd) pins two panels to the belt.
+The [scarf](../addons/btbodies/wear/scarf.gd) has a neck wrap and two
+unequal ends. Each uses 96, 48 or 32 grid nodes at close, medium or
+far detail. Both sample leg and turn motion 160 ms earlier. On a route
+they also sample at 80 ms to estimate acceleration. An abrupt discontinuity
+settles the cloth. A fixed pose settles within the history interval.
+Walk and lift wrap at the loop boundary. Planned activity clamps at its
+start. Disabling cloth motion keeps the pose and contact projections.
 
-The [fit survey](../docs/development.md#clothing-review) evaluated 64,038
-pose and detail combinations across 25 generated people and 12 extreme
-builds. The largest free-node intrusion into the same-side thigh capsule
-was 0.008 mm at close detail on the high Long Legs profile during a lift.
-Seat intrusion was zero. Link extension and boot support error were below
-0.001 mm. The back pins and custom hat marker agreed at every sample.
-These bounds describe sampled nodes and mount centers. They do not
-guarantee clearance between triangles, against hair, around loose gear
-or against arbitrary scene objects.
+| Fabric | Mass per square metre | Thickness | Bend | Damping | Maximum extension |
+| --- | --- | --- | --- | --- | --- |
+| Light | 150 g | 0.7 mm | 0.16 | 0.25 | 5.5% |
+| Canvas | 390 g | 1.6 mm | 0.48 | 0.55 | 3% |
+| Leather | 780 g | 3.2 mm | 0.84 | 0.83 | 1.2% |
 
-The same 37 people wore four recipes across eight off-key phases in the
-GL readback. At 1/16 mm resolution, all fitted surface offsets along
-the skin normal were nonnegative. The closest gloved pad met the handle
-within that resolution on each loaded sample. The largest outward offsets
-were 32 mm on the coat torso and 24.75 mm on the sleeves. Offsets include
-ease, raised edges and overlapping straps.
+Bend and damping are response controls. The model approximates the
+clothed thighs with tapered capsules and the chest, seat and bottom of
+the pack with local surfaces. A hanging hand presses the flap inward.
+The pressure fades as the hand swings away. Flexible cloth reserves
+extra room at the seat for stretch between links. A support rail supplies
+a segment in pose space. Contact projection preserves link length where reachable. Pins
+and tucked edges deliberately touch their supports. The clearance view
+shows fitted offsets along the skin normal and local clearance samples
+on the moving strips. These samples cannot guarantee separation between
+triangles, from every finger, hair or arbitrary props. Use the
+[fit survey and renders](../docs/development.md#clothing-review) together.
 
 ## Head and neck
 

@@ -53,6 +53,9 @@ const Wardrobe := preload("wear/wardrobe.gd")
 const Outfit := Wardrobe.Outfit
 var wardrobe: Wardrobe
 var outfit: Dictionary
+var tailoring: Dictionary:
+	get:
+		return wardrobe.options if wardrobe else {}
 var coat_motion := true:
 	set(value):
 		coat_motion = value
@@ -172,19 +175,29 @@ func _apply_locks():
 
 
 func dress(recipe: String) -> bool:
-	return _wear(Outfit.recipe(recipe, rig.identity))
+	return _wear(Outfit.recipe(recipe, rig.identity), true)
+
+
+func tailor(edits: Dictionary) -> bool:
+	if not wardrobe or figure.form != Figure.Form.HUMAN or not wardrobe.fit(outfit, edits):
+		return false
+	wardrobe.configure(human.material, outfit, cutaway)
+	_refresh()
+	return true
 
 
 func equip(slot: String, value: Variant) -> bool:
 	return _wear(Outfit.change(outfit, slot, value))
 
 
-func _wear(items: Dictionary) -> bool:
+func _wear(items: Dictionary, reset := false) -> bool:
 	if items.is_empty() or figure.form != Figure.Form.HUMAN:
 		return false
 	if not wardrobe:
 		wardrobe = Wardrobe.new(rig, human.data.sections)
 		figure.add_child(wardrobe)
+	if not wardrobe.fit(items, {}, reset):
+		return false
 	outfit = items
 	wardrobe.configure(human.material, outfit, cutaway)
 	_refresh()
@@ -401,7 +414,8 @@ func _refresh():
 		human.material.set_shader_parameter("torso_visible", torso)
 		human.apply(pose, phase, torso and figure.show_upper_neck, unit)
 		if wardrobe and torso:
-			wardrobe.apply(self, get_head())
+			wardrobe.apply(pose, active_detail, human.material, figure.human_coverage(), get_head(),
+				outfit, coat_motion, cutaway, wardrobe.history(pose, activity, elapsed, phase))
 
 
 func _refresh_visibility():

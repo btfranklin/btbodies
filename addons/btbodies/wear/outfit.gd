@@ -16,7 +16,7 @@ static func recipe(name: String, person: Seedpath.Seed) -> Dictionary:
 		"shirt": suit, "trousers": suit, "hat": gear, "gloves": gear,
 		"footwear": ("boots" if gear else "shoes") if suit else "bare",
 		"outer": pick if pick in ["jacket", "coat"] else "none",
-		"belt": gear, "strap": gear, "holster": gear, "pack": gear,
+		"scarf": pick == "coat", "belt": gear, "strap": gear, "holster": gear, "pack": gear,
 	}
 	outfit.make_read_only()
 	return outfit
@@ -31,7 +31,7 @@ static func change(items: Dictionary, slot: String, value: Variant) -> Dictionar
 		return {}
 	var result := items.duplicate()
 	result[slot] = value
-	if not result.shirt and (result.outer != "none" or result.strap):
+	if not result.shirt and (result.outer != "none" or result.strap or result.scarf):
 		return {}
 	if (result.holster and not result.belt) or (result.belt and not result.trousers):
 		return {}

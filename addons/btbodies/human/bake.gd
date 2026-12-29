@@ -93,13 +93,23 @@ func prepare_mesh(skin: Model, normals: PackedVector3Array):
 			fabric.append(Vector2(belt, cuff))
 			if colors[id].a == 1.:
 				colors[id] = Color(0., 0., 0., 0.)
-	sections = {"chest": measures[15], "waist": measures[21], "belt": measures[24], "hips": measures[28]}
+	sections = {"chest": measures[15], "waist": measures[21], "belt": measures[24], "hips": measures[28],
+		"biceps": ring_length(skin.points, binding.starts[8] + 12 * Model.N),
+		"wrist": ring_length(skin.points, binding.starts[10] - Model.N),
+		"upper_leg": ring_length(skin.points, binding.starts[3] + 12 * Model.N)}
 	sections.make_read_only()
 	arrays[Mesh.ARRAY_CUSTOM0] = pattern
 	arrays[Mesh.ARRAY_TEX_UV] = fabric
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = coords
 	indices = [skin.indices, DETAIL.get_meta("medium"), DETAIL.get_meta("far")]
+
+
+static func ring_length(points: PackedVector3Array, start: int) -> float:
+	var perimeter := 0.
+	for i in Model.N:
+		perimeter += points[start + i].distance_to(points[start + (i + 1) % Model.N])
+	return perimeter * .001
 
 
 # Retain original atlas coordinates while dropping unused vertex attributes.

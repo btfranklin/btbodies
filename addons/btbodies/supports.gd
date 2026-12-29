@@ -417,6 +417,9 @@ func ground(c: Dictionary, index: int, t: float, state: Dictionary, hands: int):
 		leg.pivot = leg.toe if raw.pitch < 0. else leg.heel
 		leg.support_y = leg.pivot.y if raw.planted else -3.
 		leg.rail = false
+		var rail: PackedVector3Array = s.patch.rail
+		if not rail.is_empty():
+			leg.rail_segment = local * Transform3D(FLIP, Vector3.ZERO) * s.frame * rail
 		leg.grip_error = 0.
 		state.feet[i] = leg
 		if not c.held and c.kind == &"idle" and (hands & (1 << i)):

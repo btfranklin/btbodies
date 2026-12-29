@@ -31,7 +31,7 @@ func check_drape():
 		var t := phase * plan.duration
 		var pose := rig.lift(phase) if lifting else plan.sample(t)
 		for level in [1, 2, 3]:
-			cloth.apply(pose, wear.mount("belt", pose), level, true, false, null if lifting else plan, t, phase)
+			cloth.apply(pose, wear.mount("belt", pose), level, true, false, wear.history(pose, null if lifting else plan, t, phase))
 			var size := cloth.rows * cloth.columns
 			assert(cloth.points[0] == cloth.points[size])
 			for side in 2:
@@ -117,7 +117,7 @@ func run():
 	rest.idle(1.)
 	assert(body.follow(rest))
 	body.seek_time(.86)
-	assert(wear.tails.lag(body.pose, rest, body.elapsed, body.phase).length() < .01)
+	assert(wear.tails.lag(body.pose, wear.history(body.pose, rest, body.elapsed, body.phase)).length() < .01)
 	body.set_form(BTBodies.Form.ROBOT)
 	assert(not wear.visible and not body.dress("gear"))
 	body.set_form(BTBodies.Form.HUMAN)

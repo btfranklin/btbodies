@@ -368,6 +368,23 @@ place so the camera, depth bands and detail settings remain comparable.
 
 ## Clothing review
 
+For paired garments, copy [the capture driver](../tools/garment_film.gd)
+into the earlier checkout and use the same renderer and absolute frames
+directory in both. Run the first command there and the others in the
+current checkout. Choose a new directory for the offline review.
+
+```sh
+godot --audio-driver Dummy --disable-vsync --script tools/garment_film.gd -- "$frames" before 0 25
+godot --audio-driver Dummy --disable-vsync --script tools/garment_film.gd -- "$frames" after 0 25
+python3 tools/garment_review.py "$frames" "$review" --before "$base" --after "$(git rev-parse HEAD)"
+```
+
+Check the eight actions and close views of both grips, armholes, knees,
+belt and seat. The [review builder](../tools/garment_review.py) checks
+frame counts and timing. Each identity includes excerpts at matching
+stride phase, natural pace and during a lift. Use port/11 for complete
+cycles, inspection modes, light and heavy fabric, stops and deck braking.
+
 The [workshop](workshop.md#outfits) and the exported consumer both use
 the [public outfit API](../addons/btbodies/README.md#clothing-and-equipment).
 The aggregate tests exercise slot changes, gear mounts, layer dependencies,

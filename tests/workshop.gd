@@ -187,6 +187,7 @@ func run():
 	check_profile_editor(app)
 	check_routes(app)
 	check_outfits(app)
+	check_tailoring(app)
 	check_structure(app)
 	check_gangway(app)
 	app.free()
@@ -384,6 +385,76 @@ func check_outfits(app):
 	app.set_form(app.COMPARE)
 	app.set_form(BTBodies.Form.HUMAN)
 	assert(human.outfit == outfit and human.phase == moving)
+
+
+func check_tailoring(app):
+	app.open_outfits()
+	var editor = app.outfits
+	var human: BTBodies.Body = app.bodies[0]
+	editor.recipe.item_selected.emit(editor.RECIPES.find("coat"))
+	var generated := human.tailoring
+	assert(human.outfit.scarf)
+	editor.tabs[1].pressed.emit()
+	assert(editor.tailoring.visible and not editor.clothes.visible)
+	editor.fields.fabric.item_selected.emit(0)
+	editor.fields.fastening.item_selected.emit(2)
+	editor.fields.ease.value = .94
+	editor.fields.roll.value = .81
+	editor.fields.wear.value = .97
+	assert(human.tailoring.fabric == "light" and human.tailoring.fastening == "open")
+	assert(is_equal_approx(human.tailoring.ease, .94) and is_equal_approx(human.tailoring.roll, .81))
+	editor.resets.ease.pressed.emit()
+	assert(human.tailoring.ease == generated.ease and is_equal_approx(human.tailoring.wear, .97))
+	for i in editor.FIELDS.view.size():
+		editor.fields.view.item_selected.emit(i)
+		assert(human.tailoring.view == editor.FIELDS.view[i])
+	editor.task.item_selected.emit(1)
+	app.scrub(.46)
+	editor.compare.item_selected.emit(1 + editor.FIELDS.fabric.find("leather"))
+	var other: BTBodies.Body = app.bodies[1]
+	assert(other.visible and other.pose == human.pose and other.outfit == human.outfit)
+	assert(other.tailoring == human.tailoring.merged({"fabric": "leather"}, true))
+	assert(app.names[0].text.begins_with("LIGHT") and app.names[1].text.begins_with("LEATHER"))
+	editor.fields.roll.value = .58
+	editor.layers.scarf.button_pressed = false
+	editor.layers.scarf.pressed.emit()
+	editor.cutaway.button_pressed = true
+	editor.cutaway.pressed.emit()
+	assert(other.tailoring.roll == human.tailoring.roll and not other.outfit.scarf and other.cutaway)
+	check_outfit_example(app)
+	editor.compare.item_selected.emit(1 + editor.FIELDS.fabric.size() + BTBodies.Build.BROAD)
+	other = app.bodies[1]
+	assert(other.rig.type == BTBodies.Build.BROAD and other.rig.type != human.rig.type)
+	assert(other.rig.identity.equals(human.rig.identity) and other.tailoring == human.tailoring)
+	assert(other.phase == human.phase and human.phase == .46 and app.paused)
+	check_outfit_example(app)
+	editor.task.item_selected.emit(app.CYCLES.size() + app.Route.TASKS.find("Walk and run"))
+	app.scrub(.37)
+	assert(is_equal_approx(other.elapsed, human.elapsed))
+	assert(human.get_head().elapsed == other.get_head().elapsed)
+	editor.closed.emit()
+	assert(not app.bodies[1].visible and app.bodies[1].rig.type == human.rig.type)
+	assert(not human.cutaway and human.tailoring.view == "normal")
+	assert(is_equal_approx(human.tailoring.roll, .58))
+	app.open_outfits()
+	editor.reset.pressed.emit()
+	assert(human.tailoring == generated and human.outfit.scarf)
+	app.close_editor()
+
+
+func check_outfit_example(app):
+	var script := GDScript.new()
+	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	assert(script.reload() == OK)
+	var scene: Node3D = script.new()
+	root.add_child(scene)
+	assert(scene.get_child_count() == 2)
+	for i in 2:
+		var actor: BTBodies.Body = scene.get_child(i)
+		var shown: BTBodies.Body = app.bodies[i]
+		assert(actor.rig.type == shown.rig.type and actor.outfit == shown.outfit)
+		assert(actor.tailoring == shown.tailoring and actor.cutaway == shown.cutaway)
+	scene.free()
 
 
 func check_structure(app):

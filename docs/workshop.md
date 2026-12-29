@@ -85,21 +85,27 @@ Choose **Outfits** in Body settings to switch to **Human** at the current
 pose. Choose a recipe, or pick **From seed** to let the identity choose
 one. Use **Base outfit** for the jersey and shorts. **Fitted** adds the
 shirt and trousers. Edit a layer while the figure moves or pause and
-scrub to compare the same pose. **Reset layers** reapplies the recipe.
+scrub to compare the same pose. **Reset all** reapplies the recipe.
 
-Fit a belt over trousers before adding a holster. Fit a shoulder strap
-over a shirt before adding a pack. Remove the items in reverse order.
-Take off a jacket or coat before removing the shirt.
+In **Layers**, add trousers before the belt, a belt before the holster,
+and a shirt before the shoulder strap, scarf or outer layer. A pack
+requires a shoulder strap. Remove items in reverse order.
 
-Try **Coat** during **Walk**. Orbit behind the figure, press S for quarter
-speed and follow the hem as each leg swings forward. Toggle **Coat motion**
-to compare the moving panels with the joint-driven shape. Switch to
-**Lift case** and inspect the cuffs and gloves as the hands rise. Use
-**Half cutaway** to inspect the layers. It closes when you leave the
-panel with **Done** or Escape.
+In **Tailoring**, try **Coat** during **Walk**. Choose **Light** and
+use **Compare the same pattern** to put **Leather** beside it. Orbit
+behind both figures, press S for quarter speed and watch the hems.
+Toggle **Cloth motion** to isolate the effect of inertia. Choose a
+different build instead to inspect how the cut fits another frame.
 
-**Copy example** includes the recipe, individual edits and coat motion
-setting. The cutaway stays in the workshop.
+Try **Lift case**. Increase **Sleeve roll** and watch the cuff move up
+the arm and thicken. Adjust ease, fastening and wear independently.
+Use **Pattern** for panel colors and **Seams** for stitching.
+**Clearance** shades small gaps red and larger gaps green. A red pin
+or tucked edge may be intentional. Check the normal view alongside it.
+**Half cutaway** exposes the shirt and hides the pack.
+
+**Copy example** includes both figures when comparing, with the edited
+settings. **Done** or Escape closes the comparison and clears inspection views.
 
 ![Inspecting an outfit as the wearer lifts the case](images/outfit.jpg)
 
