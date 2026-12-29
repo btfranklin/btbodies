@@ -3,6 +3,7 @@ extends RefCounted
 ## out on the first sample and travel in the local frame of each patch.
 const Motion := preload("motion.gd")
 const Steps := preload("steps.gd")
+const BalanceSteps := preload("balance_steps.gd")
 const FLIP := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)
 const UP := Vector3.UP
 const RATE := 30.
@@ -15,6 +16,8 @@ var stops := INF
 var duration := 0.
 var _last := 0
 var _tracks := []
+var _stances: Array[BalanceSteps] = []
+var events: Array[Dictionary] = []
 
 
 func _fail(reason: String) -> bool:
@@ -100,6 +103,21 @@ func prepare(model: Motion, clips: Array[Dictionary], seconds: float, source: Ca
 			_watch(mark, c.start + c.seconds)
 		if not _stance(track) or not _clearance(c):
 			return false
+		var stance := BalanceSteps.new()
+		_stances.append(stance)
+		if c.kind == &"idle":
+			stance.plan(rig, [track[0][0], track[1][0]], c.held, c.start,
+				minf(c.start + c.seconds, stops), duration / _last, _acceleration, events)
+		elif c.has("path") and c.path.pause_length > 0.:
+			var start: float = c.start + c.path.pause_at
+			var feet := []
+			for marks in track:
+				for mark in marks:
+					if mark.start <= start and start < mark.end:
+						feet.append(mark)
+			if feet.size() == 2:
+				stance.plan(rig, feet, c.held, start + .16, minf(start + c.path.pause_length - .16, stops),
+					duration / _last, _acceleration, events)
 	return true
 
 
@@ -239,18 +257,18 @@ func _sample(mark: Dictionary, tick: float) -> Dictionary:
 	# Measure the same point on the deck through translation and rotation.
 	# Interpolate adjacent estimates so a weight shift stays smooth between
 	# recording ticks, even when seeking directly into a stop.
-	var span := mini(6, floori((frames.size() - 1) * .5))
 	var acceleration := Vector3.ZERO
-	if span >= 3:
+	if frames.size() >= 7:
 		var local: Vector3 = mark.local.origin
-		var a := _acceleration(frames, local, i, span)
-		var b := _acceleration(frames, local, j, span)
+		var a := _acceleration(frames, local, i)
+		var b := _acceleration(frames, local, j)
 		acceleration = a.lerp(b, u)
 	return {"foot": f * mark.local, "frame": f, "patch": patch, "local": mark.local,
 		"demand": demand, "accel": acceleration}
 
 
-func _acceleration(frames: Array, point: Vector3, index: int, span: int) -> Vector3:
+func _acceleration(frames: Array, point: Vector3, index: int) -> Vector3:
+	var span := mini(6, floori((frames.size() - 1) * .5))
 	var k := clampi(index, span, frames.size() - span - 1)
 	var center: Vector3 = frames[k] * point
 	return ((frames[k + span] * point - center) - (center - frames[k - span] * point)) \
@@ -381,6 +399,7 @@ func ground(c: Dictionary, index: int, t: float, state: Dictionary, hands: int):
 	# strengthen the response without inventing a direction on level ground.
 	var reaction := (force / 9.81 - normal * .45).slide(UP)
 	state.lean = (reaction * lerpf(.50, 1.15, balance)).limit_length(.18)
+	_stances[index].apply(c.start + t, contacts, state, local.basis * FLIP, rig.track)
 	state.grips = [{}, {}]
 	for i in 2:
 		var s: Dictionary = contacts[i]

@@ -183,6 +183,8 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		twist *= .25
 		pelvis.z -= .023 * unit * load
 		lean += .025 * load
+	var transfer: Vector3 = state.get("transfer", Vector3.ZERO)
+	pelvis += transfer
 	var reaction := Vector3.ZERO
 	if supports:
 		reaction = state.lean * (1. - crouch)
@@ -220,7 +222,9 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		var pitch := clampf(-atan2(dir.y, Vector2(dir.x, dir.z).length()), -.51, .61)
 		pose.look = Basis.IDENTITY.slerp(pose.chest * Basis(Y, pan) * Basis(X, pitch), look)
 	if handling or c.held:
-		var carried := Vector3(pelvis.x * .55, .965 * unit + .68 * (pelvis.y - stand), .321 * unit)
+		# Bring the load closer during a backward lean so both grips stay in reach.
+		var reach := .321 * unit + transfer.z + minf(0., reaction.z) * unit * .44
+		var carried := Vector3(pelvis.x * .55, .965 * unit + .68 * (pelvis.y - stand), reach)
 		pose.box = resting.lerp(carried, load)
 	for i in 2:
 		var limb: Dictionary = pose.sides[i]

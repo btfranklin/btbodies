@@ -152,11 +152,33 @@ side. Playback interpolates adjacent estimates. Steady translation alone
 does not trigger a brace.
 
 The hips shift and the trunk leans into horizontal acceleration and
-uphill. A cue increases the response. The brace adds up to 0.18 radians
-of lean. At reference height it shifts the pelvis horizontally by up to
-68.4 mm and lowers it by up to 22 mm. A free arm opens opposite the
-shift. During idle a reachable rail takes priority and holds the hand
-in support coordinates. Both grips take priority during case work.
+uphill. A cue increases the response. With a fixed stance, the brace
+adds up to 0.18 radians of lean. At reference height it shifts the pelvis
+horizontally by up to 68.4 mm and lowers it by up to 22 mm. A free arm
+opens opposite the shift. During idle a reachable rail takes priority
+and holds the hand in support coordinates. Both grips take priority
+during case work. The load follows a stagger and comes closer to the
+chest when the worker leans back.
+
+The [balance planner](../addons/btbodies/balance_steps.gd) examines
+idle intervals and planted travel pauses on a single patch. It projects
+gravity minus the acceleration of the stance midpoint onto the deck.
+Nearby peaks form one disturbance. A host warning can prompt a step
+ahead of the peak. Without a warning the worker reacts after onset.
+A case lowers the threshold for stepping and increases the stride.
+
+The worker steps toward the projected fall, widening sideways or
+staggering along the direction of travel. A strong disturbance prompts
+a longer, faster catch. The planner checks both ends of the sole against
+the deck edges and sweeps the foot past local obstacles and rail posts.
+It tries shorter steps and can lead a stagger with the other foot.
+If space or time runs out, the worker braces in place.
+
+One foot stays planted. The hips shift over that foot before lift,
+then follow the stride as the wider stance takes the load. The stepping
+foot returns to its original mark before the next action. Grounding
+adds two toe-off and plant pairs per excursion to the contact timeline.
+The route duration, displacement and prop handoff times stay unchanged.
 Ownership changes at the exact scheduled transfer in plan time.
 A disappearing required patch ends the plan and leaves recovery to the
 host. A rejected fit leaves the original route intact.

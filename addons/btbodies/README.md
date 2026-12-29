@@ -299,8 +299,18 @@ and the trunk leans into acceleration and uphill. A free arm opens
 to counterbalance. A `brace` cue on a stationary, level deck softens
 the knees and opens the free arms without favoring a side.
 
-Each side gives
-`support` (empty during swing), `pivot`, `support_normal`, `rail`
+During idle and planned travel pauses with both feet on one surface,
+a worker can take a stabilizing step and return to the original stance.
+Sideways motion widens the stance. Braking brings one foot forward.
+A case prompts earlier, longer steps. Supply a `brace` cue ahead of a
+known stop to allow preparation. Leave room for a step or supply bounds
+and obstacles to shorten it or keep the worker in place. Split supports
+and brief pauses retain the planted stance.
+
+Read `plan.events` after successful grounding to include the extra
+`toe_off` and `plant` contacts. They fit inside the existing pause.
+
+Each side gives `support` (empty during swing), `pivot`, `support_normal`, `rail`
 and `grip_error` in metres for a fully engaged grip. Convert landmarks
 with `body.figure.to_global(side.pivot)`. Transform normals with the
 figure's global basis. A free, working hand can take a reachable rail

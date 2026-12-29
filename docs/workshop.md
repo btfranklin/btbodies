@@ -145,7 +145,9 @@ and press F6. The standalone view links back to the body workshop.
   route ends at the stop before the turn. Switch to **Wide turn** to
   watch the worker carry the same case through.
 - Turn off **Moving deck** to compare the same route on fixed supports.
-- Turn off **Carry case** to inspect a free-hand brace. Switch **Rail
+- Jump to **Brake** and scrub back half a second. Watch the worker
+  step out, take weight and bring the foot back. Turn off **Carry case**
+  to compare the shorter free-hand step. Switch **Rail
   present** off to see the response at an opening.
 - Choose **Fixed course**, **Follow worker** or **Fixed landing**.
   Drag to orbit, scroll to zoom and press Home to reset the camera.

@@ -244,8 +244,11 @@ func directional_brace(rig: BTBodies.Motion):
 	assert(ready.pelvis.slide(UP).is_equal_approx(rest.pelvis.slide(UP)))
 	for axis in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
 		var p := brace_pose(rig, axis * 2., 1.)
-		var shift: Vector3 = Activity.FLIP * (p.pelvis - rest.pelvis)
-		var lean: Vector3 = Activity.FLIP * (p.skull - rest.skull)
+		# Measure the reaction over the new base of support.
+		var center: Vector3 = (p.sides[0].ankle + p.sides[1].ankle) * .5
+		var offset := center.slide(UP)
+		var shift: Vector3 = Activity.FLIP * (p.pelvis - rest.pelvis - offset)
+		var lean: Vector3 = Activity.FLIP * (p.skull - rest.skull - offset)
 		assert(shift.dot(axis) > absf(shift.y) and lean.dot(axis) > shift.dot(axis))
 		assert(p.sides[0].planted and p.sides[1].planted)
 		if axis.x != 0.:
@@ -253,6 +256,95 @@ func directional_brace(rig: BTBodies.Motion):
 			var hand: Vector3 = p.sides[counter].hand - p.sides[counter].shoulder
 			var other: Vector3 = p.sides[1 - counter].hand - p.sides[1 - counter].shoulder
 			assert(absf(hand.x) > absf(other.x))
+
+
+func stop_trial(rig: BTBodies.Motion, direction: Vector3, speed: float, load: bool,
+		width := 3., obstacles := [], warning := false) -> float:
+	var plan := Activity.new(rig)
+	if load:
+		assert(plan.pick_up(Transform3D(Basis.IDENTITY, Vector3(0., .43, -.445) * (rig.height / 1.74))))
+	var start := plan.duration
+	assert(plan.idle(2.7))
+	var deck := func(t: float):
+		# Brake uniformly from 0.8 to 1.2 seconds, then hold position.
+		var time := minf(t - start, 1.2)
+		var delta := speed * (start + time - maxf(0., time - .8) ** 2 / .8)
+		var frame := Transform3D(Basis.IDENTITY, direction * delta)
+		return [{"id":"deck", "size":Vector2(width, 4.), "frame":frame, "obstacles":obstacles,
+			"brace":1. if warning and time >= .55 and time < 1.2 else 0.}]
+	assert(plan.ground(deck), plan.last_error)
+	var steps := plan.events.filter(func(e): return e.time >= start)
+	if steps.is_empty():
+		for j in 81:
+			var pose := plan.sample(start + j / 30.)
+			assert(pose.sides[0].planted and pose.sides[1].planted)
+		return 0.
+	assert(steps.size() == 4)
+	var side: int = steps[0].side
+	for j in 4:
+		var e: Dictionary = steps[j]
+		assert(e.side == side and e.kind == (&"toe_off" if j % 2 == 0 else &"plant"))
+		assert(j == 0 or e.time > steps[j-1].time)
+		assert(plan.sample(e.time).sides[side].planted == (j % 2 == 1))
+	assert((steps[1].time < start + .8) if warning else (steps[0].time >= start + .8))
+	var rest := plan.sample(start)
+	var landed := plan.sample(steps[1].time)
+	var offset: Vector3 = Activity.FLIP * (landed.sides[side].heel - rest.sides[side].heel)
+	assert(offset.dot(direction) > .06)
+	if direction.x != 0.:
+		assert(side == int(direction.x < 0.))
+	var high := 0.
+	for j in 325:
+		var t := start + j / 120.
+		var pose := plan.sample(t)
+		var foot: Dictionary = pose.sides[side]
+		var fixed: Dictionary = pose.sides[1-side]
+		assert(fixed.planted and fixed.heel.distance_to(rest.sides[1-side].heel) < .0001)
+		assert(foot.heel.y > -.0001 and foot.toe.y > -.0001)
+		if foot.planted:
+			var target := landed if t >= steps[1].time and t < steps[2].time else rest
+			assert(foot.heel.distance_to(target.sides[side].heel) < .0001)
+		else:
+			high = maxf(high, minf(foot.heel.y, foot.toe.y))
+		if load:
+			assert(pose.held and fixed.grip_error < .001 and foot.grip_error < .001)
+	assert(high > .025)
+	assert(plan.sample(steps[1].time).sides[side].ankle == landed.sides[side].ankle)
+	return offset.dot(direction)
+
+
+func recovery_steps(rig: BTBodies.Motion):
+	var normal := stop_trial(rig, Vector3.RIGHT, .85, false)
+	var loaded := stop_trial(rig, Vector3.RIGHT, .85, true)
+	assert(loaded > normal and normal > .12)
+	assert(stop_trial(rig, Vector3.LEFT, 1.6, false) > normal)
+	assert(stop_trial(rig, Vector3.FORWARD, 1.6, true) > loaded)
+	assert(stop_trial(rig, Vector3.BACK, .85, false, 3., [], true) > .12)
+	assert(stop_trial(rig, Vector3.RIGHT, .14, false) == 0.)
+	assert(stop_trial(rig, Vector3.RIGHT, .85, false, rig.track + .14) == 0.)
+	var shortened := stop_trial(rig, Vector3.RIGHT, .85, false, rig.track + .09 + 1.2 * normal)
+	assert(shortened > .06 and shortened < normal)
+	var beam := AABB(Vector3(rig.track * .5 + .075, 0., -.4), Vector3(.015, .08, .8))
+	assert(stop_trial(rig, Vector3.RIGHT, .85, true, 3., [beam]) == 0.)
+
+
+func pause_steps(rig: BTBodies.Motion):
+	var plan := Activity.new(rig)
+	assert(plan.travel([.8, .8, .8, .8], 0., 2, 3.))
+	var start: float = plan.clips[0].path.pause_at
+	var route_end := plan.end_frame
+	var count := plan.events.size()
+	assert(plan.ground(func(t: float):
+		var slide := .34 * smoothstep(start + .75, start + 1.40, t)
+		return [{"id":"floor", "frame":Transform3D(Basis.IDENTITY, Vector3.RIGHT * slide),
+			"size":Vector2(4., 12.), "brace":smoothstep(start + .36, start + .58, t) * smoothstep(start + 1.65, start + 1.42, t)}]))
+	assert(plan.end_frame == route_end and plan.events.size() == count + 4)
+	var previous := -1.
+	for e in plan.events:
+		assert(e.time > previous)
+		previous = e.time
+		if start < e.time and e.time < start + 3.:
+			assert(plan.sample(e.time).sides[e.side].planted == (e.kind == &"plant"))
 
 
 func pivot_on_deck(rig: BTBodies.Motion):
@@ -286,6 +378,8 @@ func _initialize():
 	hazards(body)
 	split_stance(body.rig)
 	directional_brace(body.rig)
+	recovery_steps(body.rig)
+	pause_steps(body.rig)
 	pivot_on_deck(body.rig)
 	profiles()
 	terrain(body.rig)

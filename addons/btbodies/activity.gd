@@ -36,6 +36,8 @@ func ground(source: Callable) -> bool:
 		return false
 	last_error = ""
 	supports = candidate
+	events.append_array(supports.events)
+	events.sort_custom(func(a, b): return a.time < b.time)
 	if supports.stops <= duration:
 		duration = supports.stops
 		var final := sample(duration)
