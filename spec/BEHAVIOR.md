@@ -1,5 +1,8 @@
 # Identity and motion
 
+See [how BTBodies works](../docs/architecture.md) for the path from a
+person to a pose, rendered body and attached head.
+
 Pass the same person node to BTBodies and [BTFaces](https://github.com/btfranklin/btfaces).
 The workshop uses world `2857927792` and starts at `port/00`. Its Balanced
 selection fixes the build. Choose **From seed** for the library default.
@@ -16,10 +19,11 @@ are rig dimensions, so a robot antenna can extend beyond the nominal height.
 
 [Profile](../addons/btbodies/profile.gd) resolves one set of
 [controls](../addons/btbodies/README.md#physical-profiles) per rig.
-New traits draw from individual children of `body/profile`. The pelvis,
-stride, cadence and arm swing retain the original body streams. Age
+Profile traits draw from individual children of `body/profile`. The pelvis,
+stride, cadence and arm swing use separate streams directly under `body`. Age
 uses `face/age/years`, the same seeded adult range as BTFaces. No head
-or face library is required. Overriding one draw leaves the other draws
+or face library is required. Pass an edited age to both generators to keep
+them aligned. Overriding one draw leaves the other draws
 intact. Related *measurements* can change. For example, longer feet move
 the ankle and limit the allowable stride on short legs.
 

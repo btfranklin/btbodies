@@ -1,0 +1,103 @@
+# How BTBodies works
+
+A character has one pose at any instant. Its body, replacement limbs,
+clothes and head all use landmarks from that pose. To diagnose a sliding
+foot, compare **Joint guide** and the rendered body at the same time in
+[Body motion](workshop.md#body-motion). If the guide slides too, check
+the planned footprint and the transform applied by the game. If only the
+shoe slides, check the shoe binding and support height.
+
+## From a person to a rig
+
+The [generator](../addons/btbodies/btbodies.gd) takes a Seedpath person,
+a form, a build, a pelvis selection and optional overrides. A generated
+build selects one of six sets of proportions. The
+[profile](../addons/btbodies/profile.gd) resolves individual dimensions
+and gait values. [Motion](../addons/btbodies/motion.gd) derives lengths,
+stride, period and reach from the result. Inspect requested values that
+hit limits alongside the [effective measurements](../addons/btbodies/README.md#physical-profiles).
+
+| Input | What it controls |
+| --- | --- |
+| Person | The root shared by the head, body and clothing. Keep the same world, path and exact ID. |
+| Build and pelvis | The proportional starting point and hip spacing. Gait responds to the resulting dimensions. |
+| Profile overrides | Individual measurements, age, posture and gait. Changing one can affect dependent measurements. |
+| Form and limb sockets | Which surfaces follow the rig and which tasks the available contacts support. |
+| Activity and time | The current pose, route displacement, contacts and case frame. |
+
+A person ID alone cannot reproduce an edited character. Keep the build,
+pelvis, overrides, machine constraints, limb choices, outfit and head edits
+with the identity. The [workshop](workshop.md) can copy a runnable example.
+
+## From time to contacts
+
+Use [walk and lift cycles](../addons/btbodies/README.md#controls) for
+repeating motion. A walk spans two steps and a lift takes four seconds.
+Use [an activity](../addons/btbodies/README.md#plan-an-activity) for a
+sequence with starts, stops, travel and transfers. Build it for the actor's
+rig. An interruption changes that plan, so independently directed actors
+need separate plans.
+
+1. [Steps](../addons/btbodies/steps.gd) schedules footprints in route space.
+   [Activity](../addons/btbodies/activity.gd) keeps the clips, event times and route frames.
+2. [Action poses](../addons/btbodies/action_pose.gd) combine balance, breathing
+   and gaze with the leg, wrist and grip constraints. The solver faces +Z.
+   The public node faces Godot's −Z. Both use metres and +Y up.
+3. [Body](../addons/btbodies/body.gd) exposes the pose and the displacement
+   from the start. Multiply the saved start transform by that displacement
+   once. Use the same start frame with the prop transform for a sibling case.
+4. Advancing emits crossed events. Seeking samples silently. After a seek,
+   read the current held state to place the prop. See [activity limits](../spec/BEHAVIOR.md#activities)
+   for supported seats, uniform stairs, aligned ladders and interruptions.
+
+The game supplies the environment and moves scene nodes. The built-in
+solver uses the route and support geometry it receives. It does not
+query a physics world for terrain, obstacles or moving decks.
+
+## From the pose to the surface
+
+- **Human.** The [connected surface](../spec/BEHAVIOR.md#full-body-surface)
+  includes webbed fingers and toes and an open collar. The CPU studies
+  let you inspect corrective shapes. During loading the runtime can
+  [prepare and reuse](../spec/BEHAVIOR.md#runtime-skinning) that geometry.
+  The cycle shader interpolates local samples. Planned actions use the
+  neutral sample and weighted joint transforms. A fix to a study needs
+  verification on the corresponding runtime path.
+- **Skeleton.** Rigid bones and [articulated hands and feet](../addons/btbodies/extremities.gd)
+  follow the same wrist, finger, ankle and toe landmarks. The skull is a
+  separate attachment.
+- **Robot.** The [resolver](../addons/btbodies/structure.gd) filters three
+  families by the requested parts before drawing compatible choices.
+  Hydraulic rods slide, rotary outputs turn against their stators and
+  four-bar linkages follow the hinge. The [renderer](../addons/btbodies/machine.gd)
+  shares rigid meshes at each detail level. The [drive solver](../addons/btbodies/mechanism.gd)
+  computes pin positions and cable loops from the posed segments.
+- **Mixed limbs.** A socket can retain its native form or use a human,
+  skeletal or mechanical limb. Missing, locked and damaged parts have
+  different consequences. Check [action support and prop release](../addons/btbodies/README.md#machine-frames-and-limb-sockets)
+  when changing a limb during playback.
+
+## Clothes, heads and distance
+
+The [wardrobe](../spec/BEHAVIOR.md#clothing-and-equipment) fits layers
+to the measured human. Fitted panels follow the skin. Boots, hats and
+equipment use their own mounts. Split coat tails sample an earlier pose
+at close and medium detail. This makes a scrub to the same time repeatable.
+
+BTBodies needs only Seedpath. Use a bare neck, a [custom head](../addons/btbodies/README.md#custom-scenes)
+or a [generated head](../addons/btbodies/README.md#generated-heads).
+The body positions the eyes and supplies a collar to a compatible portrait.
+Set `body.skin_color = portrait.skin_color` to match the skin at the neck.
+The body owns the attached node until detachment.
+The game controls the head's animation clock.
+
+Both libraries read the person's `face/age/years` default. For an edited
+age, supply the same years to both generators as the workshop does.
+Robot enamel, metal and signal colors use the same three children of
+`robot` in each library. Explicit frame and optics choices remain independent.
+
+Body detail follows projected standing height. A human portrait uses
+its own projected head height. A nearby face can therefore keep features
+that distant bodies omit. Robot and skull heads each have one level.
+See [head fitting](../spec/BEHAVIOR.md#head-and-neck) and
+[performance measurements](development.md#runtime-skinning).

@@ -1,35 +1,36 @@
 # BTBodies guides
 
-- [Run the project](../README.md)
-- [Install the add-on and animate a body](../addons/btbodies/README.md)
-- [Set individual body and gait traits](../addons/btbodies/README.md#physical-profiles)
-- [Edit proportions in the workshop](workshop.md#proportions)
-- [Measure and compare profiles](development.md#individual-variation)
-- [Plan travel, contacts and interruptions](../addons/btbodies/README.md#plan-an-activity)
-- [Direct a route in the workshop](workshop.md#routes)
-- [How the activity solver works](../spec/BEHAVIOR.md#activities)
-- [Verify motion and render route films](development.md#movement-review)
-- [Dress a person and attach equipment](../addons/btbodies/README.md#clothing-and-equipment)
-- [Inspect layers and coat motion in the workshop](workshop.md#outfits)
-- [How clothes fit and move](../spec/BEHAVIOR.md#clothing-and-equipment)
-- [Measure garment fit and render comparisons](development.md#clothing-review)
-- [Choose a machine frame and replace limbs](../addons/btbodies/README.md#machine-frames-and-limb-sockets)
-- [Inspect structure and damage in the workshop](workshop.md#structure)
-- [Robot finishes, hinge travel, cable clearance and skeletal extremities](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
-- [Render and measure mechanical assemblies](development.md#mechanical-review)
-- [Prepare a human and choose detail](../addons/btbodies/README.md#human-bodies)
-- [Measure runtime deformation, memory and crowds](development.md#runtime-skinning)
-- [Workshop controls, head motion, skin studies and pelvic proportions](workshop.md)
-- [Generate a skull or robot head with BTFaces](../addons/btbodies/README.md#generated-heads)
-- [Attach a custom head or fit a neck](../addons/btbodies/README.md#head-attachments)
-- [Run the three-robot head example](../examples/heads/heads.tscn)
-- [Generate a head from the body identity](../spec/BEHAVIOR.md#head-and-neck)
-- [Render four people side by side](development.md#btfaces-and-the-workshop)
-- [Compare full-body walking and lifting](workshop.md#full-body)
-- [Inspect the wrist, finger motion and handle contact](workshop.md#wrist-and-hand)
-- [Follow the ankle and foot from heel strike to toe-off](workshop.md#ankle-and-foot)
-- [Identity, gait, joint deformation and case grips](../spec/BEHAVIOR.md)
-- [Tests, model sources, packaging and releases](development.md)
-- [Render and compare the 25-person cast](development.md#review-the-cast)
-- [Original six-tranche design and acceptance criteria](BTBODIES_DESIGN.md)
-- [Future work](future.md)
+## Use BTBodies
+
+[Run the workshop](../README.md#run-the-workshop) or
+[install the add-on](../addons/btbodies/README.md). The
+[architecture guide](architecture.md) follows one person from seed to screen.
+The [generation contract](../spec/BEHAVIOR.md) defines the behavior, measurements
+and limits of the current implementation.
+
+| Task | Game code | Workshop | How it works |
+| --- | --- | --- | --- |
+| Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
+| Walk, turn, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
+| Prepare a human for rendering | [Human bodies](../addons/btbodies/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
+| Fit layers and equipment | [Clothing](../addons/btbodies/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Panels and coat motion](../spec/BEHAVIOR.md#clothing-and-equipment) |
+| Choose a machine or replace a limb | [Frames and sockets](../addons/btbodies/README.md#machine-frames-and-limb-sockets) | [Structure](workshop.md#structure) | [Mechanical and skeletal assemblies](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) |
+| Attach a head | [Custom heads](../addons/btbodies/README.md#head-attachments) or [BTFaces](../addons/btbodies/README.md#generated-heads) | [Three robots](../examples/heads/heads.tscn) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
+
+## Inspect and maintain the library
+
+- [Workshop guide](workshop.md) covers the [full body](workshop.md#full-body),
+  [elbow](workshop.md#elbow-lab), [shoulder](workshop.md#shoulder-lab),
+  [reach](workshop.md#reach-lab), [hip and knee](workshop.md#hip-and-knee),
+  [grip](workshop.md#wrist-and-hand) and [foot roll](workshop.md#ankle-and-foot).
+- [Development](development.md) covers checks, packaging, releases,
+  [source geometry](development.md#source-geometry) and [workshop dependencies](development.md#btfaces-and-the-workshop).
+- [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
+  and [profile loading and crowds](development.md#runtime-skinning).
+- Run the [movement](development.md#movement-review), [clothing](development.md#clothing-review)
+  or [mechanical](development.md#mechanical-review) comparisons.
+
+## Plans and history
+
+- **Proposed** · [Future work](future.md) summarizes the [five-tranche design](BTBODIES_EVOLUTION.md).
+- **Completed** · [Original six-tranche design](BTBODIES_DESIGN.md) preserves the initial goals and acceptance criteria.

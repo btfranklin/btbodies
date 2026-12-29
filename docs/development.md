@@ -191,11 +191,12 @@ reviewing an earlier revision that predates the capture scripts, copy the
 capture drivers and [reach pose](../examples/body/reach_pose.gd) into
 its disposable checkout. Leave the generator itself unchanged.
 
-Run the following from each project root. Keep the same absolute path
-for `work` and change `side` from `before` to `after` on the second run.
+In one shell, run `work="$(mktemp -d)"` once. Run the block below from
+each project root, setting `side=before` for the accepted revision and
+`side=after` for the candidate. Keep the same `work` directory. Record
+any local edits alongside the revision so the pair can be reproduced.
 
 ```sh
-work="$(mktemp -d)"
 side=before
 revision="$(git rev-parse --short HEAD)"
 out="$work/$side"
@@ -216,7 +217,11 @@ Each row contains 169 frames at 24 fps. Frame 0 starts a shared stride,
 36 starts walking at individual pace and 72 starts a four-second lift.
 The [anatomy renderer](../tools/anatomy.gd) follows Balanced `port/00`
 through eight two-second views. The stills include a surface grid.
-The spread controls only affect generators that implement them.
+Review the same identity on both sides, first at matching stride phase,
+then at its own pace. Watch foot roll, knee tracking and finger contact
+through pickup and release. Inspect the grid at shoulders, wrists, hips and
+the open collar. Run the [CPU reference](#cpu-reference) in both checkouts
+before assembling the offline comparison.
 
 Use the [proportions review](../tools/proportions.gd) for four builds
 with the female pelvis preset and a matched male and female pelvis walk.
@@ -237,6 +242,7 @@ godot --audio-driver Dummy --script tools/proportions.gd -- "$out/rear" rear
 
 ## Individual variation
 
+Use `out` and `revision` from [the cast procedure](#review-the-cast).
 Run the survey in each checkout using the same tools. The first argument
 is a file for the 175 readings, covering the generated cast and every
 fixed build. The comparison reports height-normalized distributions
@@ -247,10 +253,17 @@ fixed across the six views. The sheet tool requires Pillow.
 godot --headless --script tools/measure_profiles.gd -- "$out/profiles.json" "$revision"
 godot --headless --script tools/trait_effects.gd -- "$out/traits.json"
 godot --audio-driver Dummy --script tools/shape_views.gd -- "$out/shapes" "$revision"
-python3 tools/compare_profiles.py "$before/profiles.json" "$out/profiles.json" "$out/metrics"
-python3 tools/shape_sheets.py "$out/shapes" "$out/gallery" --before "$before/shapes"
 godot --audio-driver Dummy --script tools/contact_views.gd -- "$out/contacts" port/05
 godot --audio-driver Dummy --script tools/profile_memory.gd -- "$out/memory.json"
+```
+
+After both runs, assemble the comparison in the candidate checkout.
+
+```sh
+before="$work/before"
+out="$work/after"
+python3 tools/compare_profiles.py "$before/profiles.json" "$out/profiles.json" "$out/metrics"
+python3 tools/shape_sheets.py "$out/shapes" "$out/gallery" --before "$before/shapes"
 ```
 
 Pass a JSON file as the last argument to [shape views](../tools/shape_views.gd)
@@ -360,7 +373,7 @@ the [public outfit API](../addons/btbodies/README.md#clothing-and-equipment).
 The aggregate tests exercise slot changes, gear mounts, layer dependencies,
 the moving hem, three levels of detail, a custom hat marker and both feet.
 Use a graphical display, FFmpeg, FFprobe and Python with Pillow for the
-[rendered comparison](BTBODIES_DESIGN.md#rendered-comparisons).
+[rendered comparison](#review-the-cast).
 
 ```sh
 out="$(mktemp -d)"

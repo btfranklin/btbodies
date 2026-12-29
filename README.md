@@ -89,7 +89,9 @@ robots walk in step. Press Space to move the [single-lens head](examples/heads/s
 between the first two robots. The third wears a larger copy. This
 example needs only BTBodies and Seedpath.
 
-See the [guides](docs/README.md) for controls, tests, source geometry
-and packaging. BTBodies is available under the [MIT license](LICENSE).
+Read [how BTBodies works](docs/architecture.md) or browse the
+[guides](docs/README.md) for controls, tests, packaging and [future work](docs/future.md).
+
+BTBodies is available under the [MIT license](LICENSE).
 
 The workshop uses the [BTFaces add-on and its notices](docs/development.md#btfaces-and-the-workshop).

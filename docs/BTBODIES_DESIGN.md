@@ -18,6 +18,10 @@ reveal convincing joints and contact. A distant crowd should be affordable.
 
 ## Goal prompt
 
+This prompt is historical. For current [review instructions](development.md#review-the-cast)
+start in the development guide. The [next five tranches](BTBODIES_EVOLUTION.md)
+have their own proposal.
+
 > Implement all six tranches of BTBodies `docs/BTBODIES_DESIGN.md` in order.
 > Work directly on `main`. Own the library, workshop, examples, tests, docs,
 > measurements and visual review. Capture the starting baseline before
