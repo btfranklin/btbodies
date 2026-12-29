@@ -146,12 +146,17 @@ it clear of new hazards. Use planar patches and local bounds. These
 checks do not model arbitrary mesh collisions, sliding cargo or dynamic
 traffic.
 
-Balance combines the surface slope, a host cue and acceleration of the
-planted points measured across three recording intervals on each side.
-Steady translation alone does not trigger a brace. The response lowers
-the pelvis by up to 90 mm at reference height and limits the lean input
-to 0.20 radians. During idle each available hand can reach for a rail
-in its own support frame. Both grips take priority during case work.
+Balance combines the surface slope, a host cue and acceleration at the
+footprints. Each estimate spans up to six recording intervals on each
+side. Playback interpolates adjacent estimates. Steady translation alone
+does not trigger a brace.
+
+The hips shift and the trunk leans into horizontal acceleration and
+uphill. A cue increases the response. The brace adds up to 0.18 radians
+of lean. At reference height it shifts the pelvis horizontally by up to
+68.4 mm and lowers it by up to 22 mm. A free arm opens opposite the
+shift. During idle a reachable rail takes priority and holds the hand
+in support coordinates. Both grips take priority during case work.
 Ownership changes at the exact scheduled transfer in plan time.
 A disappearing required patch ends the plan and leaves recovery to the
 host. A rejected fit leaves the original route intact.

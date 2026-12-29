@@ -183,12 +183,13 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		twist *= .25
 		pelvis.z -= .023 * unit * load
 		lean += .025 * load
+	var reaction := Vector3.ZERO
 	if supports:
-		var brace: float = state.balance * (1. - crouch)
-		pelvis.y -= .09 * unit * brace
-		pelvis += state.lean * .22 * unit * (1. - crouch)
-		lean += state.lean.z * (1. - crouch)
-		roll -= state.lean.x * (1. - crouch)
+		reaction = state.lean * (1. - crouch)
+		pelvis.y -= .022 * unit * state.balance * (1. - crouch)
+		pelvis += reaction * .38 * unit
+		lean += reaction.z
+		roll -= reaction.x
 	var hips := Basis(Y, yaw) * Basis(Z, tilt)
 	for i in 2:
 		var limb: Dictionary = state.feet[i]
@@ -239,14 +240,15 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		elif kind == &"ladder" or supports:
 			target = state.grips[i]
 		limb.rung = state.hands[i] if kind == &"ladder" else -1
-		_arm(pose, limb, side, a, run, crouch, target)
+		_arm(pose, limb, side, a, run, crouch, target, reaction)
 		if supports and target.get("amount", 0.) >= .99999:
 			limb.grip_error = limb.hand.distance_to(target.point)
 			limb.rail = not pose.has("box") and limb.grip_error < .001
 	return pose
 
 
-func _arm(pose: Dictionary, limb: Dictionary, side: float, swing: float, run: float, crouch: float, target: Dictionary):
+func _arm(pose: Dictionary, limb: Dictionary, side: float, swing: float, run: float, crouch: float,
+		target: Dictionary, reaction: Vector3):
 	var amount: float = target.get("amount", 0.)
 	var turn := .28 * r.swing * swing
 	if amount > 0.:
@@ -258,8 +260,15 @@ func _arm(pose: Dictionary, limb: Dictionary, side: float, swing: float, run: fl
 	var angle := -.1 + swing * r.swing * (.37 + .25 * run) - .51 * run
 	if pose.action == &"seat":
 		angle += .12 * crouch + .29 * sin(crouch * PI)
+	var reach_out := 0.
+	if pose.has("balance") and not pose.has("box"):
+		# Open the free arm opposite the weight shift. Fade out as the
+		# hand commits to a rail so its anchor stays fixed on the deck.
+		reach_out = pose.balance * (1. - amount)
+		spread += reach_out * (.32 + maxf(0., -side * reaction.x) * 2.)
+		angle += reach_out * (.11 - reaction.z * 1.5)
 	var upper := Vector3((spread + .042 + .14 * r.arm_clearance) * side, -cos(angle), sin(angle)).normalized()
-	angle += .26 + 1.05 * run + (.89 if pose.action == &"seat" else .35) * crouch
+	angle += .26 + 1.05 * run + (.89 if pose.action == &"seat" else .35) * crouch + .53 * reach_out
 	var lower := Vector3((spread - .048 - .105 * r.arm_clearance) * side, -cos(angle), sin(angle)).normalized()
 	var elbow: Vector3 = limb.shoulder + upper * r.arm * .535
 	var wrist: Vector3 = elbow + lower * r.arm * .465

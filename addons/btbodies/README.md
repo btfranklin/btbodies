@@ -294,7 +294,12 @@ case use `start_world * body.prop_transform`. At release, store its
 transform relative to the destination support and let that support
 carry it. Use the recorded release time when an update skips the event.
 
-`body.pose.balance` is the normalized brace response. Each side gives
+`body.pose.balance` is the normalized brace response. The hips shift
+and the trunk leans into acceleration and uphill. A free arm opens
+to counterbalance. A `brace` cue on a stationary, level deck softens
+the knees and opens the free arms without favoring a side.
+
+Each side gives
 `support` (empty during swing), `pivot`, `support_normal`, `rail`
 and `grip_error` in metres for a fully engaged grip. Convert landmarks
 with `body.figure.to_global(side.pivot)`. Transform normals with the

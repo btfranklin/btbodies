@@ -227,6 +227,34 @@ func profiles():
 					assert(absf(leg.hip.distance_to(leg.knee) - rig.thigh) < .001)
 
 
+func brace_pose(rig: BTBodies.Motion, acceleration: Vector3, cue: float) -> Dictionary:
+	var plan := Activity.new(rig)
+	assert(plan.idle(2.))
+	var deck := func(t: float):
+		var frame := Transform3D(Basis.IDENTITY, acceleration * (.5 * t * t))
+		return [{"id": "deck", "size": Vector2(3., 4.), "frame": frame, "brace": cue}]
+	assert(plan.ground(deck), plan.last_error)
+	return plan.sample(1.)
+
+
+func directional_brace(rig: BTBodies.Motion):
+	var rest := brace_pose(rig, Vector3.ZERO, 0.)
+	var ready := brace_pose(rig, Vector3.ZERO, 1.)
+	assert(ready.balance > .99 and ready.pelvis.y < rest.pelvis.y)
+	assert(ready.pelvis.slide(UP).is_equal_approx(rest.pelvis.slide(UP)))
+	for axis in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var p := brace_pose(rig, axis * 2., 1.)
+		var shift: Vector3 = Activity.FLIP * (p.pelvis - rest.pelvis)
+		var lean: Vector3 = Activity.FLIP * (p.skull - rest.skull)
+		assert(shift.dot(axis) > absf(shift.y) and lean.dot(axis) > shift.dot(axis))
+		assert(p.sides[0].planted and p.sides[1].planted)
+		if axis.x != 0.:
+			var counter := int(axis.x > 0.)
+			var hand: Vector3 = p.sides[counter].hand - p.sides[counter].shoulder
+			var other: Vector3 = p.sides[1 - counter].hand - p.sides[1 - counter].shoulder
+			assert(absf(hand.x) > absf(other.x))
+
+
 func pivot_on_deck(rig: BTBodies.Motion):
 	var plan := Activity.new(rig)
 	assert(plan.turn(PI))
@@ -257,6 +285,7 @@ func _initialize():
 		BTBodies.Form.GUIDES, BTBodies.Build.BALANCED)
 	hazards(body)
 	split_stance(body.rig)
+	directional_brace(body.rig)
 	pivot_on_deck(body.rig)
 	profiles()
 	terrain(body.rig)

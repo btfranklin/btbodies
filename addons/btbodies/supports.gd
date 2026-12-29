@@ -236,16 +236,25 @@ func _sample(mark: Dictionary, tick: float) -> Dictionary:
 	var u := tick - i
 	var f: Transform3D = frames[i].interpolate_with(frames[j], u)
 	var demand := lerpf(patch.demand[i], patch.demand[j], u)
-	# Differentiate a material point, including tangential acceleration
-	# of a rotating deck. Average over a short, fixed window.
-	var k := clampi(i, 3, maxi(3, frames.size() - 4))
+	# Measure the same point on the deck through translation and rotation.
+	# Interpolate adjacent estimates so a weight shift stays smooth between
+	# recording ticks, even when seeking directly into a stop.
+	var span := mini(6, floori((frames.size() - 1) * .5))
 	var acceleration := Vector3.ZERO
-	if frames.size() >= 7:
+	if span >= 3:
 		var local: Vector3 = mark.local.origin
-		acceleration = ((frames[k+3] * local - frames[k] * local) -
-			(frames[k] * local - frames[k-3] * local)) * (_last / (3. * duration)) ** 2
+		var a := _acceleration(frames, local, i, span)
+		var b := _acceleration(frames, local, j, span)
+		acceleration = a.lerp(b, u)
 	return {"foot": f * mark.local, "frame": f, "patch": patch, "local": mark.local,
 		"demand": demand, "accel": acceleration}
+
+
+func _acceleration(frames: Array, point: Vector3, index: int, span: int) -> Vector3:
+	var k := clampi(index, span, frames.size() - span - 1)
+	var center: Vector3 = frames[k] * point
+	return ((frames[k + span] * point - center) - (center - frames[k - span] * point)) \
+		* (_last / (span * duration)) ** 2
 
 
 ## Express the planned swivel relative to the planted footprint. During
@@ -368,7 +377,10 @@ func ground(c: Dictionary, index: int, t: float, state: Dictionary, hands: int):
 	var balance := maxf(strength, smoothstep(.8, 4., force.length()))
 	balance = maxf(balance, smoothstep(.09, .36, normal.angle_to(UP)) * .68)
 	state.balance = balance
-	state.lean = (force * .048 - normal * .14).slide(UP).limit_length(.20)
+	# Lean into horizontal acceleration and uphill. A brace cue can
+	# strengthen the response without inventing a direction on level ground.
+	var reaction := (force / 9.81 - normal * .45).slide(UP)
+	state.lean = (reaction * lerpf(.50, 1.15, balance)).limit_length(.18)
 	state.grips = [{}, {}]
 	for i in 2:
 		var s: Dictionary = contacts[i]
