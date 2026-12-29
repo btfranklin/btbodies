@@ -103,7 +103,8 @@ func _ladder(c: Dictionary, time: float, state: Dictionary):
 			grips[i].point.y -= height
 
 
-func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = null, index := 0, hands := 3) -> Dictionary:
+func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = null,
+		index := 0, hands := 3, legs_only := false) -> Dictionary:
 	var kind: StringName = c.kind
 	var state := {"root": Transform3D.IDENTITY, "feet": [], "swing": 0., "lateral": 0.,
 		"weight": 0., "run": 0., "bob": 0., "speed": 0.}
@@ -199,6 +200,19 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		var d: Vector3 = limb.ankle - limb.offset - pelvis
 		var high := sqrt(maxf(.001, (r.legs * .995) ** 2 - d.x ** 2 - d.z ** 2))
 		pelvis.y = Motion.soft_min(pelvis.y, limb.ankle.y + high - limb.offset.y, .024)
+	for i in 2:
+		var limb: Dictionary = state.feet[i]
+		var side := i * 2. - 1.
+		limb.hip = pelvis + limb.offset
+		var forward := Basis(Y, limb.foot_yaw * .56).z
+		var pole := forward + side * X * (.06 + .20 * crouch)
+		if kind == &"ladder":
+			# Open the knee outward on high steps to pass between the rails.
+			var lift: float = smoothstep(-.83, -.44, (limb.ankle.y - limb.hip.y) / r.legs)
+			pole += X * side * state.effort * (.33 + 1.6 * lift)
+		limb.knee = Motion.hinge(limb.hip, limb.ankle, pole, r.thigh, r.shin)
+	if legs_only:
+		return {"pelvis": pelvis, "sides": state.feet, "root": state.root}
 	var pose := r.spine(pelvis, yaw, twist, lean, roll)
 	pose.sides = state.feet
 	if supports:
@@ -229,14 +243,6 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	for i in 2:
 		var limb: Dictionary = pose.sides[i]
 		var side := i * 2. - 1.
-		limb.hip = pelvis + limb.offset
-		var forward := Basis(Y, limb.foot_yaw * .56).z
-		var pole := forward + side * X * (.06 + .20 * crouch)
-		if kind == &"ladder":
-			# Open the knee outward on high steps to pass between the rails.
-			var lift: float = smoothstep(-.83, -.44, (limb.ankle.y - limb.hip.y) / r.legs)
-			pole += X * side * state.effort * (.33 + 1.6 * lift)
-		limb.knee = Motion.hinge(limb.hip, limb.ankle, pole, r.thigh, r.shin)
 		var a := side * swing * lerpf(.28, 1., pace)
 		var target := {}
 		if pose.has("box"):

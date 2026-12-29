@@ -38,13 +38,14 @@ func configure(properties: Dictionary, options: Dictionary, pattern: Patterns = 
 	material.set_shader_parameter("view_mode", Patterns.VIEWS.find(options.view))
 
 
-func grid(level: int):
-	lengths.clear()
+# Return whether the attachment meshes must also switch detail.
+func grid(level: int) -> bool:
 	var size: Vector2i = GRID[level - 1]
 	if columns == size.x:
-		return
+		return false
 	columns = size.x
 	rows = size.y
+	lengths.resize(2 * columns)
 	material.set_shader_parameter("columns", columns)
 	material.set_shader_parameter("rows", rows)
 	if not patterns.has(level):
@@ -71,6 +72,7 @@ func grid(level: int):
 		pattern.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		patterns[level] = pattern
 	mesh = patterns[level]
+	return true
 
 
 # One sample for limb and turn lag, one more for root acceleration on a

@@ -22,6 +22,7 @@ func _initialize():
 		check_rail(cloth, pose, belt)
 	check_pack(coat, pose, belt)
 	check_hands()
+	check_history(rig)
 	assert(scarf.wrap.mesh.get_surface_count() == 1)
 	assert(scarf.wrap.transform.origin == pose.collar)
 	coat.free()
@@ -125,3 +126,35 @@ func check_hands():
 					tested += 1
 		assert(tested > 0)
 	wear.free()
+
+
+# The fabric reads the same landmarks as the full animation, even across
+# a cycle boundary or a change of support on the moving deck.
+func check_history(rig: BTBodies.Motion):
+	var wear := Wardrobe.new(rig, {})
+	var course := preload("res://examples/gangway/course.gd").new(rig, true, true, true)
+	var route := preload("res://examples/route.gd").build(rig)
+	for phase in [0., .05, .37, .92, 1.]:
+		var walk := wear.history(rig.walk(phase), null, 0., phase)
+		var lift := wear.history(rig.lift(phase), null, 0., phase)
+		for ago in [.08, .16]:
+			check_landmarks(walk.call(ago), rig.walk(fposmod(phase - ago / rig.period, 1.)))
+			check_landmarks(lift.call(ago), rig.lift(fposmod(phase - ago / 4., 1.)))
+	for plan: BTBodies.Activity in [route, course.plan]:
+		for clip in plan.clips:
+			for offset in [0., .5 * clip.seconds, clip.seconds]:
+				var t: float = clip.start + offset
+				var sample := wear.history(plan.sample(t), plan, t, 0.)
+				for ago in [.08, .16]:
+					var expected := plan.sample(maxf(0., t - ago))
+					var actual: Dictionary = sample.call(ago)
+					assert(actual.displacement == expected.displacement)
+					check_landmarks(actual, expected)
+	wear.free()
+
+
+func check_landmarks(actual: Dictionary, expected: Dictionary):
+	assert(actual.pelvis == expected.pelvis)
+	for side in 2:
+		assert(actual.sides[side].hip == expected.sides[side].hip)
+		assert(actual.sides[side].knee == expected.sides[side].knee)

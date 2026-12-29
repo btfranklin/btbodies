@@ -104,11 +104,11 @@ func history(pose: Dictionary, plan, time: float, phase: float) -> Callable:
 	return func(ago: float) -> Dictionary:
 		if not samples.has(ago):
 			if plan:
-				samples[ago] = plan.sample(maxf(0., time - ago))
+				samples[ago] = plan.sample_legs(maxf(0., time - ago))
 			elif pose.has("box"):
-				samples[ago] = rig.lift(fposmod(phase - ago / 4., 1.))
+				samples[ago] = rig.lift_legs(fposmod(phase - ago / 4., 1.))
 			else:
-				samples[ago] = rig.walk(fposmod(phase - ago / rig.period, 1.))
+				samples[ago] = rig.walk_legs(fposmod(phase - ago / rig.period, 1.))
 		return samples[ago]
 
 

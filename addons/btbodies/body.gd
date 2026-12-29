@@ -414,7 +414,7 @@ func _refresh():
 		human.material.set_shader_parameter("torso_visible", torso)
 		human.apply(pose, phase, torso and figure.show_upper_neck, unit)
 		if wardrobe and torso:
-			wardrobe.apply(pose, active_detail, human.material, figure.human_coverage(), get_head(),
+			wardrobe.apply(pose, active_detail, human.material, coverage, get_head(),
 				outfit, coat_motion, cutaway, wardrobe.history(pose, activity, elapsed, phase))
 
 

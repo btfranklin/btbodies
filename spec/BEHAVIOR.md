@@ -576,7 +576,11 @@ The [coat](../addons/btbodies/wear/tails.gd) pins two panels to the belt.
 The [scarf](../addons/btbodies/wear/scarf.gd) has a neck wrap and two
 unequal ends. Each uses 96, 48 or 32 grid nodes at close, medium or
 far detail. Both sample leg and turn motion 160 ms earlier. On a route
-they also sample at 80 ms to estimate acceleration. An abrupt discontinuity
+they also sample at 80 ms to estimate acceleration. Both garments share
+the earlier poses for one update. History uses the same leg solution as
+the full pose, including changes of support and load. It skips the spine,
+arm and grip solves. The current pose still includes all joints.
+An abrupt discontinuity
 settles the cloth. A fixed pose settles within the history interval.
 Walk and lift wrap at the loop boundary. Planned activity clamps at its
 start. Disabling cloth motion keeps the pose and contact projections.

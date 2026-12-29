@@ -368,6 +368,29 @@ place so the camera, depth bands and detail settings remain comparable.
 
 ## Clothing review
 
+### Measure moving garments
+
+Run the [headless garment benchmark](../tools/profile_garments.gd) on
+both checkouts with the same Godot binary. Copy the script into the
+earlier checkout if needed. Alternate the order of the builds and
+pause other tests and renders while measuring.
+
+```sh
+godot --headless --script tools/profile_garments.gd
+godot --headless --script tools/profile_garments.gd -- --route
+```
+
+The first run measures independent walk cycles. The second samples the
+full route at staggered phases. Both time the current pose, belt frame,
+history and moving canvas coat and scarf for 1, 8, 32 and 64 people.
+The script rotates through close, medium and far detail by person.
+Each of three passes warms up twice and reports median and 95th percentile
+milliseconds across 24 updates. The results exclude generation, skinning,
+equipment, heads and drawing. Use the [crowd trial](#runtime-skinning)
+for rendered frame times.
+
+### Compare garment renders
+
 For paired garments, copy [the capture driver](../tools/garment_film.gd)
 into the earlier checkout and use the same renderer and absolute frames
 directory in both. Run the first command there and the others in the

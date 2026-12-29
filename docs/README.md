@@ -28,6 +28,7 @@ and limits of the current implementation.
   [source geometry](development.md#source-geometry) and [workshop dependencies](development.md#btfaces-and-the-workshop).
 - [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
   and [profile loading and crowds](development.md#runtime-skinning).
+- [Measure moving garments](development.md#measure-moving-garments) in isolation.
 - Run the [movement](development.md#movement-review), [clothing](development.md#clothing-review),
   [mechanical](development.md#mechanical-review) or [gangway](development.md#gangway-review) comparisons.
 

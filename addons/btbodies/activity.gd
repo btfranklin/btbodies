@@ -227,6 +227,16 @@ func at(seconds: float) -> Dictionary:
 
 
 func sample(seconds: float, brace_legs := false, hands := 3) -> Dictionary:
+	return _sample(seconds, brace_legs, hands, false)
+
+
+## A history sample needs hips, knees and displacement. Keep support
+## and load corrections but stop before solving the upper body.
+func sample_legs(seconds: float) -> Dictionary:
+	return _sample(seconds, false, 3, true)
+
+
+func _sample(seconds: float, brace_legs: bool, hands: int, legs_only: bool) -> Dictionary:
 	var c := at(seconds)
 	if c.is_empty():
 		return {}
@@ -236,12 +246,14 @@ func sample(seconds: float, brace_legs := false, hands := 3) -> Dictionary:
 		var u: float = (t - c.withdraw) / (c.seconds - c.withdraw)
 		t = c.withdraw * (1. - smoothstep(0., 1., u)) + (c.seconds - c.withdraw) * u * (1. - u) ** 2
 		t = minf(t, c.original * .54)
-	var pose := _solver.solve(c, t, brace_legs, supports, clips.find(c) if supports else 0, hands)
+	var pose := _solver.solve(c, t, brace_legs, supports, clips.find(c) if supports else 0, hands, legs_only)
+	pose.displacement = convert_frame(c.frame * pose.root)
+	if legs_only:
+		return pose
 	# Compare in plan time. Subtraction can round the exact transfer
 	# instant to the previous side of the boundary in a later clip.
 	if c.has("transfer"):
 		pose.held = not c.has("withdraw") and (minf(seconds, duration) >= c.transfer) != c.held
-	pose.displacement = convert_frame(c.frame * pose.root)
 	pose.has_prop = pose.has("box") and not (c.get("removed", false) and seconds >= c.start + c.withdraw)
 	if pose.has_prop:
 		pose.prop_transform = pose.displacement * convert_frame(Transform3D(pose.get("box_basis", Basis.IDENTITY), pose.box))

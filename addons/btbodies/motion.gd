@@ -115,61 +115,51 @@ static func curve(x: float, knots: Array) -> float:
 	return knots.back()[1]
 
 
+# Cubic curves for the stationary heel, ball and toe pivots and free swing.
+# The same four knot tables apply on both sides and at every sample.
+const STEP_PITCH := [
+	[0., 16., -40.],
+	[.115, 0., 0.],
+	[.35, 0., 0.],
+	[.5, -17., -245.],
+	[.60, -46., -205.],
+	[.65, -51., 0.],
+	[.8, -9., 245.],
+	[.96, 17., 0.],
+	[1., 16., -40.]
+]
+const STEP_BEND := [
+	[0., 0., 0.],
+	[.35, 0., 0.],
+	[.50, 17., 245.],
+	[.55, 26., 0.],
+	[.6, 14., -250.],
+	[.70, 0., 0.],
+	[1., 0., 0.]
+]
+const STEP_TRAVEL := [
+	[0., 0., -1.],
+	[.60, -.60, -1.],
+	[.65, -.629, 0.],
+	[.79, -.272, 4.15],
+	[.96, .021, 0.],
+	[1., 0., -1.]
+]
+const STEP_LIFT := [
+	[0., 0., 0.],
+	[.6, 0., 0.],
+	[.70, .030, 0.],
+	[.81, .017, 0.],
+	[.90, .028, 0.],
+	[1., 0., 0.]
+]
+
+
 func step(p: float, side: float) -> Dictionary:
-	var pitch := deg_to_rad(
-		curve(
-			p,
-			[
-				[0., 16., -40.],
-				[.115, 0., 0.],
-				[.35, 0., 0.],
-				[.5, -17., -245.],
-				[.60, -46., -205.],
-				[.65, -51., 0.],
-				[.8, -9., 245.],
-				[.96, 17., 0.],
-				[1., 16., -40.]
-			]
-		)
-	)
-	var bend := deg_to_rad(
-		curve(
-			p,
-			[
-				[0., 0., 0.],
-				[.35, 0., 0.],
-				[.50, 17., 245.],
-				[.55, 26., 0.],
-				[.6, 14., -250.],
-				[.70, 0., 0.],
-				[1., 0., 0.]
-			]
-		)
-	)
-	# Use heel, ball, then toe as stationary pivots. During swing interpolate
-	# the unrolled footprint in the moving root frame.
-	var travel := curve(
-		p,
-		[
-			[0., 0., -1.],
-			[.60, -.60, -1.],
-			[.65, -.629, 0.],
-			[.79, -.272, 4.15],
-			[.96, .021, 0.],
-			[1., 0., -1.]
-		]
-	)
-	var lift := curve(
-		p,
-		[
-			[0., 0., 0.],
-			[.6, 0., 0.],
-			[.70, .030, 0.],
-			[.81, .017, 0.],
-			[.90, .028, 0.],
-			[1., 0., 0.]
-		]
-	)
+	var pitch := deg_to_rad(curve(p, STEP_PITCH))
+	var bend := deg_to_rad(curve(p, STEP_BEND))
+	var travel := curve(p, STEP_TRAVEL)
+	var lift := curve(p, STEP_LIFT)
 	var heel := Vector3(
 		side * (.5 * track + .015 * sin(PI * clampf((p - .6) / .4, 0., 1.)) ** 2),
 		lift * height / 1.74,
@@ -199,7 +189,8 @@ static func soft_min(a: float, b: float, margin: float) -> float:
 	return minf(a, b) - k * k / (4. * margin)
 
 
-func walk(cycle: float) -> Dictionary:
+## The lower-body solution can be sampled on its own for motion history.
+func walk_legs(cycle: float) -> Dictionary:
 	var t := TAU * fposmod(cycle, 1.)
 	var weight := -sin(t - .14)
 	var pelvis := Vector3(
@@ -218,12 +209,23 @@ func walk(cycle: float) -> Dictionary:
 		var limit := sqrt((legs * .998) ** 2 - delta.x ** 2 - delta.z ** 2)
 		pelvis.y = soft_min(pelvis.y, limb.ankle.y + limit - offset.y, .019)
 		sides.append(limb)
-	var body := spine(pelvis, .165 * cos(t), -.145 * cos(t - .30), forward_lean, -.032 * weight)
 	for i in 2:
 		var limb: Dictionary = sides[i]
 		var side := 2. * i - 1.
 		limb.hip = pelvis + limb.offset
 		limb.knee = hinge(limb.hip, limb.ankle, FORWARD + .06 * side * RIGHT, thigh, shin)
+	return {"pelvis": pelvis, "sides": sides}
+
+
+func walk(cycle: float) -> Dictionary:
+	var lower_body := walk_legs(cycle)
+	var sides: Array = lower_body.sides
+	var t := TAU * fposmod(cycle, 1.)
+	var weight := -sin(t - .14)
+	var body := spine(lower_body.pelvis, .165 * cos(t), -.145 * cos(t - .30), forward_lean, -.032 * weight)
+	for i in 2:
+		var limb: Dictionary = sides[i]
+		var side := 2. * i - 1.
 		var a := side * cos(t - .24)
 		var angle := -.133 + .33 * swing * a
 		var flex := .32 + .145 * side * cos(t - .73)
@@ -327,19 +329,42 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 	}
 
 
-## Squat and lift a case from a low stand. The grip remains closed throughout.
-func lift(cycle: float) -> Dictionary:
+func lift_legs(cycle: float) -> Dictionary:
 	var t := fposmod(cycle, 1.)
 	var rise := smoothstep(.06, .44, t) - smoothstep(.56, .94, t)
-	var extension := smoothstep(.10, .46, t) - smoothstep(.54, .90, t)
 	var size := height / 1.74
 	var pelvis := Vector3(
 		0,
 		legs * .98 + foot * ANKLE_HEIGHT - .34 * size * (1. - rise),
 		-.188 * size * (1. - rise) - .03
 	)
+	var sides := []
+	for i in 2:
+		var side := 2. * i - 1.
+		var heel := Vector3(.149 * size * side, 0, -foot * ANKLE_OFFSET)
+		var ankle := heel + foot * Vector3(0, ANKLE_HEIGHT, ANKLE_OFFSET)
+		var hip := pelvis + RIGHT * side * width * .5
+		var knee := hinge(hip, ankle, FORWARD + .27 * side * RIGHT, thigh, shin)
+		sides.append({
+			"hip": hip,
+			"knee": knee,
+			"ankle": ankle,
+			"heel": heel,
+			"ball": heel + FORWARD * foot * BALL_OFFSET,
+			"toe": heel + FORWARD * foot
+		})
+	return {"pelvis": pelvis, "sides": sides, "rise": rise}
+
+
+## Squat and lift a case from a low stand. The grip remains closed throughout.
+func lift(cycle: float) -> Dictionary:
+	var lower_body := lift_legs(cycle)
+	var rise: float = lower_body.rise
+	var t := fposmod(cycle, 1.)
+	var extension := smoothstep(.10, .46, t) - smoothstep(.54, .90, t)
+	var size := height / 1.74
 	var lean := lerpf(.83, .047, extension)
-	var body := spine(pelvis, 0., 0., lean, 0.)
+	var body := spine(lower_body.pelvis, 0., 0., lean, 0.)
 	var case_pos := Vector3(0., .43 + .535 * rise, .445 - .141 * extension) * size
 	body.box = case_pos
 	body.neck = body.collar + Vector3(0, cos(.5 * lean), sin(.5 * lean)) * height * .046
@@ -349,28 +374,16 @@ func lift(cycle: float) -> Dictionary:
 		body.chest.transposed() * (case_pos + UP * Grip.CENTER.y * .001 * size - body.collar)
 	)
 	var turn := smoothstep(0., PI * .5, atan2(reach.z, -reach.y))
-	body.sides = []
+	body.sides = lower_body.sides
 	for i in 2:
 		var side := 2. * i - 1.
-		var heel := Vector3(.149 * size * side, 0, -foot * ANKLE_OFFSET)
-		var ankle := heel + foot * Vector3(0, ANKLE_HEIGHT, ANKLE_OFFSET)
-		var hip := pelvis + RIGHT * side * width * .5
-		var knee := hinge(hip, ankle, FORWARD + .27 * side * RIGHT, thigh, shin)
+		var limb: Dictionary = body.sides[i]
 		var grip := case_pos + Grip.center(side, size)
-		var limb := {
-			"hip": hip,
-			"knee": knee,
-			"ankle": ankle,
-			"heel": heel,
-			"ball": heel + FORWARD * foot * BALL_OFFSET,
-			"toe": heel + FORWARD * foot,
-			"hand": grip
-		}
+		limb.hand = grip
 		place_shoulder(body, limb, side, turn)
 		# The bar fixes the palm. Solve the arm to the wrist so the elbow
 		# can swing out without rolling the fingers off the handle.
 		limb.wrist = grip + profile.wrist_offset() * Vector3(side, 1., 1.) * (.001 * size)
 		var pole := Vector3(side * lerpf(1.32, .91, extension), 0., -.8)
 		limb.elbow = hinge(limb.shoulder, limb.wrist, pole, arm * .535, arm * .465)
-		body.sides.append(limb)
 	return body
