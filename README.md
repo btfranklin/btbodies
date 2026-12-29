@@ -4,7 +4,10 @@
 
 BTBodies generates humanoids and animates them in Godot 4.8 or later.
 Give a skeleton and a robot the same [Seedpath](https://github.com/btfranklin/seedpath)
-identity to see the same gait expressed by bones and hydraulic linkages.
+identity to compare the same stride on articulated bones, hydraulic
+cylinders, rotary drives and four-bar linkages.
+Use [Structure](docs/workshop.md#structure) to swap an arm or leg,
+fit a brace or inspect how losing a contact changes the available actions.
 Use the joint guide to inspect the motion underneath. Adjust
 [proportions](docs/workshop.md#proportions), posture and gait for each
 person, or let the seed choose them.

@@ -282,6 +282,7 @@ func place_shoulder(body: Dictionary, limb: Dictionary, side: float, turn: float
 	limb.finger_taper = profile.values.finger_taper
 	limb.foot_breadth = profile.foot_breadth
 	limb.toe_taper = profile.values.toe_taper
+	limb.arch = profile.values.arch
 	var bones := Girdle.solve(turn, 0., width_ratio, profile.shoulder_drop)
 	var frame: Basis = body.chest.scaled_local(Vector3(side, 1., 1.))
 	var rest: Vector3 = body.collar + frame.x * span * .5

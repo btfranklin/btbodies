@@ -3,6 +3,8 @@ extends Node3D
 const Figure := preload("anatomy.gd")
 const HeadAttachment := preload("head_attachment.gd")
 const Activity := preload("activity.gd")
+const Structure := preload("structure.gd")
+signal support_lost(socket: String, released_prop: Variant)
 signal contact(kind: StringName, side: int, time: float)
 
 var activity: Activity
@@ -36,6 +38,16 @@ var phase := 0.
 var lifting := false
 var playing := false
 var pose: Dictionary
+var machine: Dictionary:
+	get:
+		return figure.machine
+var limbs: Dictionary:
+	get:
+		return figure.limbs
+var last_error := ""
+var supported_only: bool:
+	get:
+		return not supports("walk")
 var _attachment: HeadAttachment
 const Wardrobe := preload("wear/wardrobe.gd")
 const Outfit := Wardrobe.Outfit
@@ -61,7 +73,101 @@ func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
 	figure.rotation.y = PI
 	add_child(figure)
 	figure.form = form
+	figure.machine = Structure.resolve(rig.seed, {})
 	seek(0.)
+
+
+func configure_machine(parts: Dictionary) -> bool:
+	var result := Structure.resolve(rig.seed, parts)
+	if result.is_empty():
+		last_error = "No frame accepts that combination of machine parts."
+		return false
+	last_error = ""
+	figure.machine = result
+	_refresh()
+	return true
+
+
+func supports(action: String) -> bool:
+	return Structure.supports(limbs, action)
+
+
+func set_limb(socket: String, kind: String, state := "intact") -> bool:
+	var result := Structure.change(limbs, socket, kind, state)
+	if result.is_empty():
+		last_error = "Invalid socket, material or condition for " + socket
+		return false
+	last_error = ""
+	figure.limbs = result
+	var blocked := not Structure.accepts(limbs, activity) if activity else (
+		not pose.has("action") and not supports("lift" if lifting else "walk")
+	)
+	if blocked:
+		var released: Variant = null
+		if pose.get("held", lifting):
+			released = prop_transform
+		park()
+		support_lost.emit(socket, released)
+	elif activity:
+		seek_time(elapsed)
+	elif pose.has("action"):
+		park()
+	else:
+		seek(phase)
+	return true
+
+
+## Body-local socket, hinge or end-effector frame. The socket remains
+## available for a replacement even after the limb has been removed.
+func limb_frame(socket: String, site := "mount") -> Variant:
+	var index := Structure.SOCKETS.find(socket)
+	if index < 0 or site not in ["mount", "hinge", "tip"]:
+		return null
+	var state: String = limbs[socket].state
+	if (state == "missing" and site != "mount") or (site == "tip" and state.begins_with("missing")):
+		return null
+	var side := index % 2
+	var arm := index < 2
+	var l: Dictionary = pose.sides[side]
+	var joints := Human.Binding.frames(pose)
+	var first := 3 + side * Human.Binding.SIDE
+	var target := joints[first + (5 if arm else 0) + int(site == "hinge")]
+	if site == "tip":
+		target = joints[first + (7 if arm else 3)]
+		target.origin = l.hand if arm else l.ball
+	return Activity.convert_frame(target)
+
+
+func park() -> void:
+	activity = null
+	playing = false
+	lifting = false
+	elapsed = 0.
+	phase = 0.
+	prop_transform = Transform3D.IDENTITY
+	var rest := Activity.new(rig)
+	rest.idle(1.)
+	pose = rest.sample(0.)
+	pose.displacement = displacement
+	_apply_locks()
+	_refresh()
+
+
+func _apply_locks():
+	for i in 2:
+		if limbs[Structure.SOCKETS[i]].state != "locked":
+			continue
+		# The shoulder still swings. The elbow brace fixes flexion at 52°.
+		var l: Dictionary = pose.sides[i]
+		var upper: Vector3 = (l.elbow - l.shoulder).normalized()
+		var axis := Vector3.RIGHT.slide(upper).normalized()
+		var lower := upper.rotated(axis, deg_to_rad(-52.))
+		var rotation := Basis(Quaternion((l.wrist - l.elbow).normalized(), lower))
+		var palm: Vector3 = l.hand - l.wrist
+		l.wrist = l.elbow + lower * rig.arm * .465
+		l.hand = l.wrist + rotation * palm
+		if l.has("hand_basis"):
+			l.hand_basis = rotation * l.hand_basis
 
 
 func dress(recipe: String) -> bool:
@@ -123,31 +229,46 @@ func detach_head() -> Node3D:
 	return head
 
 
-func walk() -> void:
-	lifting = false
+func walk() -> bool:
+	return _start_cycle(false)
+
+
+func lift() -> bool:
+	return _start_cycle(true)
+
+
+func _start_cycle(load_case: bool) -> bool:
+	if not supports("lift" if load_case else "walk"):
+		last_error = "This cycle needs working limbs at each contact."
+		return false
+	lifting = load_case
 	playing = true
-	seek(0.)
+	return seek(0.)
 
 
-func lift() -> void:
-	lifting = true
-	playing = true
-	seek(0.)
-
-
-func seek(cycle: float) -> void:
+func seek(cycle: float) -> bool:
+	if not is_finite(cycle) or not supports("lift" if lifting else "walk"):
+		last_error = "This cycle is unavailable."
+		return false
+	last_error = ""
 	activity = null
 	displacement = Transform3D.IDENTITY
 	prop_transform = Transform3D.IDENTITY
 	elapsed = 0.
 	phase = fposmod(cycle, 1.)
 	pose = rig.lift(phase) if lifting else rig.walk(phase)
+	if lifting:
+		prop_transform.origin = Activity.FLIP * pose.box
+	_apply_locks()
 	_refresh()
+	return true
 
 
 func follow(plan: Activity) -> bool:
-	if not plan or plan.rig != rig or plan.clips.is_empty():
+	if not plan or plan.rig != rig or plan.clips.is_empty() or not Structure.accepts(limbs, plan):
+		last_error = "This plan needs a matching rig and working contact points."
 		return false
+	last_error = ""
 	activity = plan
 	playing = true
 	lifting = false
@@ -159,9 +280,15 @@ func follow(plan: Activity) -> bool:
 func seek_time(seconds: float) -> void:
 	if not activity or not is_finite(seconds):
 		return
+	# A caller can extend the plan after follow().
+	if not Structure.accepts(limbs, activity):
+		park()
+		last_error = "The changed plan needs an unavailable contact."
+		return
 	elapsed = clampf(seconds, 0., activity.duration)
 	phase = elapsed / activity.duration
-	pose = activity.sample(elapsed)
+	pose = activity.sample(elapsed, supported_only)
+	_apply_locks()
 	displacement = pose.displacement
 	prop_transform = pose.get("prop_transform", Transform3D.IDENTITY)
 	_refresh()
@@ -173,6 +300,8 @@ func advance(seconds: float) -> void:
 	var start := elapsed
 	var plan := activity
 	seek_time(start + seconds)
+	if not activity:
+		return
 	if elapsed >= plan.duration:
 		playing = false
 	for event in plan.events:
@@ -239,41 +368,40 @@ func _update_detail():
 func _refresh():
 	var unit := rig.height / 1.74
 	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit))
+	var torso := figure.form == Figure.Form.HUMAN
 	if wardrobe:
-		wardrobe.visible = figure.form == Figure.Form.HUMAN
-	if figure.form != Figure.Form.HUMAN:
-		if human:
-			human.hide()
-		figure.pose(pose, unit)
-		return
-	if not human:
+		wardrobe.visible = torso
+	var coverage := figure.human_coverage()
+	var skin := torso or coverage != Vector4.ZERO
+	if skin and not human:
 		var cache: Cache = _cache.get_ref()
 		if not cache:
 			cache = Cache.new()
 		human = Human.new(cache.acquire(rig), unit)
 		figure.add_child(human)
 		human.set_tone(skin_color)
-	if not human.visible or figure.cursor:
-		for piece in figure.pool:
-			piece.hide()
-		figure.cursor = 0
-		figure.actuators.clear()
-		human.show()
+	if human:
+		human.visible = skin
 	_update_detail()
-	if _onscreen:
-		human.apply(pose, phase, figure.show_upper_neck, unit)
-		if wardrobe:
+	figure.visible = _onscreen
+	if not _onscreen:
+		return
+	figure.level = active_detail
+	figure.pose(pose, unit)
+	if skin:
+		human.material.set_shader_parameter("coverage", coverage)
+		human.material.set_shader_parameter("torso_visible", torso)
+		human.apply(pose, phase, torso and figure.show_upper_neck, unit)
+		if wardrobe and torso:
 			wardrobe.apply(self, get_head())
 
 
 func _refresh_visibility():
-	var refresh := not _onscreen
+	var visible_before := _onscreen
 	var level := active_detail
 	_update_detail()
-	if (refresh or level != active_detail) and _onscreen and human and figure.form == Figure.Form.HUMAN:
-		human.apply(pose, phase, figure.show_upper_neck, rig.height / 1.74)
-		if wardrobe:
-			wardrobe.apply(self, get_head())
+	if visible_before != _onscreen or level != active_detail:
+		_refresh()
 
 
 func _process(delta: float) -> void:
@@ -281,5 +409,5 @@ func _process(delta: float) -> void:
 		advance(delta)
 	elif playing:
 		seek(phase + delta / (4. if lifting else rig.period))
-	elif figure.form == Figure.Form.HUMAN:
+	else:
 		_refresh_visibility()

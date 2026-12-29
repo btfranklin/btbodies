@@ -66,7 +66,11 @@ func build():
 		model.rotation.y = PI
 		model.skin_color = head.skin_color
 		model.attach_head(head, .91)
-		if outfit_recipe != "base":
+		if outfit_recipe == "mixed":
+			model.dress("coat")
+			model.set_limb("left_arm", "mechanical")
+			model.set_limb("right_leg", "mechanical")
+		elif outfit_recipe != "base":
 			model.dress(outfit_recipe)
 		head.set_pose("resting")
 		views.append(view)
@@ -111,7 +115,7 @@ func run():
 		printerr("Pass an output directory after --")
 		quit(1)
 		return
-	if args.size() > 1 and args[1] in BTBodies.Outfit.RECIPES:
+	if args.size() > 1 and (args[1] == "mixed" or args[1] in BTBodies.Outfit.RECIPES):
 		outfit_recipe = args[1]
 		args.remove_at(1)
 	build()

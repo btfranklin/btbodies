@@ -126,7 +126,7 @@ sets the width of the rib cage. Each side uses the [reach calculation](#reach-an
 in the chest frame, scaled to the build and mirrored for the opposite
 side. The clavicle pivots at the sternum and the scapula carries the
 socket. The skeleton draws them as separate rigid pieces. The robot
-connects the same socket to a fixed engine mount.
+connects the same socket to the selected frame.
 
 During a walk the arm swing drives the two shoulders in opposite
 directions. For a lift the solver measures the forward angle from the
@@ -144,12 +144,69 @@ from solver space to body space. For example, a prop beside the body can
 use `body.figure.to_global(body.pose.box)` for the case center during a lift.
 The case, contact marks and floor belong to the workshop.
 
-The robot measures the hinge plane from each pose. Two fixed-length
-pieces slide along the line between their mounting pins. The hoses bend
-along prescribed arcs. The simulation does not model hydraulic forces or
-cable collisions. Skeletons have simplified extremities.
-The three rigid forms pool mesh instances and share immutable part geometry.
-Each body owns its own pose and playback clock.
+## Mechanical and skeletal assemblies
+
+The [structure resolver](../addons/btbodies/structure.gd) starts at
+`body/machine`. It filters the available frame families against all
+explicit choices. It selects a compatible frame on the `frame` stream,
+then each available part on its own named stream under that family.
+An empty candidate set fails before changing the instance. Across
+`port/00` through `port/255` in world 2857927792, forcing each family
+produced 199 hydraulic, 213 rotary and 203 linkage configurations.
+This count uses the structural dictionaries alone. Some differences,
+such as pin placement, are easier to see in motion than in silhouette.
+
+The [machine renderer](../addons/btbodies/machine.gd) follows the
+shoulders, spine, pelvis and limb lengths of the same pose. The
+[hinge solver](../addons/btbodies/mechanism.gd) uses the cross product
+of the two segments with opposite signs for knees and elbows.
+Hydraulic pins are fixed in their respective segment frames. The
+barrel and rod retain their lengths while their overlap changes.
+Rotary stators share the pivot with their output discs. The marks on
+the discs follow the lower segment. On the open frame a pair of equal
+cranks drives a tie parallel to the two bearings on the upper rail.
+
+A hose joins two fittings beyond the moving drive. The chord changes
+as the hinge folds. A bisection solve sets the angle of a 182 mm arc
+from the ratio of chord to arc length. The loop bows away from the
+hardware. The nominal 5 mm tube radius, offsets and length scale with
+height relative to 1.74 m. Close detail uses twelve segments, medium
+uses six and far omits the line. The plate and contact motion remains
+the same. The [form sweep](../tests/forms_check.gd) samples 93,312
+drive poses on the route and lift with both pelvic presets, both
+sides, six builds and six drives. Maximum sampled flexion was 156.26°
+at the elbow and 106.79° at the knee. Minimum piston overlap was
+28.32 mm, compression reserve 18.38 mm and signed lever arm 11.88 mm.
+A separate sweep at one-degree intervals covers 0° through 164° at
+the elbow and 0° through 140° at the knee. Including these cases
+lowers the minima to 26.28 mm overlap, 16.55 mm reserve and 4.37 mm
+lever arm. At reference scale the minimum bend radius on the route
+and lift was 62.57 mm.
+The close polyline lost at most 0.45 mm of length. Its outer surface
+cleared the moving drive's outboard plane by at least 10 mm within
+rounding. This local clearance check does not cover contact with
+the other limb, gear or scenery. No forces are simulated.
+
+The [extremities](../addons/btbodies/extremities.gd) use four shared
+bone profiles with independent rigid placements. Each hand has eight
+carpals, five metacarpals and fourteen phalanges, including the opposing
+thumb. Each foot has seven tarsals, five metatarsals and fourteen
+phalanges. The heel supports the arch and the toes follow the ball
+through roll. In the [contact checks](../tests/check_extremities.gd)
+closed finger clearance was 0.27–0.50 mm and sole clearance was
+0.12–0.49 mm at reference scale. Far skeletons retain the hands and
+feet and simplify the small spinal processes.
+
+The [socket API](../addons/btbodies/README.md#machine-frames-and-limb-sockets)
+uses the same joint frames as the skin. The material masks replaced or
+missing sections per side. Socket covers and end caps close the visible
+interface. Each instance owns its choices, playback state and pooled
+mesh nodes. Immutable geometry is shared. A splint preserves movement.
+A lock limits the joint and available tasks. With leg support the
+idle solver holds the pelvis fixed while the upper body moves.
+The [assembly checks](../tests/check_structure.gd) exercise mirrored
+replacements, equipment, form and detail changes, contact loss,
+independent instances and all ten moving BTFaces layouts.
 
 ## Workshop skin studies
 
@@ -229,7 +286,7 @@ arm. Multiply all distances by the body's height divided by 1.74 m.
 The four fingers use three links each. The generator locates joints
 where successive tangents to a cylinder padded by the finger radius
 meet. The thumb approaches from across the palm. The skeleton uses
-all five chains and the robot uses three fingers and a thumb. The
+all five chains. Robot hands use two to four fingers and a thumb. The
 [workshop](../docs/workshop.md#wrist-and-hand) also animates the
 approach, staggered curl and release with fixed segment lengths.
 

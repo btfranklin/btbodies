@@ -7,6 +7,7 @@ const FPS := 24
 const WALK := 36
 const TOTAL := 2 * WALK + 4 * FPS + 1
 var outfit_recipe := "base"
+var machines := false
 var models: Array[BTBodies.Body] = []
 var views: Array[View] = []
 var caption: Label
@@ -41,9 +42,9 @@ func build(first: int, revision: String):
 		var id := "port/%02d" % (i + first)
 		var person := Seedpath.create(WORLD).child("person", id)
 		var build_index := person.child("body", "build").random().below(BTBodies.Motion.TYPES.size())
-		var model := generator.generate(person, BTBodies.Form.HUMAN, build_index)
+		var model := generator.generate(person, BTBodies.Form.ROBOT if machines else BTBodies.Form.HUMAN, build_index)
 		var rig := model.rig
-		var head := faces.generate_portrait(person)
+		var head := faces.generate_portrait(person) if not machines else null
 		var x := 8 + i * (PANEL.x + 8)
 		var panel := SubViewportContainer.new()
 		panel.position = Vector2(x, 44)
@@ -58,11 +59,16 @@ func build(first: int, revision: String):
 		viewport.add_child(view)
 		view.add_child(model)
 		model.rotation.y = PI
-		model.skin_color = head.skin_color
-		model.attach_head(head, .91)
-		if outfit_recipe != "base":
-			model.dress(outfit_recipe)
-		head.set_pose("resting")
+		if head:
+			model.skin_color = head.skin_color
+			model.attach_head(head, .91)
+			if outfit_recipe == "mixed":
+				model.dress("coat")
+				model.set_limb("left_arm", "mechanical")
+				model.set_limb("right_leg", "mechanical")
+			elif outfit_recipe != "base":
+				model.dress(outfit_recipe)
+			head.set_pose("resting")
 		models.append(model)
 		views.append(view)
 		label(x + 4, 509, id, Color("75e1cb"))
@@ -89,7 +95,8 @@ func sample(frame: int):
 		view.camera.size = 2.17
 		view.transform = Transform3D(angle, angle * -focus)
 		model.seek(phase)
-		model.get_head().sample_at(t)
+		if model.get_head():
+			model.get_head().sample_at(t)
 		view.draw_stage(model.pose, rig.height / 1.74, 0. if lift else phase * rig.stride)
 
 
@@ -99,7 +106,10 @@ func run():
 		printerr("Pass output directory, revision label and row (0–4) after --")
 		quit(1)
 		return
-	if args.size() > 3 and args[3] in BTBodies.Outfit.RECIPES:
+	if args.size() > 3 and args[3] == "machines":
+		machines = true
+		args.remove_at(3)
+	if args.size() > 3 and (args[3] == "mixed" or args[3] in BTBodies.Outfit.RECIPES):
 		outfit_recipe = args[3]
 		args.remove_at(3)
 	build(args[2].to_int() * 5, args[1])

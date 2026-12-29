@@ -1,7 +1,6 @@
 # Future work
 
-The [BTBodies design](BTBODIES_DESIGN.md) gives the implementation order,
-acceptance checks and rendered comparisons for the remaining tranche.
-The [generation contract](../spec/BEHAVIOR.md) describes current behavior.
-
-6. [Mechanical and skeletal refinement](BTBODIES_DESIGN.md#6-mechanical-and-skeletal-refinement)
+All six stages of the [BTBodies design](BTBODIES_DESIGN.md) are implemented.
+There are no outstanding proposals from that plan. See the
+[generation contract](../spec/BEHAVIOR.md) for the supported behavior,
+measurements and limits.

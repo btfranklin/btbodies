@@ -1,0 +1,178 @@
+extends SceneTree
+const Structure := BTBodies.Structure
+const Route := preload("res://examples/route.gd")
+const WORLD := 2857927792
+var generator := BTBodies.new()
+var lost := []
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func run():
+	var parent := Node3D.new()
+	parent.transform = Transform3D(Basis(Vector3.UP, .91), Vector3(-1., .1, 7.))
+	root.add_child(parent)
+	var seed := Seedpath.create(WORLD).child("person", "port/11")
+	var body := generator.generate(seed, BTBodies.Form.ROBOT)
+	parent.add_child(body)
+	body.set_process(false)
+	body.position = Vector3(1., 0., 2.)
+	body.support_lost.connect(func(socket, prop): lost.append([socket, prop]))
+	choices(body)
+	contacts(body)
+	damage(body)
+	attachments(body)
+	parent.free()
+	print("Completed check_structure")
+	quit()
+
+
+func choices(body: BTBodies.Body):
+	var initial := body.machine
+	assert(initial.is_read_only())
+	for request in [{"frame":"linkage", "drive":"hub"}, {"hip":"fork"}, {"foot":3}, {"spare":"cap"}]:
+		assert(not body.configure_machine(request) and body.machine == initial and not body.last_error.is_empty())
+	assert(body.configure_machine({"drive":"long_piston"}) and body.machine.frame == "hydraulic")
+	assert(body.configure_machine({}) and body.machine == initial)
+	for frame in Structure.FAMILIES:
+		var designs := {}
+		var options := {"frame":frame}
+		var parts := {}
+		for i in 256:
+			var seed := Seedpath.create(WORLD).child("person", "port/%02d" % i).child("body")
+			var spec := Structure.resolve(seed, options)
+			assert(spec.frame == frame and Structure.resolve(seed, spec) == spec)
+			var changed := Structure.resolve(seed, {"frame":frame,"foot":Structure.FAMILIES[frame].foot[0]})
+			for key in Structure.FAMILIES[frame]:
+				assert(spec[key] in Structure.FAMILIES[frame][key])
+				assert(key == "foot" or spec[key] == changed[key])
+				parts[key + "/" + spec[key]] = true
+			designs[spec] = true
+		assert(parts.size() == 18 and designs.size() > 160)
+		print(frame, " produced ", designs.size(), " structural choices in 256 identities")
+	# A second body uses the same immutable meshes and its own choices.
+	for i in 12:
+		var other := generator.generate(body.rig.identity, BTBodies.Form.ROBOT)
+		assert(other.configure_machine({"frame":Structure.FAMILIES.keys()[i%3]}))
+		assert(other.set_limb("left_arm", "skeletal", "missing_hand"))
+		assert(other.walk() and not other.lift())
+		assert(body.machine == initial and body.supports("lift"))
+		other.free()
+
+
+func contacts(body: BTBodies.Body):
+	var reference := generator.generate(body.rig.identity, BTBodies.Form.GUIDES)
+	for family in Structure.FAMILIES:
+		assert(body.configure_machine({"frame":family}))
+		for lifting in [false,true]:
+			if lifting:
+				assert(body.lift() and reference.lift())
+			else:
+				assert(body.walk() and reference.walk())
+			for phase in [0., .28, .5, .81]:
+				assert(body.seek(phase) and reference.seek(phase))
+				assert(body.pose == reference.pose and body.figure.actuators.size() == 4)
+				for socket in Structure.SOCKETS:
+					var side := 0 if socket.begins_with("right") else 1
+					var l: Dictionary = body.pose.sides[side]
+					var point: Vector3 = l.hand if socket.ends_with("arm") else l.ball
+					var tip: Transform3D = body.limb_frame(socket, "tip")
+					assert(body.to_global(tip.origin).distance_to(body.figure.to_global(point)) < .00001)
+					for site in ["mount","hinge","tip"]:
+						var expected: Transform3D = reference.limb_frame(socket,site)
+						assert(expected.is_equal_approx(body.limb_frame(socket, site)))
+					assert(body.set_limb(socket, "skeletal", "damaged"))
+					assert(body.pose == reference.pose and body.figure.actuators.size() == 3)
+					assert(body.set_limb(socket, "native"))
+	reference.free()
+
+
+func damage(body: BTBodies.Body):
+	assert(not body.set_limb("back", "human") and body.limb_frame("back") == null)
+	assert(not body.set_limb("left_arm","native","missing_foot"))
+	assert(not body.set_limb("right_leg","spare"))
+	for socket in Structure.SOCKETS:
+		var arm: bool = socket.ends_with("_arm")
+		var terminal := "missing_hand" if arm else "missing_foot"
+		assert(body.lift() and body.seek(.33))
+		var held := body.prop_transform
+		assert(body.set_limb(socket,"mechanical",terminal))
+		assert(lost.pop_back() == [socket,held])
+		assert(not body.playing and not body.pose.has_prop and not body.lifting)
+		assert(body.limb_frame(socket, "hinge") and body.limb_frame(socket, "tip") == null)
+		assert(not body.lift() and not body.follow(Route.build(body.rig)))
+		assert(not body.supports("ladder") and body.walk() == arm)
+		assert(body.set_limb(socket,"native","missing"))
+		assert(body.limb_frame(socket) and body.limb_frame(socket, "hinge") == null)
+		assert(body.figure.actuators.size() == 3)
+		assert(body.set_limb(socket,"native","locked"))
+		var idle := Route.build(body.rig, "Idle and look")
+		assert(body.follow(idle) and arm != body.supported_only)
+		var knee: Transform3D = body.limb_frame(socket,"hinge")
+		for time in [0., .6, 1.7, 2.8]:
+			body.seek_time(time)
+			if arm:
+				var l: Dictionary = body.pose.sides[Structure.SOCKETS.find(socket)]
+				var angle: float = (l.elbow-l.shoulder).angle_to(l.wrist-l.elbow)
+				assert(absf(rad_to_deg(angle) - 52.) < .001)
+			else:
+				assert(knee.is_equal_approx(body.limb_frame(socket,"hinge")))
+		assert(body.set_limb(socket,"native","damaged"))
+		var drive: Dictionary = body.figure.actuators[Structure.SOCKETS.find(socket)%2*2 + int(arm)]
+		assert(drive.cable.envelope >= (.07 if arm else .089) * body.rig.height / 1.74 - .000001)
+		var route := Route.build(body.rig)
+		assert(body.follow(route))
+		var carried := false
+		for clip in route.clips:
+			if clip.kind == &"carry":
+				body.seek_time(clip.start + clip.seconds*.5)
+				carried = true
+				held = body.prop_transform
+				var frame := body.displacement
+				assert(body.pose.held and body.set_limb(socket,"native","missing"))
+				assert(lost.pop_back() == [socket,held])
+				assert(body.displacement == frame and not body.activity and not body.pose.has_prop)
+				break
+		assert(carried)
+		assert(body.set_limb(socket,"native"))
+	assert(lost.is_empty())
+
+
+func attachments(body: BTBodies.Body):
+	body.set_form(BTBodies.Form.HUMAN)
+	assert(body.walk() and body.dress("coat"))
+	var mount: Transform3D = body.equipment_frame("pack")
+	assert(body.set_limb("right_leg","mechanical") and body.set_limb("left_arm","skeletal"))
+	for level in [BTBodies.Detail.FAR,BTBodies.Detail.MEDIUM,BTBodies.Detail.CLOSE]:
+		assert(body.set_detail(level))
+		assert(mount.is_equal_approx(body.equipment_frame("pack")))
+		assert(body.human.material.get_shader_parameter("coverage") == Vector4(2.,0.,0.,2.))
+		assert(not body.wardrobe.accessories.feet[0].visible)
+		assert(body.figure.actuators.size() == 1)
+		assert(body.figure.actuators[0].has("cable") == (level != BTBodies.Detail.FAR))
+	body.set_form(BTBodies.Form.ROBOT)
+	assert(body.set_limb("right_arm", "human"))
+	assert(body.figure.human_coverage() == Vector4(2.,0.,0.,0.) and not body.wardrobe.visible)
+	assert(body.set_limb("right_arm","human","missing_hand"))
+	assert(body.figure.human_coverage().x == 1.)
+	assert(body.set_limb("right_arm","native") and not body.human.visible)
+	var faces := BTFaces.new()
+	var route := Route.build(body.rig)
+	assert(body.follow(route))
+	for layout in BTFaces.RobotLayout.values():
+		if layout == BTFaces.RobotLayout.GENERATED:
+			continue
+		assert(body.configure_machine({"frame":Structure.FAMILIES.keys()[layout%3]}))
+		var head := faces.generate_robot(body.rig.identity, layout)
+		assert(body.attach_head(head,.91))
+		for j in 40:
+			var t := route.duration*j/40.
+			body.seek_time(t)
+			assert(head.sample_at(t))
+			var expected := BTBodies.HeadAttachment.eyes(body.pose, body.rig.height/1.74)
+			assert(head.transform.origin.is_equal_approx(expected.origin))
+			assert(head.rig.get_bone_pose(1).is_finite())
+		assert(body.detach_head() == head)
+		head.free()

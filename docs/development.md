@@ -391,3 +391,50 @@ It samples four walk and four lift phases for each of four outfits.
 For the [crowd trial](#runtime-skinning) append `--mixed --outfit coat`
 to the arguments after `--`. Repeat with `--heads` and keep readback
 and capture out of the timed runs.
+
+## Mechanical review
+
+The aggregate check runs [form sweeps](../tests/forms_check.gd),
+[bone contact checks](../tests/check_extremities.gd) and
+[assembly tests](../tests/check_structure.gd). Run the scripts individually
+with `godot --headless --script tests/forms_check.gd` and the other two
+filenames to see the measurements. Use [Structure](workshop.md#structure)
+to reconstruct a particular frame or disabled contact. See the
+[generation contract](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
+for the measured limits.
+
+Use a display with GL Compatibility, FFmpeg, FFprobe and Pillow.
+Keep each capture in its own directory. Append `preview` to a Godot
+command to test the framing. Use full captures for assembly.
+
+```sh
+out="$(mktemp -d)"
+mkdir -p "$out/bones" "$out/four"
+godot --audio-driver Dummy --disable-vsync --script tools/bone_film.gd -- "$out/bones"
+for mode in machines mixed; do
+    for row in 0 1 2 3 4; do
+        mkdir -p "$out/$mode/$row"
+        godot --audio-driver Dummy --disable-vsync --script tools/cast.gd -- "$out/$mode/$row" "$mode" "$row" "$mode"
+    done
+done
+godot --audio-driver Dummy --disable-vsync --script tools/people.gd -- "$out/four" mixed
+for shot in lineup drives heads mixed damage shared; do
+    godot --audio-driver Dummy --disable-vsync --script tools/mechanism_film.gd -- "$out/frames" "$shot"
+done
+python3 tools/mechanism_review.py "$out/frames" "$out/review" --revision "$(git rev-parse --short HEAD)"
+```
+
+The [bone study](../tools/bone_film.gd) follows pickup and release
+beside two strides for Balanced port/11. The machine cast uses bare
+mounts. The mixed cast wears a coat with a mechanical left arm and
+right leg. The [mechanism films](../tools/mechanism_film.gd) cover
+the same 25 seeds in each family, the elbow and knee drives, all ten
+head layouts, mixed forms, damage and one shared task. Open the
+[assembled review](../tools/mechanism_review.py) at `review/index.html`.
+Pass the directory as a supplement to [the cast review](#review-the-cast).
+
+For the [crowd trial](#runtime-skinning) use `--assemblies --mixed`
+after `--`. Each group of four includes two robots, a skeleton and
+a human on staggered routes. Add `--heads` for the matching BTFaces
+forms. Use a graphical run for rendering costs. A headless trial
+measures update work only.

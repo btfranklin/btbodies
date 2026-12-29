@@ -7,7 +7,9 @@ const INK := "283753"
 const GOLD := "ffac62"
 const TEAL := "53d9d1"
 var show_upper_neck := true
-var shapes := {}
+const Structure := preload("structure.gd")
+var limbs := Structure.STANDARD
+static var shapes := {}
 var pool := []
 var cursor := 0
 var scale_unit := 1.
@@ -123,18 +125,27 @@ func pose(body: Dictionary, scale_factor: float) -> void:
 		link(tip, pivot, .014, TEAL)
 		link(pivot, s.shoulder, .025, IVORY)
 		joint(pivot, .031, GOLD)
-		link(s.shoulder, s.elbow, .05, hue)
-		link(s.elbow, s.wrist, .043, hue)
-		link(s.wrist, s.hand, .049, IVORY)
-		joint(s.shoulder, .065, hue)
-		joint(s.elbow, .052, hue)
-		joint(s.wrist, .039, IVORY)
-		joint(s.hand, .046 if not body.has("box") else .067, IVORY)
+		var arm: String = limbs[Structure.SOCKETS[i]].state
+		if arm != "missing":
+			link(s.shoulder, s.elbow, .05, hue)
+			link(s.elbow, s.wrist, .043, hue)
+			if arm != "missing_hand":
+				link(s.wrist, s.hand, .049, IVORY)
+			joint(s.shoulder, .065, hue)
+			joint(s.elbow, .052, hue)
+			joint(s.wrist, .039, IVORY)
+			if arm != "missing_hand":
+				joint(s.hand, .046 if not body.has("box") else .067, IVORY)
+		var leg: String = limbs[Structure.SOCKETS[i + 2]].state
+		if leg == "missing":
+			continue
 		joint(s.hip, .079, hue)
 		link(s.hip, s.knee, .066, hue)
 		joint(s.knee, .071, hue)
 		link(s.knee, s.ankle, .055, hue)
 		joint(s.ankle, .046, hue)
+		if leg == "missing_foot":
+			continue
 		var shift := Vector3.UP * .014 * u
 		var heel: Vector3 = s.heel + shift
 		var ball: Vector3 = s.ball + shift

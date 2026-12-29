@@ -86,6 +86,19 @@ func _ready():
 				return
 		else:
 			head.free()
+		if form == BTBodies.Form.ROBOT:
+			for frame in BTBodies.Structure.FAMILIES:
+				if not body.configure_machine({"frame":frame}) or not body.set_limb("left_arm","skeletal"):
+					get_tree().quit(1)
+					return
+				if body.figure.actuators.size() != 3 or not body.lift() or not body.seek(.38):
+					get_tree().quit(1)
+					return
+				data.append(body.limb_frame("left_arm","tip").origin)
+				data.append(body.figure.actuators[0].cable.points[6])
+			if not body.set_limb("right_arm", "mechanical", "missing_hand") or body.lift():
+				get_tree().quit(1)
+				return
 		var activity := BTBodies.Activity.new(body.rig)
 		if not activity.travel([.85, 1.6, 2.28, 1.12], .43) or not body.follow(activity):
 			get_tree().quit(1)

@@ -55,6 +55,80 @@ func _ready():
 The runtime uses GDScript, Godot shaders and the included mesh resources. Keep the
 MIT license with copies. Seedpath has its own MIT notice.
 
+## Machine frames and limb sockets
+
+Every body has a read-only `machine` description. The same identity uses
+the same parts on a robot and on a replacement limb. To see which parts
+fit each frame, inspect `BTBodies.Structure.FAMILIES`.
+
+```gdscript
+var person := Seedpath.create(2857927792).child("person", "port/11")
+var worker := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
+add_child(worker)
+worker.dress("coat")
+worker.configure_machine({"frame": "linkage", "hand": "claw"})
+worker.set_limb("left_arm", "mechanical")
+worker.set_limb("right_leg", "mechanical")
+worker.lift()
+```
+
+Pass a complete set of constraints to `configure_machine(parts)` on
+each call. For example, request `{"drive": "hub"}` to select a rotary
+frame with a hub drive. Use `{}` to restore the seeded choices. The
+other frames are `hydraulic` and `linkage`. A request for a piston on
+a rotary frame returns `false`, sets `last_error` and keeps the previous
+configuration. Read `machine` for the resolved frame, spine, chest,
+shoulder, hip, arm, leg, drive, hand and foot.
+
+Call `set_limb(socket, kind, state)`. The sockets are `right_arm`,
+`left_arm`, `right_leg` and `left_leg`, in that order, from the
+character's perspective. Use `human`, `skeletal`, `mechanical` or
+`native`. Native follows the current body form. Explicit choices and
+conditions survive a form change. The guide shows the remaining
+joints. Read `limbs[socket].kind` and `limbs[socket].state` for each
+selection. Invalid combinations return `false` and leave the body alone.
+Use `set_limb(socket, "native")` to restore a socket.
+
+| State | Appearance and available tasks |
+| --- | --- |
+| `intact` (default) | Full movement and contacts |
+| `damaged` | A splint and repair bands preserve the working joint |
+| `locked` | Elbow fixed at 52 degrees or leg held in a supported stance |
+| `missing_hand` or `missing_foot` | Capped wrist or ankle with no end contact |
+| `missing` | Covered shoulder or hip mount with the whole limb removed |
+
+Use `limb_frame(socket, site)` for a transform in body-local metres.
+The default `mount` is the shoulder or hip. The `hinge` is the elbow
+or knee. The `tip` is the grip center or the ball of the foot. Multiply
+by `global_transform` for world space. A removed site or unknown
+name returns `null`. The mount remains available for a replacement.
+Raw solver landmarks are retained for fitting. Use the socket API
+to decide whether to display attachments.
+
+Check `supports(action)` before starting an action. Both arms and
+hands are required for `lift`, `pick`, `carry`, `place` and `ladder`.
+Without them the body can still walk, run, turn, sit and use stairs
+with working legs. A locked or incomplete leg sets `supported_only`.
+Supply a seat or stand for that body. It can use `park()` or an idle
+plan. The workshop provides a stand. The add-on leaves the scenery
+and props to the caller. `walk()`, `lift()`, `seek(phase)` and
+`follow(plan)` return `false` for unavailable tasks. A plan must
+be possible all the way through, including any loaded steps.
+
+If a socket change invalidates the current task, the body stops in a
+supported pose, preserving its displacement. The signal
+`support_lost(socket, released_prop)` supplies the last held case
+transform relative to the starting frame, or `null` for an empty grip.
+Use the transform to leave the case in place or transfer it to a physics
+body. Restoring a limb leaves playback stopped until you start a task.
+
+A human torso can wear an outfit with replacement limbs. Only the
+remaining human sections wear fitted sleeves, trouser legs, shoes and
+gloves. A human limb on another form uses the underlying human surface
+and its preparation cost. Call `prepare_human` during loading for such
+characters. Close and medium robots show moving cables. Far detail
+drops those loops. All levels retain the same contact frames.
+
 ## Plan an activity
 
 Create a separate plan for each body. Distances are metres, angles are

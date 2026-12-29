@@ -24,14 +24,16 @@ changes both heads. Changing the build or pelvis preserves their
 designs and fits them to the new body size. **Joint guide** shows
 the skull pivot on the upper neck. Pause or scrub to inspect jaw opening
 and mechanical motion at the same instant as the stride or lift.
-The copied example starts each head's own clock for live playback.
+The copied example starts each head's own clock for live playback
+unless you choose **Park**.
 
 - Drag horizontally to orbit. Scroll to zoom. Home resets the view.
 - Press Space to pause or resume and S to toggle quarter speed.
 - Drag the slider or tap an arrow key to pause and inspect a pose.
 - Choose **Lift case** to inspect hand contact and knee flexion.
 - **Copy example** copies statements to paste inside a Node3D method.
-  They recreate the identity, build, pelvis, traits, form, head, outfit and motion.
+  They recreate the identity, build, pelvis, traits, form, head, limb choices,
+  machine frame, outfit and motion.
   The human, robot and skeleton examples use BTFaces. Supply a camera,
   lighting and, for the two cycles, world translation and any case or floor.
 
@@ -42,6 +44,34 @@ lower tip of each blade as the arms swing. Switch to **Lift case** to
 see both shoulders reach forward together as the case lowers.
 
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
+
+## Structure
+
+Choose **Structure** in Body settings. Select **Robot** and switch
+**Machine frame** between **Hydraulic**, **Rotary** and **Linkage**
+while paused partway through a lift. The green text shows the frame,
+drive, chest and spine. Hover over it to inspect the full set of parts.
+Choose **From seed** to let the identity choose the frame.
+
+Each limb has two controls. The first selects its construction. **Native**
+follows the chosen body. A replacement stays in place when you change
+forms or person IDs. Try a **Skeletal** left arm on a robot, then switch
+to **Compare** to inspect the same arm on both figures. The second
+control sets its condition. **Damaged** still allows motion. Choose
+**Locked** to immobilize a joint, or remove the whole limb or just its
+hand or foot.
+
+Try **Carry case** and select **No hand** while the case is in the air.
+The workshop clears the case and switches to **Park**. You can still
+choose **Walk**. A disabled leg or missing foot requires support and
+leaves **Park** and **Idle and look** available. The workshop adds a
+stand under the hips. Supply your own support in a copied scene.
+
+**Restore all** returns both figures to intact native limbs and their
+seeded frame. Choose a motion to leave **Park**. **Copy example**
+includes the current construction, condition and motion.
+
+![Linkage robot lifting a case with a skeletal left arm](images/structure.jpg)
 
 ## Outfits
 

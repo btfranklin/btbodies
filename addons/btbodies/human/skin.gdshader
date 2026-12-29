@@ -4,6 +4,10 @@ render_mode cull_disabled;
 #include "deform.gdshaderinc"
 #include "../wear/panels.gdshaderinc"
 uniform vec3 tone;
+// Arms first, then legs. 0 hides the limb, 1 keeps the shaft, 2 includes the hand or foot.
+uniform vec4 coverage = vec4(2.0);
+uniform bool torso_visible = true;
+varying float exposed;
 // Interpolate coverage on each side of a seam independently. A single
 // triangle can join panels with different longitudinal coordinates.
 varying vec4 trunk;
@@ -14,7 +18,16 @@ varying float height;
 
 void vertex() {
 	deform(UV2, VERTEX, NORMAL);
-	vec4 fit = tailor(CUSTOM0, int(UV2.y + 0.5), VERTEX, NORMAL);
+	int bone = int(UV2.y + 0.5);
+	int section = (bone - 3) % 8;
+	exposed = float(torso_visible);
+	if (bone >= 3) {
+		int slot = (bone < 11 ? 0 : 1) + (section < 5 ? 2 : 0);
+		bool end = section == 7 || (section >= 2 && section <= 4);
+		exposed = step(end ? 1.5 : 0.5, coverage[slot]);
+	}
+	vec4 fit = vec4(0.0);
+	if (torso_visible) { fit = tailor(CUSTOM0, bone, VERTEX, NORMAL); }
 	trunk = vec4(fit.xyz, 1.0) * float(fit.w == 1.0 || fit.w == 3.0);
 	limb = vec4(fit.xyz, 1.0) * float(fit.w == 2.0 || fit.w == 4.0 || fit.w == 5.0);
 	regions = vec4(float(fit.w < 0.0), float(fit.w == 2.0), float(fit.w == 4.0), float(fit.w == 5.0));
@@ -36,7 +49,7 @@ void fragment() {
 	fabric = mix(fabric, trim, smoothstep(-1., 0., cuff));
 	float edge = belt > 2. ? 3.1 : 2.;
 	vec3 rgb = mix(fabric, COLOR.rgb, smoothstep(edge - 1., edge, cuff));
-	if (regions.x > 0.5) { discard; }
+	if (exposed < 0.5 || regions.x > 0.5) { discard; }
 	if (trunk.w >= 0.5) {
 		vec3 panel = trunk.xyz / trunk.w;
 		rgb = textile(vec4(panel, panel.z < 25.5 ? 1.0 : 3.0), rgb, cut);

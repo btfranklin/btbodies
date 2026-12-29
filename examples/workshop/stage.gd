@@ -25,8 +25,26 @@ func draw_case(b: Vector3, u: float):
 			link(pin - Vector3.RIGHT * j * .05 * u, pin, Grip.MOUNT_RADIUS * .002, INK, "rod")
 
 
+## A fixed post and adjustable saddle take the load off a disabled leg.
+func draw_support(pelvis: Vector3, u: float):
+	var foot := Vector3(0, .026, -.24) * u
+	var shoulder := Vector3(0, .56, -.24) * u
+	var top := Vector3(0, pelvis.y - .083 * u, foot.z)
+	var seat := pelvis - Vector3(0, .083, .055) * u
+	piece("cube", "435c75", foot, Vector3(.46, .052, .24) * u)
+	for x in [-.18, .18]:
+		for z in [-.08, .08]:
+			piece("rod", JOINT, foot + Vector3(x, .028, z) * u, Vector3(.029, .015, .029) * u)
+	link(foot, shoulder, .093, INK, "rod")
+	link(shoulder, top, .056, JOINT, "rod")
+	piece("rod", GOLD, shoulder, Vector3(.098, .045, .098) * u)
+	joint(top, .065, JOINT)
+	link(top, seat, .056, INK, "rod")
+	piece("cube", "b57a44", seat, Vector3(.19, .061, .14) * u)
+
+
 ## Reference marks and case belong only to the workshop.
-func draw_stage(body: Dictionary, travel: float, u: float):
+func draw_stage(body: Dictionary, travel: float, u: float, limbs := BTBodies.Structure.STANDARD):
 	cursor = 0
 	scale_unit = u
 	var p: Vector3 = body.pelvis
@@ -45,6 +63,9 @@ func draw_stage(body: Dictionary, travel: float, u: float):
 		draw_case(b, u)
 	if not body.has("box"):
 		for i in 2:
+			var leg: Dictionary = limbs[BTBodies.Structure.SOCKETS[i + 2]]
+			if leg.state in ["missing", "missing_foot"]:
+				continue
 			var side: Dictionary = body.sides[i]
 			var hue := TEAL if i == 0 else GOLD
 			for marker in [side.heel, side.toe]:

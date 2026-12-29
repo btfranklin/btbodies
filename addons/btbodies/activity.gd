@@ -178,7 +178,7 @@ func at(seconds: float) -> Dictionary:
 	return clips.back() if not clips.is_empty() else {}
 
 
-func sample(seconds: float) -> Dictionary:
+func sample(seconds: float, brace_legs := false) -> Dictionary:
 	var c := at(seconds)
 	if c.is_empty():
 		return {}
@@ -188,7 +188,7 @@ func sample(seconds: float) -> Dictionary:
 		var u: float = (t - c.withdraw) / (c.seconds - c.withdraw)
 		t = c.withdraw * (1. - smoothstep(0., 1., u)) + (c.seconds - c.withdraw) * u * (1. - u) ** 2
 		t = minf(t, c.original * .54)
-	var pose := _solver.solve(c, t)
+	var pose := _solver.solve(c, t, brace_legs)
 	pose.displacement = convert_frame(c.frame * pose.root)
 	pose.has_prop = pose.has("box") and not (c.get("removed", false) and seconds >= c.start + c.withdraw)
 	if pose.has_prop:

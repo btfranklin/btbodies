@@ -2,6 +2,7 @@ extends Node
 ## Both panes use the same runtime API available to games.
 const Outfits := preload("outfits.gd")
 const ProfileEditor := preload("profile_editor.gd")
+const Structure := preload("structure.gd")
 const Stage := preload("stage.gd")
 const Targets := preload("targets.gd")
 const Route := preload("res://examples/route.gd")
@@ -27,6 +28,11 @@ const FORMS := ["Joint guide", "Skeleton", "Robot", "Human", "Compare"]
 const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT, BTBodies.Form.HUMAN]
 const COMPARE := 4
 const CYCLES := ["Walk", "Lift case"]
+const ACTIONS := {
+	"Walk": "walk", "Lift case": "lift", "Full route": "route", "Idle and look": "idle",
+	"Walk and run": "travel", "Turn": "turn", "Carry case": "carry", "Sit and stand": "sit",
+	"Stairs": "stairs", "Ladder": "ladder",
+}
 # An oblique view keeps the ladder rails clear of the face.
 const VIEW_ANGLES := {
 	"Full route": .94, "Walk and run": -.92, "Carry case": .75,
@@ -42,6 +48,7 @@ var ui := Control.new()
 var settings := Control.new()
 var editor := ProfileEditor.new()
 var outfits := Outfits.new()
+var structure := Structure.new()
 var overrides := {}
 var world := SubViewport.new()
 var camera := Camera3D.new()
@@ -244,7 +251,8 @@ func create_controls():
 		pelvis.add_item(preset)
 	pelvis.item_selected.connect(func(_i): rebuild())
 	put(settings, pelvis, 198, 192, 156, 44)
-	label(settings, 32, 254, 320, 24, "Body", 15, MUTED)
+	label(settings, 32, 254, 156, 24, "Body", 15, MUTED)
+	button(settings, 198, 244, 156, 33, "Structure", open_structure)
 	for i in FORMS.size():
 		form_buttons.append(
 			button(
@@ -267,7 +275,7 @@ func create_controls():
 	put(settings, detail, 198, 386, 156, 42)
 	label(settings, 32, 441, 320, 24, "Motion", 15, MUTED)
 	decorate(motion)
-	for task in CYCLES + Route.TASKS:
+	for task in CYCLES + Route.TASKS + ["Park"]:
 		motion.add_item(task)
 	motion.item_selected.connect(choose_motion)
 	put(settings, motion, 32, 468, 206, 44)
@@ -305,6 +313,10 @@ func create_controls():
 	outfits.build(self)
 	outfits.closed.connect(close_editor)
 	outfits.hide()
+	put(ui, structure, 1052, 0, 388, 824)
+	structure.build(self)
+	structure.closed.connect(close_editor)
+	structure.hide()
 	panel(ui, 0, 708, 1052, 1, LINE)
 	button(ui, 32, 742, 110, 44, "Pause", toggle_play, play)
 	button(ui, 154, 742, 89, 44, "1×", toggle_speed, speed)
@@ -339,7 +351,14 @@ func open_outfits():
 	outfits.open()
 
 
+func open_structure():
+	settings.hide()
+	structure.refresh()
+	structure.show()
+
+
 func close_editor():
+	structure.hide()
 	outfits.close()
 	targets.hide()
 	editor.hide()
@@ -386,6 +405,7 @@ func rebuild():
 			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides
 		)
 		frames[i].add_child(body)
+		structure.fit(body)
 		bodies.append(body)
 	var rig: BTBodies.Motion = bodies[0].rig
 	stats[0].text = "%d cm" % roundi(rig.height * 100.)
@@ -411,6 +431,8 @@ func set_form(index: int):
 		names[i].text = FORMS[variant].to_upper()
 		if shown:
 			dress(bodies[i], VIEWS[variant])
+	if structure.visible:
+		structure.refresh()
 	refresh()
 
 
@@ -437,8 +459,12 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 			outfits.fit(body)
 
 
+func parked() -> bool:
+	return motion.text == "Park"
+
+
 func on_route() -> bool:
-	return motion.selected >= CYCLES.size()
+	return motion.selected >= CYCLES.size() and not parked()
 
 
 func choose_motion(index: int):
@@ -452,6 +478,17 @@ func choose_motion(index: int):
 
 
 func prepare_motion():
+	var subject: BTBodies.Body = bodies[0]
+	for i in motion.item_count - 1:
+		motion.set_item_disabled(i, not subject.supports(ACTIONS[motion.get_item_text(i)]))
+	if motion.is_item_disabled(motion.selected):
+		motion.select(motion.item_count - 1)
+	if parked():
+		phase = 0.
+		cycles = 0
+	play.disabled = parked()
+	speed.disabled = parked()
+	time.editable = not parked()
 	adjust.disabled = not on_route()
 	adjust.tooltip_text = "Choose a route to edit its targets." if adjust.disabled else ""
 	if not on_route():
@@ -467,13 +504,19 @@ func prepare_motion():
 				var props := Supports.new()
 				frames[i].add_child(props)
 				supports.append(props)
-			body.follow(Route.build(body.rig, motion.text, targets.values))
+			if not body.follow(Route.build(body.rig, motion.text, targets.values)):
+				choose_motion(motion.item_count - 1)
+				return
 			supports[i].setup(body.activity)
+		elif parked():
+			body.park()
 		elif motion.selected == 0:
 			body.walk()
 		else:
 			body.lift()
 		body.playing = false
+	if structure.visible:
+		structure.refresh()
 	refresh()
 
 
@@ -507,16 +550,21 @@ func refresh():
 
 func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
+	var unit := body.rig.height / 1.74
 	if not on_route():
-		body.seek(phase)
+		if not parked():
+			body.seek(phase)
 		var travel := (phase + cycles) * body.rig.stride if motion.selected == 0 else 0.
-		stages[i].draw_stage(body.pose, travel, body.rig.height / 1.74)
+		stages[i].draw_stage(body.pose, travel, unit, body.limbs)
 	else:
 		body.seek_time(phase * duration())
 		body.transform = body.displacement
 		# Track translation only. Turning the camera with the actor would hide pivots.
 		frames[i].position = stages[i].position - frames[i].basis * body.position
 		supports[i].update_pose(body)
+	if body.supported_only:
+		var platform: Stage = supports[i].props if on_route() else stages[i]
+		platform.draw_support(body.pose.pelvis, unit)
 	if body.figure.form == BTBodies.Form.HUMAN:
 		names[i].text = "HUMAN   /   " + BTBodies.Detail.find_key(body.active_detail)
 	var head := body.get_head()
@@ -529,7 +577,10 @@ func advance():
 		if bodies[i].visible:
 			pose(i)
 	time.set_value_no_signal(phase)
-	if not on_route():
+	if parked():
+		action.text = "Support required" if bodies[0].supported_only else "Parked"
+		progress.text = "At rest"
+	elif not on_route():
 		action.text = ""
 		progress.text = "%d %%" % roundi(phase * 100.)
 	else:
@@ -538,7 +589,7 @@ func advance():
 
 
 func _process(dt: float):
-	if not ui.visible or paused:
+	if not ui.visible or paused or parked():
 		return
 	phase += dt * (.25 if slow else 1.) / duration()
 	cycles += floori(phase)
@@ -547,6 +598,8 @@ func _process(dt: float):
 
 
 func scrub(value: float):
+	if parked():
+		return
 	phase = value
 	if not paused:
 		toggle_play()
@@ -554,11 +607,15 @@ func scrub(value: float):
 
 
 func toggle_play():
+	if parked():
+		return
 	paused = not paused
 	play.text = "Play" if paused else "Pause"
 
 
 func toggle_speed():
+	if parked():
+		return
 	slow = not slow
 	speed.text = "0.25×" if slow else "1×"
 
@@ -625,16 +682,18 @@ func example() -> String:
 					"%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.%s))\n"
 					% [variable, kind]
 				)
-			code += "%s.get_head().play()\n" % variable
+			if not parked():
+				code += "%s.get_head().play()\n" % variable
 		if variant == BTBodies.Form.HUMAN:
 			code += 'human.skin_color = human.get_head().get("skin_color")\n'
 			code += "human.set_detail(BTBodies.Detail.%s)\n" % BTBodies.Detail.find_key(detail.selected)
 			code += outfits.example()
+		code += structure.example(variable)
 		if not on_route():
 			code += "add_child(%s)\n" % variable
 			if form == COMPARE:
 				code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]
-			code += "%s.%s()\n" % [variable, "lift" if motion.selected == 1 else "walk"]
+			code += "%s.%s()\n" % [variable, "park" if parked() else ACTIONS[motion.text]]
 		else:
 			var group := variable + "_stage"
 			var props := variable + "_props"
@@ -652,12 +711,13 @@ func copy_example():
 	DisplayServer.clipboard_set(example())
 	copy.text = "Copied"
 	outfits.copy.text = "Copied"
+	structure.copy.text = "Copied"
 
 
 func _input(event):
 	if not ui.visible:
 		return
-	if (editor.visible or targets.visible or outfits.visible) and event is InputEventKey:
+	if (editor.visible or targets.visible or outfits.visible or structure.visible) and event is InputEventKey:
 		if event.pressed and event.keycode == KEY_ESCAPE:
 			close_editor()
 			get_viewport().set_input_as_handled()

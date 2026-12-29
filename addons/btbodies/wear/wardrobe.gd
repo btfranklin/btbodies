@@ -85,6 +85,10 @@ func apply(body, head: Node3D):
 		fit.w = maxf(fit.w, smoothstep(1., -.45, leg.dot((l.ankle - l.knee).normalized())))
 	body.human.material.set_shader_parameter("fitting", fit)
 	accessories.apply(pose, level, head, items.footwear, items.hat, Kit.LEATHER, dye)
+	var coverage: Vector4 = body.figure.human_coverage()
+	for side in 2:
+		if coverage[side + 2] < 2.:
+			accessories.feet[side].hide()
 	kit.apply(mount("pack", pose), mount("holster", pose), unit, items, level, body.cutaway)
 	tails.visible = items.outer == "coat"
 	if tails.visible:

@@ -25,7 +25,7 @@ var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
-	"outfit": "base", "detail": "auto", "heads": false, "mixed": false, "cold": false,
+	"outfit": "base", "detail": "auto", "heads": false, "assemblies": false, "mixed": false, "cold": false,
 	"output": "", "capture": ""
 }
 
@@ -57,6 +57,7 @@ func parse_flags() -> bool:
 	return (
 		flags.count in [0, 1, 8, 32, 64]
 		and flags.runs >= 1 and flags.frames >= 1 and flags.warmup >= 1
+		and (not flags.assemblies or flags.outfit == "base")
 		and flags.outfit in BTBodies.Outfit.RECIPES
 		and flags.detail in ["auto", "close"] and (not flags.cold or flags.capture.is_empty())
 	)
@@ -137,7 +138,10 @@ func spawn(count: int) -> Dictionary:
 	for i in count:
 		var person := world.child("person", "port/%02d" % i)
 		var start := Time.get_ticks_usec()
-		var body := generator.generate(person, BTBodies.Form.HUMAN)
+		var form := BTBodies.Form.HUMAN
+		if flags.assemblies and i % 4 != 3:
+			form = BTBodies.Form.SKELETON if i % 4 == 1 else BTBodies.Form.ROBOT
+		var body := generator.generate(person, form)
 		times.generate_bodies_us += Time.get_ticks_usec() - start
 		if not body:
 			fail("Could not generate person %d" % i)
@@ -165,24 +169,28 @@ func spawn(count: int) -> Dictionary:
 		var head: Node3D
 		if face_generator:
 			start = Time.get_ticks_usec()
-			head = face_generator.generate_portrait(person)
+			if form == BTBodies.Form.HUMAN:
+				head = face_generator.generate_portrait(person)
+			else:
+				head = face_generator.generate_head(person, form)
 			times.generate_heads_us += Time.get_ticks_usec() - start
 			if not head:
 				fail("Could not generate portrait %d" % i)
 				return {}
 			# Loading a previously unseen portrait mesh can stall a camera pan.
 			# Keep that cost in the loading report, outside steady playback.
-			if not flags.cold:
+			if not flags.cold and head.has_method("prewarm_levels"):
 				start = Time.get_ticks_usec()
 				head.prewarm_levels()
 				times.prewarm_heads_us += Time.get_ticks_usec() - start
 			start = Time.get_ticks_usec()
-			if not body.attach_head(head, .91):
+			if not body.attach_head(head, .91 if form == BTBodies.Form.HUMAN else 1.):
 				head.free()
 				fail("Could not attach portrait %d" % i)
 				return {}
 			head.pause()
-			body.skin_color = head.get("skin_color")
+			if form == BTBodies.Form.HUMAN:
+				body.skin_color = head.get("skin_color")
 			times.attach_heads_us += Time.get_ticks_usec() - start
 		if flags.outfit != "base":
 			start = Time.get_ticks_usec()
@@ -360,7 +368,7 @@ func capture(path: String, trace: Array) -> bool:
 	# level. Recreate the first run's initial selection before replaying it.
 	move_camera(0., false)
 	for i in bodies.size():
-		if heads[i]:
+		if heads[i] and heads[i].has_method("set_auto_detail"):
 			heads[i].set_auto_detail(null)
 		bodies[i].set_detail(detail_setting())
 	for frame in flags.warmup:
@@ -387,7 +395,7 @@ func fail(message: String) -> void:
 
 func run() -> void:
 	if not parse_flags():
-		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed] [--outfit NAME] "
+		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed] [--assemblies] [--outfit NAME] "
 			+ "[--runs N] [--frames N] [--warmup N] [--cold] [--output FILE] [--capture DIR]")
 		return
 	build_scene()

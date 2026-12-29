@@ -1,7 +1,7 @@
 extends "surface.gd"
 ## Continuous right leg patch in millimetres, from the waist through the calf.
 ## The hip is the origin. +Z is forward, +X lateral and +Y up.
-const Anatomy := preload("res://addons/btbodies/anatomy.gd")
+const Mechanism := preload("res://addons/btbodies/mechanism.gd")
 const SIDES := 64
 const HIP := 40
 const KNEE := 132
@@ -100,7 +100,7 @@ func _init(rig, interval := 1, resolution := SIDES):
 
 func frames(body: Dictionary) -> Dictionary:
 	var leg: Dictionary = body.sides[1]
-	var bones := Anatomy.geometry(leg.hip, leg.knee, leg.ankle, false, 1., unit)
+	var bones := Mechanism.geometry(leg.hip, leg.knee, leg.ankle, false, 1., unit)
 	# The waistband takes half the lower spine's lean, keeping the transverse
 	# axis on the line through the two hip sockets.
 	var across: Vector3 = (leg.hip - body.pelvis).normalized()

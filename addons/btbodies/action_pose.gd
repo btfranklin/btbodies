@@ -102,7 +102,7 @@ func _ladder(c: Dictionary, time: float, state: Dictionary):
 			grips[i].point.y -= height
 
 
-func solve(c: Dictionary, t: float) -> Dictionary:
+func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 	var kind: StringName = c.kind
 	var state := {"root": Transform3D.IDENTITY, "feet": [], "swing": 0., "lateral": 0.,
 		"weight": 0., "run": 0., "bob": 0., "speed": 0.}
@@ -140,11 +140,12 @@ func solve(c: Dictionary, t: float) -> Dictionary:
 		var cycle := TAU * t / (r.period * 3.45)
 		breathing = sin(cycle) * envelope
 		var bias: float = (.33 * r.profile.values.stance + sin(cycle * .72)) * envelope
-		pelvis.x += .038 * unit * bias
-		pelvis.y += .004 * breathing
+		if not brace_legs:
+			pelvis.x += .038 * unit * bias
+			pelvis.y += .004 * breathing
+			tilt += .031 * bias
 		roll -= .04 * bias
 		lean -= .023 * breathing
-		tilt += .031 * bias
 		look = smoothstep(0., .58, t) * smoothstep(c.seconds, c.seconds - .72, t)
 	if kind == &"seat":
 		var sitting := minf(t, c.seconds - t)

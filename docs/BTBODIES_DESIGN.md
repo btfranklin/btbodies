@@ -1,12 +1,13 @@
 # BTBodies design and implementation plan
 
-**Status — in progress.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface),
+**Status — implemented.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface),
 [runtime skinning](../spec/BEHAVIOR.md#runtime-skinning),
 [physical profiles](../spec/BEHAVIOR.md#physical-profiles),
-[activities](../spec/BEHAVIOR.md#activities) and
-[clothing and equipment](../spec/BEHAVIOR.md#clothing-and-equipment) are implemented.
-Tranche 6 remains open. This is the implementation
-brief for a Goal loop. The [generation contract](../spec/BEHAVIOR.md) and
+[activities](../spec/BEHAVIOR.md#activities),
+[clothing and equipment](../spec/BEHAVIOR.md#clothing-and-equipment) and
+[mechanical and skeletal refinement](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
+are complete. This page preserves the original implementation brief and
+acceptance criteria. The [generation contract](../spec/BEHAVIOR.md) and
 [add-on guide](../addons/btbodies/README.md) describe what ships today.
 
 The goal is a reusable Godot character library. A developer should be able
