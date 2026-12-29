@@ -3,38 +3,14 @@ render_mode cull_disabled;
 
 uniform vec3 leather;
 uniform vec3 felt;
-uniform mat3 shin;
-uniform float hinge;
-uniform vec3 ankle;
-uniform float ball;
-uniform float breadth;
-uniform float calf;
-uniform float height_scale;
+#include "shoe.gdshaderinc"
 uniform bool shoe;
 varying vec3 block;
 
 void vertex() {
 	block = VERTEX;
 	if (shoe) {
-		if (UV.y > .5) {
-			vec3 local = VERTEX - ankle;
-			float taper = smoothstep(.01, .2, local.y);
-			local.y *= height_scale;
-			local.xz *= mix(1.0, calf, taper);
-			VERTEX = ankle + shin * local;
-			NORMAL = shin * NORMAL;
-		} else {
-			VERTEX.x *= breadth;
-			// A flexible upper and a firm tread hinged at the forefoot.
-			float dz = VERTEX.z - ball;
-			float blend = smoothstep(.016, .06, VERTEX.y);
-			float angle = hinge * mix(step(0.0, dz), smoothstep(-.04, .04, dz), blend);
-			float c = cos(angle);
-			float s = sin(angle);
-			mat2 roll = mat2(vec2(c, s), vec2(-s, c));
-			VERTEX.yz = roll * vec2(VERTEX.y, dz) + vec2(0.0, ball);
-			NORMAL.yz = roll * NORMAL.yz;
-		}
+		fit_shoe(UV, VERTEX, NORMAL);
 	}
 }
 

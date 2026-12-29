@@ -1,35 +1,16 @@
 # BTBodies design for movement, environment and physical change
 
-**Proposed.** The [original six tranches](BTBODIES_DESIGN.md) are complete.
-[How BTBodies works](architecture.md) and the [generation contract](../spec/BEHAVIOR.md)
-describe today's library. Everything below is a design target. Proposed
-names and thresholds are starting decisions for implementation.
-
-Start with a worker carrying a case up a gangway. One foot is still on
-the ramp when the other lands on a rolling deck. Can the worker keep both
-grips, finish the step and brace as the ship stops? This is the first
-priority for Titans of the Sand. Use the same support model for uneven
-ground, stairs and moving platforms in any Godot game.
-
-Garments, machine construction and changing physical condition follow.
-Movement personalities come last. All four earlier tranches must work
-with the existing gait and action planner.
+**In progress.** The [original six tranches](BTBODIES_DESIGN.md) and
+environmental interaction are implemented. The first trial below records
+the original targets. See [the contract](../spec/BEHAVIOR.md#moving-supports)
+for the supported inputs and limits, [Gangway](workshop.md#gangway) for
+the scene and [the review procedure](development.md#gangway-review) for measurements.
+Garments, machine construction, physical condition and movement
+personalities remain [proposals](future.md), in that order.
 
 ## Goal prompt
 
-For the environmental interaction work alone, use this limited scope.
-
-> Implement only [environmental interaction](#1-environmental-interaction)
-> in BTBodies. Follow the [shared design](#shared-design), the
-> [rendered comparison procedure](#rendered-comparisons) and the
-> [completion checks](#completion-checks) for this tranche. Work on main.
-> Start with the loaded gangway crossing. Deliver the workshop example,
-> tests, current guides and the 25-person review. Verify the pushed commit
-> and CI. Stop after this tranche. Keep Titans unchanged.
-
-For a separate effort covering the whole plan, use the full prompt below.
-
-> Implement the five tranches of BTBodies `docs/BTBODIES_EVOLUTION.md` in
+> Implement tranches 2 through 5 of BTBodies `docs/BTBODIES_EVOLUTION.md` in
 > order. Work directly on main. Begin each tranche at the preceding accepted
 > commit. Own runtime changes, workshop controls, examples, tests, current
 > documentation and actual Godot comparisons for all 25 identities. Inspect
@@ -42,7 +23,7 @@ For a separate effort covering the whole plan, use the full prompt below.
 
 | Order | Deliverable | Decisive comparison |
 | --- | --- | --- |
-| 1 | [Environmental interaction](#1-environmental-interaction) | Loaded gangway crossing onto a stationary and a moving deck |
+| 1 · Implemented | [Environmental interaction](#1-environmental-interaction) | Loaded gangway crossing onto a stationary and a moving deck |
 | 2 | [Procedural garments](#2-procedural-garments) | Same cut across bodies, fabrics and actions |
 | 3 | [Mechanical construction grammar](#3-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
 | 4 | [Physical condition and aging](#4-physical-condition-and-aging) | One person over time, including setbacks and recovery |

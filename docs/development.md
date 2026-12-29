@@ -455,3 +455,41 @@ after `--`. Each group of four includes two robots, a skeleton and
 a human on staggered routes. Add `--heads` for the matching BTFaces
 forms. Use a graphical run for rendering costs. A headless trial
 measures update work only.
+
+## Gangway review
+
+The aggregate includes [support tests](../tests/check_supports.gd) and
+runs a moving platform in the exported Seedpath-only game. For the full
+[workshop trial](workshop.md#gangway), start with the two sets of rows
+from [Review the cast](#review-the-cast). Use a new output directory,
+Pillow, FFmpeg and a graphical Godot session for the captures.
+
+```sh
+work="$(mktemp -d)"
+godot --headless --script tools/measure_supports.gd -- "$work/contacts.json"
+godot --headless --script tools/support_trials.gd -- "$work/variants.json"
+godot --audio-driver Dummy --disable-vsync --script tools/verify_support_skin.gd -- "$work/sole.json"
+godot --audio-driver Dummy --disable-vsync --script tools/gangway_film.gd -- "$work/render"
+godot --audio-driver Dummy --disable-vsync --script tools/gangway_film.gd -- "$work/render" 0 1 journey
+python3 tools/gangway_review.py "$work" "$work/review"
+python3 tools/compare_cast.py "$before" "$after" "$work/review/cast" --before "$base" --after "$candidate"
+```
+
+Open `review/index.html` and check each pair. The left view fixes
+the supports and the right view moves them. The film driver takes
+optional start and exclusive end indices after the output directory.
+Capture index zero for the extended stop, placement and rail sequence.
+The survey probes the independent geometry at 120 Hz and records
+the worst site, person and time. The second run checks the eight
+combinations of motion, rail and load for each person. Review contact
+markers on the clean boot views and on the overlays. Confirm the case
+continues with the deck after placement and compare the opening with
+the handrail. Check the Godot logs for errors even on a zero exit.
+
+For [crowd measurements](#runtime-skinning) compare `--mixed` with
+`--gangway` in separate runs. Add `--assemblies` for mixed forms
+and repeat with `--heads`. Use `--churn 2` to exercise warm reuse
+and release. The optional `--width 960` reduces the 16:9 viewport
+for software trials. Keep dimensions, warm-up and frame counts matched.
+The crowd stays in place and samples independently timed poses, props
+and optional portraits. The timing excludes capture and support meshes.

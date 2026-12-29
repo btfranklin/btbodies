@@ -105,6 +105,7 @@ func apply(material: ShaderMaterial, joints: Array[Transform3D], pose: Dictionar
 	for i in Binding.BONES:
 		append_frame(frames, joints[i] * inverse_bind[i])
 	var controls := PackedVector4Array()
+	var sole_normals := PackedVector3Array()
 	for side in 2:
 		append_frame(frames, joints[2 + (side + 1) * Binding.SIDE])
 		var limb: Dictionary = pose.sides[side]
@@ -115,14 +116,23 @@ func apply(material: ShaderMaterial, joints: Array[Transform3D], pose: Dictionar
 			tips = Vector4(digits[1], digits[2], digits[3], digits[4])
 		# Flatten only the unloaded curvature of the heel or toe pad. The
 		# same moving sole plane follows the foot through toe-off and flight.
-		var low := minf(limb.heel.y, minf(limb.ball.y, limb.toe.y))
-		var high := maxf(limb.heel.y, maxf(limb.ball.y, limb.toe.y))
+		var normal: Vector3 = limb.get("support_normal", Vector3.UP)
+		var heel := normal.dot(limb.heel)
+		var ball := normal.dot(limb.ball)
+		var toe := normal.dot(limb.toe)
+		var low := minf(heel, minf(ball, toe))
+		var high := maxf(heel, maxf(ball, toe))
+		var plane := maxf(limb.support_y, low)
+		if limb.has("support_normal"):
+			plane = normal.dot(limb.pivot) if limb.planted and limb.has("pivot") else low
 		var pad := lerpf(.0004, .004, smoothstep(0., .04, high - low))
 		var thumb := digits[0] if digits.size() == 5 else curl
-		controls.append(Vector4(maxf(limb.support_y, low), curl, thumb, pad))
+		sole_normals.append(normal)
+		controls.append(Vector4(plane, curl, thumb, pad))
 		controls.append(tips)
 	var seat: Vector3 = pose.get("seat", Vector3.DOWN)
 	controls.append(Vector4(seat.y, seat.z, pose.get("breath", 0.), chest_height))
 	frames.resize(Binding.BONES * 3)
 	material.set_shader_parameter("frames", frames)
 	material.set_shader_parameter("controls", controls)
+	material.set_shader_parameter("sole_normals", sole_normals)

@@ -21,6 +21,10 @@ portraits, skulls and robot heads from [BTFaces](https://github.com/btfranklin/b
 using each body's identity. The [Full body](docs/workshop.md#full-body)
 study lets you compare the underlying joint corrections.
 
+Try the [gangway](docs/workshop.md#gangway) to carry a case from a slope onto
+a moving deck, set it down and take the rail. Use [moving supports](addons/btbodies/README.md#moving-supports)
+to supply your own surfaces and motion.
+
 ## Run the workshop
 
 From the project directory, run the following commands, or open

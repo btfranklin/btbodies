@@ -12,6 +12,7 @@ and limits of the current implementation.
 | --- | --- | --- | --- |
 | Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
 | Walk, turn, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
+| Cross uneven ground or a moving deck | [Moving supports](../addons/btbodies/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |
 | Prepare a human for rendering | [Human bodies](../addons/btbodies/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
 | Fit layers and equipment | [Clothing](../addons/btbodies/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Panels and coat motion](../spec/BEHAVIOR.md#clothing-and-equipment) |
 | Choose a machine or replace a limb | [Frames and sockets](../addons/btbodies/README.md#machine-frames-and-limb-sockets) | [Structure](workshop.md#structure) | [Mechanical and skeletal assemblies](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) |
@@ -28,11 +29,11 @@ and limits of the current implementation.
 - [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
   and [profile loading and crowds](development.md#runtime-skinning).
 - Run the [movement](development.md#movement-review), [clothing](development.md#clothing-review)
-  or [mechanical](development.md#mechanical-review) comparisons.
+  [mechanical](development.md#mechanical-review) or [gangway](development.md#gangway-review) comparisons.
 
 ## Plans and history
 
-- **First priority** · [Environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction)
-  starts with a loaded crossing from a gangway onto a moving deck.
-- **Proposed** · [Future work](future.md) summarizes the [five-tranche design](BTBODIES_EVOLUTION.md).
+- **In progress** · [Evolution design](BTBODIES_EVOLUTION.md) records the
+  [environmental interaction trial](BTBODIES_EVOLUTION.md#1-environmental-interaction).
+  [Future work](future.md) lists the four remaining tranches.
 - **Completed** · [Original six-tranche design](BTBODIES_DESIGN.md) preserves the initial goals and acceptance criteria.

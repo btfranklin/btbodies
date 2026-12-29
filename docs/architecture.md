@@ -50,9 +50,26 @@ need separate plans.
    read the current held state to place the prop. See [activity limits](../spec/BEHAVIOR.md#activities)
    for supported seats, uniform stairs, aligned ladders and interruptions.
 
-The game supplies the environment and moves scene nodes. The built-in
-solver uses the route and support geometry it receives. It does not
-query a physics world for terrain, obstacles or moving decks.
+### Moving supports
+
+The game supplies the environment and moves scene nodes. Build the
+route first, then [ground it](../addons/btbodies/README.md#moving-supports).
+[Supports](../addons/btbodies/supports.gd) records the host's surface
+transforms and brace requests for the whole plan. It fits each footprint
+to a named patch, checks transfers and clearance, then stores the footprint
+in that patch's coordinates. Sampling at a different display rate or
+seeking backward uses the same recording.
+
+The [pose solver](../addons/btbodies/action_pose.gd) resolves both feet before
+adjusting the trunk, load and free hands. Footwear, skin and rigid limbs
+use the same pivot and surface normal. To trace a slip, first inspect
+the pivot in the support frame, then the visible sole. Keep the actor's
+world start fixed when parenting to a moving object. Applying a second tilt
+or travel correction moves the body away from the solved contacts.
+
+The [gangway example](../examples/gangway/course.gd) owns deck motion,
+shelter timing and the case before pickup and after release. The library
+has no scene queries, traffic reservations or game-specific tilt thresholds.
 
 ## From the pose to the surface
 

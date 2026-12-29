@@ -2,6 +2,7 @@ extends RefCounted
 ## Resolve targets in metres in the solver's +Z frame. Timing controls
 ## intentions first, followed by the support, trunk and two-link solves.
 const Motion := preload("motion.gd")
+const Supports := preload("supports.gd")
 const Steps := preload("steps.gd")
 const Grip := Motion.Grip
 const X := Vector3.RIGHT
@@ -102,7 +103,7 @@ func _ladder(c: Dictionary, time: float, state: Dictionary):
 			grips[i].point.y -= height
 
 
-func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
+func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = null, index := 0, hands := 3) -> Dictionary:
 	var kind: StringName = c.kind
 	var state := {"root": Transform3D.IDENTITY, "feet": [], "swing": 0., "lateral": 0.,
 		"weight": 0., "run": 0., "bob": 0., "speed": 0.}
@@ -113,6 +114,8 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 			state.feet.append(Steps.sole(r, X * (i - .5) * r.track, 0., 0., 0., true))
 	if kind == &"ladder":
 		_ladder(c, t, state)
+	if supports:
+		supports.ground(c, index, t, state, hands)
 	var run: float = state.run
 	var weight: float = state.weight
 	var swing: float = state.swing
@@ -131,6 +134,7 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 	var load := grip
 	var handling := kind == &"pick" or kind == &"place"
 	var resting := Vector3.ZERO
+	var box_basis := Basis.IDENTITY
 	var tilt := r.roll_amplitude * w
 	var breathing := 0.
 	var look := 0.
@@ -164,6 +168,9 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 			phase = 1. - phase
 		load = smoothstep(.54, .985, phase)
 		resting = c.target
+		if state.has("case_frame"):
+			resting = state.case_frame * resting
+			box_basis = state.case_frame.basis.slerp(Basis.IDENTITY, load)
 		crouch = smoothstep(.0, .40, phase) * (1. - load)
 		pelvis.y -= .34 * unit * crouch
 		pelvis.z -= .19 * unit * crouch
@@ -174,6 +181,12 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 		twist *= .25
 		pelvis.z -= .023 * unit * load
 		lean += .025 * load
+	if supports:
+		var brace: float = state.balance * (1. - crouch)
+		pelvis.y -= .09 * unit * brace
+		pelvis += state.lean * .22 * unit * (1. - crouch)
+		lean += state.lean.z * (1. - crouch)
+		roll -= state.lean.x * (1. - crouch)
 	var hips := Basis(Y, yaw) * Basis(Z, tilt)
 	for i in 2:
 		var limb: Dictionary = state.feet[i]
@@ -183,6 +196,9 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 		pelvis.y = Motion.soft_min(pelvis.y, limb.ankle.y + high - limb.offset.y, .024)
 	var pose := r.spine(pelvis, yaw, twist, lean, roll)
 	pose.sides = state.feet
+	if supports:
+		pose.balance = state.balance
+		pose.box_basis = box_basis
 	pose.root = state.root
 	pose.action = kind
 	if kind == &"seat":
@@ -201,8 +217,6 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 	if handling or c.held:
 		var carried := Vector3(pelvis.x * .55, .965 * unit + .68 * (pelvis.y - stand), .321 * unit)
 		pose.box = resting.lerp(carried, load)
-		if handling:
-			pose.held = (not c.has("withdraw") and t >= c.seconds * .54) if kind == &"pick" else t < c.seconds * .46
 	for i in 2:
 		var limb: Dictionary = pose.sides[i]
 		var side := i * 2. - 1.
@@ -217,11 +231,14 @@ func solve(c: Dictionary, t: float, brace_legs := false) -> Dictionary:
 		var a := side * swing * lerpf(.28, 1., pace)
 		var target := {}
 		if pose.has("box"):
-			target = {"point": pose.box + Grip.center(side, unit), "basis": Basis.IDENTITY, "amount": grip, "curl": curl}
-		elif kind == &"ladder":
+			target = {"point": pose.box + box_basis * Grip.center(side, unit), "basis": box_basis, "amount": grip, "curl": curl}
+		elif kind == &"ladder" or supports:
 			target = state.grips[i]
 		limb.rung = state.hands[i] if kind == &"ladder" else -1
 		_arm(pose, limb, side, a, run, crouch, target)
+		if supports and target.get("amount", 0.) >= .99999:
+			limb.grip_error = limb.hand.distance_to(target.point)
+			limb.rail = not pose.has("box") and limb.grip_error < .001
 	return pose
 
 

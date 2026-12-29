@@ -6,6 +6,7 @@ uniform vec4 frames[57];
 uniform int rows;
 uniform int action_row = 0;
 uniform vec4 controls[5];
+uniform vec3 sole_normals[2];
 
 vec3 field(ivec2 address) {
 	ivec4 y = keys * (rows * 2) + ivec4(address.y);
@@ -77,9 +78,11 @@ void action_vertex(ivec2 address, int bone, out vec3 point, out vec3 normal) {
 	}
 	int section = (bone - 3) % 8;
 	if (bone >= 3 && section >= 2 && section <= 4) {
-		float sole = controls[2 * side].x;
-		float contact = 1.0 - smoothstep(0.004, 0.018, point.y - sole);
-		point.y = max(sole, point.y - controls[2 * side].w * contact);
+		vec3 axis = sole_normals[side];
+		float gap = dot(point, axis) - controls[2 * side].x;
+		float contact = 1.0 - smoothstep(0.004, 0.018, gap);
+		float offset = min(gap, controls[2 * side].w * contact);
+		point -= axis * offset;
 	}
 	if ((bone == 2 || section == 0) && controls[4].x > 0.0) {
 		// Compress soft tissue against the seat and ease it around the lip.

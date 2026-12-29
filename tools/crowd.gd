@@ -2,15 +2,18 @@ extends SceneTree
 ## Measure a fixed 1080p scene on GL Compatibility. Use --headless only for smoke tests.
 ## godot --audio-driver Dummy --script tools/crowd.gd -- --count 32 --output report.json
 ## Add --heads for BTFaces, --detail close to force high detail, or --cold for first use.
+## --gangway samples independently timed loaded crossings in place.
+## --churn N repeats generation and release after measuring frames.
+## --width PX sets the 16:9 viewport width (1920 by default).
 ## --capture PATH replays the first pan after timing and saves one PNG per sample.
 const Route := preload("res://examples/route.gd")
 const WORLD := 2857927792
-const RESOLUTION := Vector2i(1920, 1080)
 const RATE := 60.
 const DEPTHS := [4.8, 7.8, 12., 18., 26., 36., 49., 65.]
 const VIEW_HEIGHT := 2.5
 const VIEW_PITCH := -.25
 const Stage := preload("res://examples/workshop/stage.gd")
+const Lifetime := preload("res://tools/lifetime.gd")
 const TRACE_COLUMNS := [
 	"wall_us", "action_us", "render_cpu_ms", "render_gpu_ms",
 	"in_frustum", "close", "medium", "far", "draw_calls", "primitives", "yaw_rad", "camera_z_m"
@@ -20,13 +23,15 @@ var actors := Node3D.new()
 var bodies: Array[BTBodies.Body] = []
 var props: Array[Node3D] = []
 var heads: Array[Node3D] = []
+var courses: Array[RefCounted] = []
+var gangway: GDScript
 var generator: BTBodies
 var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
 	"outfit": "base", "detail": "auto", "heads": false, "assemblies": false, "mixed": false, "cold": false,
-	"output": "", "capture": ""
+	"output": "", "capture": "", "gangway": false, "churn": 0, "width": 1920
 }
 
 
@@ -56,7 +61,10 @@ func parse_flags() -> bool:
 		i += 1
 	return (
 		flags.count in [0, 1, 8, 32, 64]
-		and flags.runs >= 1 and flags.frames >= 1 and flags.warmup >= 1
+		and flags.runs >= 1 and flags.frames >= 1 and flags.warmup >= 1 and flags.churn >= 0
+		and flags.width >= 320 and flags.width <= 7680 and flags.width % 16 == 0
+		and (not flags.gangway or not flags.mixed)
+		and (not flags.cold or flags.churn == 0)
 		and (not flags.assemblies or flags.outfit == "base")
 		and flags.outfit in BTBodies.Outfit.RECIPES
 		and flags.detail in ["auto", "close"] and (not flags.cold or flags.capture.is_empty())
@@ -67,8 +75,8 @@ func build_scene() -> void:
 	headless = DisplayServer.get_name() == "headless"
 	if not headless:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-		root.size = RESOLUTION
-		root.content_scale_size = RESOLUTION
+		root.size = Vector2i(flags.width, flags.width * 9 / 16)
+		root.content_scale_size = root.size
 		RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	Engine.max_fps = 0
@@ -129,7 +137,7 @@ func spawn(count: int) -> Dictionary:
 	# Keep the prototype offscreen and share its part meshes across copies.
 	actors.add_child(example_case)
 	example_case.hide()
-	if count >= 4 or flags.mixed:
+	if count >= 4 or flags.mixed or flags.gangway:
 		example_case.draw_case(Vector3.ZERO, 1.)
 	var times := {
 		"generate_bodies_us": 0, "enter_tree_us": 0, "generate_heads_us": 0,
@@ -177,6 +185,10 @@ func spawn(count: int) -> Dictionary:
 			if not head:
 				fail("Could not generate portrait %d" % i)
 				return {}
+			if not head.has_method("pause") or not head.has_method("sample_at"):
+				head.free()
+				fail("Use the workshop's pinned BTFaces revision when measuring animated heads.")
+				return {}
 			# Loading a previously unseen portrait mesh can stall a camera pan.
 			# Keep that cost in the loading report, outside steady playback.
 			if not flags.cold and head.has_method("prewarm_levels"):
@@ -199,12 +211,20 @@ func spawn(count: int) -> Dictionary:
 		heads.append(head)
 		var prop: Node3D
 		start = Time.get_ticks_usec()
-		if flags.mixed:
+		if flags.gangway:
+			var course: RefCounted = gangway.new(body.rig, true, true, true)
+			if not course.plan.supports or not body.follow(course.plan):
+				example_case.free()
+				var reason: String = body.last_error if course.plan.supports else course.plan.last_error
+				fail("Could not attach a gangway plan to person %d. %s" % [i, reason])
+				return {}
+			courses.append(course)
+		elif flags.mixed:
 			# Stagger a shared repertoire across depth bands. Root motion
 			# stays in place so framing matches the two-cycle benchmark.
 			body.follow(Route.build(body.rig))
-		if action_is_lift(i, count) or flags.mixed:
-			if not flags.mixed:
+		if action_is_lift(i, count) or flags.mixed or flags.gangway:
+			if not body.activity:
 				body.lift()
 			prop = example_case.duplicate() as Node3D
 			prop.scale = Vector3.ONE * (body.rig.height / 1.74)
@@ -223,16 +243,25 @@ func spawn(count: int) -> Dictionary:
 func sample(t: float) -> void:
 	for i in bodies.size():
 		var body := bodies[i]
-		var period := body.activity.duration if flags.mixed else (4. if props[i] else body.rig.period)
+		var period := body.activity.duration if body.activity else (4. if props[i] else body.rig.period)
 		var time := t + fposmod(.618033988749895 * i, 1.) * period
-		if flags.mixed:
+		if flags.gangway:
+			var course := courses[i]
+			# Short trials still sample the split stance for the first actor.
+			var elapsed := fposmod(time + maxf(0., course.marks.get("seam", 0.) - .15), period)
+			body.seek_time(elapsed)
+			var case_frame: Transform3D = course.case_at(elapsed, body.pose)
+			case_frame = body.transform * body.displacement.affine_inverse() * case_frame
+			var unit := body.rig.height / 1.74
+			props[i].transform = case_frame.scaled_local(Vector3.ONE * unit)
+		elif flags.mixed:
 			body.seek_time(fposmod(time, period))
 			props[i].visible = body.pose.has_prop
 		else:
 			body.seek(time / period)
 		if heads[i]:
 			heads[i].sample_at(time)
-		if props[i] and props[i].visible:
+		if not flags.gangway and props[i] and props[i].visible:
 			props[i].position = body.figure.to_global(body.pose.box)
 
 
@@ -327,34 +356,79 @@ func measure(pan: bool) -> Dictionary:
 	}
 
 
+func release_crowd() -> void:
+	for child in actors.get_children():
+		child.free()
+	bodies.clear()
+	props.clear()
+	heads.clear()
+	courses.clear()
+
+
+func settle_memory() -> Dictionary:
+	for frame in 5:
+		await draw()
+	return Lifetime.memory()
+
+
+func measure_churn() -> Array[Dictionary]:
+	var samples: Array[Dictionary] = []
+	release_crowd()
+	samples.append({"after_release": await settle_memory()})
+	for _pass_index in flags.churn:
+		var start := Time.get_ticks_usec()
+		var timing := spawn(flags.count)
+		if timing.is_empty():
+			return []
+		var spawned := Time.get_ticks_usec()
+		sample(0.)
+		await draw()
+		var first_frame := Time.get_ticks_usec() - spawned
+		var live := Lifetime.memory()
+		release_crowd()
+		samples.append({
+			"spawn_us": spawned - start, "spawn_stages_us": timing,
+			"first_visible_frame_us": first_frame, "live": live,
+			"after_release": await settle_memory()
+		})
+	return samples
+
+
 func measure_first_use() -> Dictionary:
 	var start := Time.get_ticks_usec()
 	var phases := spawn(1)
 	if phases.is_empty():
 		return {}
 	var spawned_at := Time.get_ticks_usec()
+	sample(0.)
+	var first_pose_at := Time.get_ticks_usec()
 	await draw()
-	var first_draw := Time.get_ticks_usec() - spawned_at
+	var first_draw := Time.get_ticks_usec() - first_pose_at
 	var body := bodies[0]
 	var events := []
 	for detail in [BTBodies.Detail.CLOSE, BTBodies.Detail.MEDIUM, BTBodies.Detail.FAR]:
-		for lifting in [false, true]:
+		for action: String in (["gangway"] if flags.gangway else ["walk", "lift"]):
 			var before := Time.get_ticks_usec()
 			body.set_detail(detail)
-			if lifting:
-				body.lift()
-			else:
-				body.walk()
+			match action:
+				"gangway":
+					sample(.37)
+				"lift":
+					body.lift()
+					body.seek(.37)
+				_:
+					body.walk()
+					body.seek(.37)
 			body.playing = false
-			body.seek(.37)
 			var queued := Time.get_ticks_usec()
 			await draw()
 			events.append({
-				"detail": detail, "action": "lift" if lifting else "walk",
+				"detail": detail, "action": action,
 				"update_us": queued - before, "draw_wait_us": Time.get_ticks_usec() - queued
 			})
 	return {
 		"spawn_us": spawned_at - start, "stages_us": phases,
+		"first_pose_us": first_pose_at - spawned_at,
 		"first_visible_draw_wait_us": first_draw, "events": events
 	}
 
@@ -395,13 +469,18 @@ func fail(message: String) -> void:
 
 func run() -> void:
 	if not parse_flags():
-		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed] [--assemblies] [--outfit NAME] "
-			+ "[--runs N] [--frames N] [--warmup N] [--cold] [--output FILE] [--capture DIR]")
+		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed|--gangway] [--assemblies] "
+			+ "[--outfit NAME] [--width PX] [--runs N] [--frames N] [--warmup N] [--cold|--churn N] [--output FILE] [--capture DIR]")
 		return
 	build_scene()
 	if headless and not flags.capture.is_empty():
 		fail("Image capture requires a graphical renderer.")
 		return
+	if flags.gangway:
+		gangway = load("res://examples/gangway/course.gd") as GDScript
+		if not gangway or not gangway.can_instantiate():
+			fail("The gangway course is unavailable.")
+			return
 	await draw()
 	var loading := Time.get_ticks_usec()
 	generator = BTBodies.new()
@@ -429,12 +508,15 @@ func run() -> void:
 		"detail_values": {"close": BTBodies.Detail.CLOSE, "medium": BTBodies.Detail.MEDIUM, "far": BTBodies.Detail.FAR},
 		"construct_generators_us": Time.get_ticks_usec() - loading,
 	}
+	report.initial_memory = Lifetime.memory()
 	if flags.cold:
 		report.first_use = await measure_first_use()
 		if report.first_use.is_empty():
 			return
 	else:
-		if flags.mixed:
+		if flags.gangway:
+			report.route = "Loaded gangway crossing. Terrain meshes are excluded. Each actor follows its own clock."
+		elif flags.mixed:
 			report.route = Route.TASKS
 		else:
 			report.walking = flags.count - flags.count / 4
@@ -445,6 +527,11 @@ func run() -> void:
 			return
 		report.spawn_us = Time.get_ticks_usec() - started
 		report.spawn_stages_us = initial
+		var first_frame := Time.get_ticks_usec()
+		sample(0.)
+		await draw()
+		report.first_visible_frame_us = Time.get_ticks_usec() - first_frame
+		report.live_memory = Lifetime.memory()
 		report.runs = []
 		for run_index in flags.runs:
 			var all_visible := await measure(false)
@@ -454,6 +541,15 @@ func run() -> void:
 		if not flags.capture.is_empty() and not await capture(flags.capture, report.runs[0].pan.trace):
 			fail("Could not capture the crowd to " + flags.capture)
 			return
+		if flags.churn:
+			report.churn = await measure_churn()
+			if report.churn.is_empty():
+				return
+	release_crowd()
+	generator = null
+	face_generator = null
+	report.after_generator_release = await settle_memory()
+	report.peak_static_bytes = OS.get_static_memory_peak_usage()
 	var output := JSON.stringify(report, "  ", false)
 	if flags.output.is_empty():
 		print(output)

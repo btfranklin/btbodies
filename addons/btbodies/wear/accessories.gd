@@ -64,13 +64,20 @@ func apply(pose: Dictionary, level: int, head: Node3D, shoes: String, hat: bool,
 func fit_foot(item: MeshInstance3D, leg: Dictionary):
 	var forward: Vector3 = (leg.ball - leg.heel).normalized()
 	var toe: Vector3 = (leg.toe - leg.ball).normalized()
-	var across := Vector3.RIGHT.rotated(Vector3.UP, leg.get("foot_yaw", 0.))
+	var across: Vector3 = leg.get("foot_across", Vector3.RIGHT.rotated(Vector3.UP, leg.get("foot_yaw", 0.)))
 	var axes := Basis(across, forward.cross(across), forward)
 	var shin: Vector3 = axes.transposed() * (leg.knee - leg.ankle).normalized()
 	item.transform = Transform3D(axes.scaled(Vector3.ONE * foot_scale), leg.heel)
 	var material := item.material_override as ShaderMaterial
 	material.set_shader_parameter("shin", Basis(Quaternion(Vector3.UP, shin)))
 	material.set_shader_parameter("hinge", forward.signed_angle_to(toe, across))
+	var plane := Vector4.ZERO
+	if leg.get("planted", false) and leg.has("support_normal"):
+		var normal: Vector3 = leg.support_normal
+		var local := axes.transposed() * normal
+		var distance := normal.dot(leg.pivot - leg.heel) / foot_scale
+		plane = Vector4(local.x, local.y, local.z, distance)
+	material.set_shader_parameter("sole_plane", plane)
 
 
 # The marker is the center of the hat band, in the head's own -Z frame.

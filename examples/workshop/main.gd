@@ -14,7 +14,8 @@ const Leg := preload("res://examples/leg/leg.tscn")
 const Hand := preload("res://examples/hand/hand.tscn")
 const Foot := preload("res://examples/foot/foot.tscn")
 const Full := preload("res://examples/body/body.tscn")
-enum Tab { MOTION, ELBOW, SHOULDER, REACH, LEG, HAND, FOOT, FULL }
+const Gangway := preload("res://examples/gangway/main.tscn")
+enum Tab { MOTION, ELBOW, SHOULDER, REACH, LEG, HAND, FOOT, FULL, GANGWAY }
 const WORLD := 2857927792
 const SURFACE := Color("142234")
 const BASE := Color("0c1623")
@@ -170,11 +171,12 @@ func _ready():
 				"Hip & knee",
 				"Wrist & hand",
 				"Ankle & foot",
-				"Full body"
+				"Full body",
+				"Gangway"
 			][i]
 			as String
 		)
-		tabs.append(button(self, 220 + 150 * i, 16, 142, 43, title, open_lab.bind(i)))
+		tabs.append(button(self, 213 + 135 * i, 16, 128, 43, title, open_lab.bind(i)))
 	select(tabs, 0)
 	panel(self, 0, 75, 1440, 1, LINE)
 	put(self, ui, 0, 76, 1440, 824)
@@ -643,7 +645,17 @@ func open_lab(tab: Tab):
 	if lab != null:
 		lab.free()
 		lab = null
-	if not ui.visible:
+	if tab == Tab.GANGWAY:
+		lab = Gangway.instantiate()
+		lab.embedded = true
+		lab.person_id = identity
+		lab.build = build.selected - 1
+		lab.pelvis = pelvis.selected
+		lab.overrides = overrides
+		lab.generator = generator
+		lab.faces = faces
+		put(self, lab, 0, 76, 1440, 824)
+	elif not ui.visible:
 		lab = [Elbow, Shoulder, Reach, Leg, Hand, Foot, Full][tab - 1].instantiate()
 		lab.rig = bodies[0].rig
 		lab.subject = BTBodies.Motion.TYPES[lab.rig.type][0].to_upper()

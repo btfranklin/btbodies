@@ -288,7 +288,10 @@ func seek_time(seconds: float) -> void:
 		return
 	elapsed = clampf(seconds, 0., activity.duration)
 	phase = elapsed / activity.duration
-	pose = activity.sample(elapsed, supported_only)
+	var hands := 3
+	if activity.supports:
+		hands = int(Structure.functional(limbs.right_arm)) + 2 * int(Structure.functional(limbs.left_arm))
+	pose = activity.sample(elapsed, supported_only, hands)
 	_apply_locks()
 	displacement = pose.displacement
 	prop_transform = pose.get("prop_transform", Transform3D.IDENTITY)
@@ -307,6 +310,10 @@ func advance(seconds: float) -> void:
 		playing = false
 	for event in plan.events:
 		if event.time > start and event.time <= elapsed:
+			if event.kind == &"support_lost":
+				support_lost.emit("ground", prop_transform if pose.held else null)
+				if activity != plan:
+					break
 			contact.emit(event.kind, event.side, event.time)
 			if activity != plan:
 				break

@@ -106,9 +106,24 @@ func _ready():
 		body.seek_time(.74 * activity.duration)
 		data.append(body.displacement.origin)
 		data.append(body.pose.sides[0].toe)
+		var crossing := BTBodies.Activity.new(body.rig)
+		crossing.travel([.72, .89, .70])
+		if not crossing.ground(platform) or not body.follow(crossing):
+			get_tree().quit(1)
+			return
+		body.seek_time(1.2)
+		data.append(body.displacement.origin)
+		data.append(body.pose.sides[0].support_normal)
+		data.append(body.pose.sides[1].pivot)
 		body.free()
 	var context := HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)
 	context.update(data.to_byte_array())
 	print("BTBodies pose ", context.finish().hex_encode())
 	get_tree().quit()
+
+
+
+func platform(time: float) -> Array:
+	var frame := Transform3D(Basis(Vector3.BACK, sin(time) * .15), Vector3.UP * sin(time) * .12)
+	return [{"id": "platform", "frame": frame, "size": Vector2(4., 8.)}]

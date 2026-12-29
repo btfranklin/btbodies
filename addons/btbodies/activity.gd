@@ -1,6 +1,7 @@
 extends RefCounted
 ## A finite plan. Times are seconds. Public targets and displacement are
 ## Godot transforms relative to the caller's starting frame.
+const Supports := preload("supports.gd")
 const Motion := preload("motion.gd")
 const Steps := preload("steps.gd")
 const Solver := preload("action_pose.gd")
@@ -13,6 +14,36 @@ var events: Array[Dictionary] = []
 var end_frame := REST
 var holding := false
 var _solver: Solver
+var supports: Supports
+var last_error := ""
+
+
+func _editable() -> bool:
+	if supports:
+		last_error = "Construct a new plan before changing a grounded route."
+		return false
+	return true
+
+
+## Record a caller-owned world once, after constructing the route.
+## A rejected fit leaves the original plan and its events untouched.
+func ground(source: Callable) -> bool:
+	if not _editable():
+		return false
+	var candidate := Supports.new()
+	if not candidate.prepare(rig, clips, duration, source) or candidate.stops <= 0.:
+		last_error = candidate.error if candidate.error else "Initial support lost."
+		return false
+	last_error = ""
+	supports = candidate
+	if supports.stops <= duration:
+		duration = supports.stops
+		var final := sample(duration)
+		holding = final.held
+		end_frame = final.displacement
+		events = events.filter(func(e): return e.time <= duration)
+		events.append({"time": duration, "kind": &"support_lost", "side": -1})
+	return true
 
 
 func _init(model: Motion):
@@ -40,6 +71,8 @@ func _event(offset: float, kind: StringName, side := -1):
 
 
 func idle(seconds: float, look_at: Variant = null) -> bool:
+	if not _editable():
+		return false
 	if not is_finite(seconds) or seconds <= 0.:
 		return false
 	var data := {}
@@ -59,17 +92,24 @@ func _steps(kind: StringName, path: Steps):
 
 
 ## One target speed per intermediate foot plant. Both ends are at rest.
-func travel(speeds: PackedFloat32Array, radians := 0.) -> bool:
+func travel(speeds: PackedFloat32Array, radians := 0., pause_step := -1, hold := 0.) -> bool:
+	if not _editable():
+		return false
 	if speeds.is_empty() or not is_finite(radians) or absf(radians) > .50 * (speeds.size() + 1):
 		return false
 	for speed in speeds:
 		if not is_finite(speed) or speed < .1 or speed > (1.5 if holding else 3.4):
 			return false
-	_steps(&"carry" if holding else &"travel", Steps.new(rig, speeds, radians))
+	var path := Steps.new(rig, speeds, radians)
+	if not is_finite(hold) or hold < 0. or (hold > 0. and not path.pause_after(pause_step, hold)):
+		return false
+	_steps(&"carry" if holding else &"travel", path)
 	return true
 
 
 func turn(radians: float) -> bool:
+	if not _editable():
+		return false
 	if not is_finite(radians) or absf(radians) > TAU or is_zero_approx(radians):
 		return false
 	var values := PackedFloat32Array()
@@ -79,6 +119,8 @@ func turn(radians: float) -> bool:
 
 
 func stairs(count: int, rise: float, depth: float) -> bool:
+	if not _editable():
+		return false
 	if not is_finite(rise) or not is_finite(depth) or count < 2 or count > 128:
 		return false
 	if absf(rise) < .04 or absf(rise) > .20 or depth < maxf(.25, rig.foot) or depth > .40:
@@ -103,6 +145,8 @@ func place(target: Transform3D) -> bool:
 
 
 func _handle(target: Transform3D, placing: bool) -> bool:
+	if not _editable():
+		return false
 	if holding != placing or not _aligned(target):
 		return false
 	var local := FLIP * (end_frame.inverse() * target.origin)
@@ -111,13 +155,15 @@ func _handle(target: Transform3D, placing: bool) -> bool:
 		return false
 	var seconds := 2.4 * sqrt(rig.height / 1.74)
 	_event(seconds * (.46 if placing else .54), &"release" if placing else &"grasp")
-	_add(&"place" if placing else &"pick", seconds, {"target": local})
+	_add(&"place" if placing else &"pick", seconds, {"target": local, "transfer": events.back().time})
 	holding = not placing
 	return true
 
 
 ## The seat frame marks the surface directly under the hips.
 func sit(seat: Transform3D, hold := 1.4) -> bool:
+	if not _editable():
+		return false
 	if holding or not _aligned(seat) or not is_finite(hold) or hold < 0.:
 		return false
 	var p := FLIP * (end_frame.inverse() * seat.origin)
@@ -133,6 +179,8 @@ func sit(seat: Transform3D, hold := 1.4) -> bool:
 ## Rungs run along each frame's X axis. The ascent, pause and descent
 ## form one supported excursion. Include the higher rungs used by the hands.
 func ladder(rungs: Array[Transform3D], count: int, hold := .65) -> bool:
+	if not _editable():
+		return false
 	if holding or count < 2 or count >= rungs.size() or not is_finite(hold) or hold < 0.:
 		return false
 	var bars := PackedVector3Array()
@@ -178,33 +226,41 @@ func at(seconds: float) -> Dictionary:
 	return clips.back() if not clips.is_empty() else {}
 
 
-func sample(seconds: float, brace_legs := false) -> Dictionary:
+func sample(seconds: float, brace_legs := false, hands := 3) -> Dictionary:
 	var c := at(seconds)
 	if c.is_empty():
 		return {}
-	var t := clampf(seconds - c.start, 0., c.seconds)
+	var t := clampf(minf(seconds, duration) - c.start, 0., c.seconds)
 	if c.has("withdraw") and t > c.withdraw:
 		# Move a little farther, brake and retrace the unladen reach.
 		var u: float = (t - c.withdraw) / (c.seconds - c.withdraw)
 		t = c.withdraw * (1. - smoothstep(0., 1., u)) + (c.seconds - c.withdraw) * u * (1. - u) ** 2
 		t = minf(t, c.original * .54)
-	var pose := _solver.solve(c, t, brace_legs)
+	var pose := _solver.solve(c, t, brace_legs, supports, clips.find(c) if supports else 0, hands)
+	# Compare in plan time. Subtraction can round the exact transfer
+	# instant to the previous side of the boundary in a later clip.
+	if c.has("transfer"):
+		pose.held = not c.has("withdraw") and (minf(seconds, duration) >= c.transfer) != c.held
 	pose.displacement = convert_frame(c.frame * pose.root)
 	pose.has_prop = pose.has("box") and not (c.get("removed", false) and seconds >= c.start + c.withdraw)
 	if pose.has_prop:
-		pose.prop_transform = pose.displacement.translated_local(FLIP * pose.box)
+		pose.prop_transform = pose.displacement * convert_frame(Transform3D(pose.get("box_basis", Basis.IDENTITY), pose.box))
+	if supports and seconds >= supports.stops:
+		pose.support_lost = true
 	return pose
 
 
 ## Cancel pending tasks at a stable support. Withdrawing a pre-grasp
 ## target has its own return path and cannot create a pickup event.
 func interrupt(seconds: float, removed := false) -> bool:
+	if not _editable():
+		return false
 	if seconds < 0. or seconds >= duration or not is_finite(seconds):
 		return false
 	var c := at(seconds)
 	var i := clips.find(c)
 	var t: float = seconds - c.start
-	var reaching: bool = c.kind == &"pick" and not c.has("withdraw") and t < c.seconds * .54
+	var reaching: bool = c.kind == &"pick" and not c.has("withdraw") and seconds < c.transfer
 	if removed and not reaching:
 		return false
 	if reaching:
@@ -226,11 +282,14 @@ func interrupt(seconds: float, removed := false) -> bool:
 		# Preserve the current footprint and its neighbours. Plan the
 		# stopping step only beyond the last committed swing.
 		var path: Steps = c.path
-		var stop := path.times.bsearch(t) + 2
+		var stop := path.times.bsearch(path.phase_at(t)) + 2
 		if stop < path.times.size() - 1:
 			var speeds: PackedFloat32Array = path.speeds.slice(1, stop)
 			_trim(i, c)
-			return travel(speeds, path.turn * stop / (path.times.size() - 1))
+			var angle := path.turn * stop / (path.times.size() - 1)
+			if t >= path.pause_at:
+				return travel(speeds, angle, path.pause_step, path.pause_length)
+			return travel(speeds, angle)
 	elif c.kind == &"seat" and t < c.seconds - c.move:
 		c.seconds = maxf(c.move, t) + .18 + c.move
 		events = events.filter(func(e): return e.time <= c.start + c.move)

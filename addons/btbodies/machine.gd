@@ -182,7 +182,7 @@ func foot(l: Dictionary):
 	var u := scale_unit
 	var breadth: float = u * l.foot_breadth
 	var axis: Vector3 = (l.ball - l.heel).normalized()
-	var lateral := Basis(UP, l.get("foot_yaw", 0.)).x
+	var lateral: Vector3 = l.get("foot_across", Basis(UP, l.get("foot_yaw", 0.)).x)
 	var foot_frame := Basis(lateral, axis.cross(lateral), axis)
 	var tip: Vector3 = (l.toe - l.ball).normalized()
 	var toe_frame := Basis(lateral, tip.cross(lateral), tip)
@@ -195,7 +195,9 @@ func foot(l: Dictionary):
 			hardware("split", l.ball + lateral*.03*breadth*i, toe_frame, size)
 	else:
 		hardware("pad", l.ball, toe_frame, size)
-	link(l.ball - .052*breadth*lateral + .018*u*UP, l.ball + .052*breadth*lateral + .018*u*UP,.031,STEEL,"rod")
+	var pin_up: Vector3 = l.get("support_normal", UP)
+	var pin: Vector3 = l.ball + .018 * u * pin_up
+	link(pin - .052 * breadth * lateral, pin + .052 * breadth * lateral, .031, STEEL, "rod")
 
 
 func palm(l: Dictionary, s: float, grip: bool):

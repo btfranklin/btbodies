@@ -117,6 +117,56 @@ seat vertices met the support within the 1/16 mm readback resolution.
 These figures describe the sampled poses and reference props. The
 solver does not check arbitrary obstacles or garment collisions.
 
+## Moving supports
+
+[Grounding a route](../addons/btbodies/README.md#moving-supports) is
+optional. The [recorder](../addons/btbodies/supports.gd) divides its
+duration into equal intervals no longer than 1/30 s. Support IDs bind
+each foot to a local footprint. Translation interpolates linearly and
+rotation follows the shortest arc. The rig stays upright about gravity.
+The feet take support pitch and roll independently. The stance shifts
+the pelvis and the two-link solve retains segment lengths.
+
+The planner probes heel, ankle projection, ball and toe with a 45 mm
+lateral allowance. It tries offsets up to 125 mm along the path and
+45 mm sideways. A transfer may rise or fall up to 45% of leg length.
+The swing lifts early to climb and delays descent onto a lower step.
+Low bounds can increase swing height. The planner checks split stances
+against moving samples and sweeps torso and load bounds through sampled
+turns in the initial layout. The host must reserve the route and keep
+it clear of new hazards. Use planar patches and local bounds. These
+checks do not model arbitrary mesh collisions, sliding cargo or dynamic
+traffic.
+
+Balance combines the surface slope, a host cue and acceleration of the
+planted points measured across three recording intervals on each side.
+Steady translation alone does not trigger a brace. The response lowers
+the pelvis by up to 90 mm at reference height and limits the lean input
+to 0.20 radians. During idle each available hand can reach for a rail
+in its own support frame. Both grips take priority during case work.
+Ownership changes at the exact scheduled transfer in plan time.
+A disappearing required patch ends the plan and leaves recovery to the
+host. A rejected fit leaves the original route intact.
+
+In the [gangway trial](../examples/gangway/course.gd) the upper hinge
+follows the deck. The lower edge slides along a 3.5% grade. A ten-second
+loop combines 6° roll, 3° pitch and 120 mm heave with two lateral stops.
+During the 1.25 s pause the feet straddle the hinge through the reversal.
+The workshop drill slows at 8°, shelters at 12° and braces at 16°.
+It relaxes the brace below 14° and waits three full seconds below 9°
+before clearing shelter. The exercise scripts the pause and return.
+The library has no built-in ship policy.
+
+The [25-person survey](../tools/measure_supports.gd) compares the pose
+with the analytic surfaces at 120 Hz. Across 84,076 samples the largest
+planted drift was 0.292 mm, the largest rail error 0.313 mm and the
+largest case grip error below 0.001 mm. The separate
+[sole readback](../tools/verify_support_skin.gd) covers six builds,
+three detail levels and four foot angles. The greatest penetration was
+0.573 mm and the largest gap was 0.871 mm, rounded up. These bounds
+describe the measured fixtures. Recheck new geometry and motion using
+the [review procedure](../docs/development.md#gangway-review).
+
 ## Motion
 
 A cycle goes from 0 up to 1 and wraps at 1. Walking takes two steps per

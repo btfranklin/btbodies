@@ -127,6 +127,49 @@ current exercise. Its platform retracts for a loaded step. For your
 own world, use the [runtime controls](../addons/btbodies/README.md#plan-an-activity)
 and position the props yourself.
 
+## Gangway
+
+Choose **Gangway** to see the current person cross from uneven
+ground to a supporting ramp and onto a deck. **Body motion** returns to
+the main study. You can also open the [standalone scene](../examples/gangway/main.tscn)
+and press F6. The standalone view links back to the body workshop.
+
+- The course menu switches between **Gangway**, **Obstacle course**,
+  **Shelter drill**, **Distant rail**, **Deck loss** and two turns. The obstacle course
+  adds a low beam, a cross slope, staggered treads, gaps and a narrow bridge.
+  In the drill, jump to **Rail** and play through both rolls. The first
+  level period lasts 2.99 seconds, so shelter continues into the second roll.
+  A distant rail leaves the hands free. Deck loss stops on the last valid
+  pose at **Brake** and disables later jumps.
+- **Narrow turn** lets the worker through empty-handed. With a case the
+  route ends at the stop before the turn. Switch to **Wide turn** to
+  watch the worker carry the same case through.
+- Turn off **Moving deck** to compare the same route on fixed supports.
+- Turn off **Carry case** to inspect a free-hand brace. Switch **Rail
+  present** off to see the response at an opening.
+- Choose **Fixed course**, **Follow worker** or **Fixed landing**.
+  Drag to orbit, scroll to zoom and press Home to reset the camera.
+- Press Space to play or pause and S for quarter speed. Scrub the slider
+  or step by 1/30 second with the arrow keys. **Crossing**, **Brake**,
+  **Set down** and **Rail** jump to points in the current trial.
+- **Contact guides** marks each planted pivot and its support normal.
+  Teal identifies the left foot and amber the right. The readout shows
+  the support of each foot, the balance response, case ownership and
+  current grip errors. Try changing **Body detail** during a pause.
+
+At **Crossing**, one foot can stay on the ramp while the other follows
+the deck. At **Brake**, watch both grips and the worker's response
+to the platform stopping. At **Set down**, advance a frame at a time
+to see the case transfer to the deck and continue moving with it.
+
+The [course](../examples/gangway/course.gd) defines the replayable
+supports and the task. The [stage](../examples/gangway/stage.gd) draws
+the scene and samples the body, supports, case and portrait at one time.
+**Copy example** copies a Node3D script for this project with the current
+person, trial, deck, load, rail, detail, guides, speed and time. Add a
+camera and lighting to the host scene. For a game without the workshop
+use the [support API](../addons/btbodies/README.md#moving-supports).
+
 ## Proportions
 
 Choose **Proportions** in Body motion. Select a trait, read its seeded

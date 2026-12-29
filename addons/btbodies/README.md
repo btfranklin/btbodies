@@ -226,6 +226,81 @@ This retracts the hands and cancels the pickup. Once grasped, the prop
 must remain available until release. Interruptions edit the future of
 that plan. Keep a separate plan for replaying an unmodified route.
 
+## Moving supports
+
+Build a finite activity and call `ground` once before playback. The
+sampler receives seconds since the plan began. Here the deck rolls
+about Z. A free hand can grip its rail during the stop.
+
+```gdscript
+func deck(t: float) -> Array:
+    var frame := Transform3D(Basis(Vector3.BACK, .10 * sin(t)), Vector3.ZERO)
+    return [{"id": "deck", "frame": frame, "size": Vector2(3., 12.),
+        "rail": PackedVector3Array([Vector3(.41, 1.08, 0.), Vector3(.41, 1.08, -4.)]),
+        "brace": smoothstep(2., 3., t)}]
+
+func cross(body: BTBodies.Body) -> bool:
+    var plan := BTBodies.Activity.new(body.rig)
+    if not plan.travel([.8, .95, .8]) or not plan.idle(3.):
+        return false
+    if not plan.ground(deck):
+        push_warning(plan.last_error)
+        return false
+    return body.follow(plan)
+```
+
+Return an array of dictionaries. Distances are metres. Use the same
+saved starting frame for the route, transforms and gravity (+Y up).
+The first sample describes the route layout. Put each planned footprint
+over its intended patch at time zero. Later samples move those patches.
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Distinct, nonempty String, stable across samples. |
+| `frame` | Rigid Transform3D. Its origin is the middle of the top surface. Local Y points out of the surface, with at least 0.70 vertical component. |
+| `size` | Positive Vector2 with the full local X and Z dimensions. |
+| `rail` | Optional PackedVector3Array of two distinct support-local endpoints. Omit unavailable rails. |
+| `obstacles` | Optional Array of local AABBs, such as a low beam or landing barrier. |
+| `brace` | Optional demand from 0 to 1. A pulse can cue the expected stop before deceleration. |
+
+Supply `id` and `frame` at every sample. Geometry is read at time zero.
+Transforms and brace demand are recorded at approximately 30 Hz, including
+both endpoints. Supply a deterministic function or a recording. The
+sampler runs synchronously during planning. Playback and seeking do not
+call it. Keep routes short enough for the available planning time and
+memory. There is no physics query or pathfinding in the library.
+
+For a planned pause, pass a zero-based swing index and a positive hold
+in seconds, for example `plan.travel([.8, .9, .85], 0., 1, 1.25)`.
+The pause needs an interval with both feet planted. The support clock
+keeps running. Use walking, turning, stairs, idle, pickup and placement.
+Seats and ladders have separate fixed fixtures. Grounding seals the
+activity. Make edits and interruptions before grounding. If grounding
+fails, read `plan.last_error` and revise the route or finish at an earlier
+safe stop. The original plan remains available.
+
+To remove a support, omit its ID from that sample onward. A missing
+interval followed by reappearance is invalid. Loss of a required support
+ends playback at the last safe sample. Forward playback emits
+`support_lost("ground", released_prop)` and a `support_lost` contact.
+The signal carries the last held case transform, or null for free hands.
+The host decides what happens next. Seeking to the end sets
+`pose.support_lost` without emitting an event.
+
+For moving parents, save `start_world` **once** before the activity.
+Set `body.global_transform = start_world * body.displacement` after
+updating the parent. Do not add the parent's motion again. For a held
+case use `start_world * body.prop_transform`. At release, store its
+transform relative to the destination support and let that support
+carry it. Use the recorded release time when an update skips the event.
+
+`body.pose.balance` is the normalized brace response. Each side gives
+`support` (empty during swing), `pivot`, `support_normal`, `rail`
+and `grip_error` in metres for a fully engaged grip. Convert landmarks
+with `body.figure.to_global(side.pivot)`. Transform normals with the
+figure's global basis. A free, working hand can take a reachable rail
+during idle. A held case occupies both hands.
+
 ## Physical profiles
 
 Pass an optional dictionary to change individual traits. Unknown names,

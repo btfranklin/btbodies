@@ -157,7 +157,7 @@ static func foot(f, l: Dictionary, s: float):
 	var mm: float = f.scale_unit * .001
 	var forward: Vector3 = (l.ball - l.heel).normalized()
 	var tip: Vector3 = (l.toe - l.ball).normalized()
-	var lateral := Basis(Vector3.UP, l.get("foot_yaw", 0.)).x
+	var lateral: Vector3 = l.get("foot_across", Basis(Vector3.UP, l.get("foot_yaw", 0.)).x)
 	var breadth: float = l.foot_breadth
 	var length: float = l.heel.distance_to(l.ball) / (1740. * Motion.FOOT_LENGTH * Motion.BALL_OFFSET)
 	var axes := Basis(lateral * s * breadth * mm, forward.cross(lateral) * length, forward * length)
@@ -178,8 +178,10 @@ static func foot(f, l: Dictionary, s: float):
 	var reach: float = l.toe.distance_to(l.ball)
 	var up := tip.cross(lateral)
 	var knuckle := 2.8 + .47 * 20. * breadth
-	var rise := knuckle * (forward.cross(lateral).y - up.y)
-	var roll := (rise + 1.17 * up.y ** 3) * mm / (reach * maxf(.55, up.y))
+	var normal: Vector3 = l.get("support_normal", Vector3.UP)
+	var projection := up.dot(normal)
+	var rise := knuckle * (forward.cross(lateral).dot(normal) - projection)
+	var roll := (rise + 1.17 * projection ** 3) * mm / (reach * maxf(.55, projection))
 	tip = tip.rotated(lateral, roll)
 	var toes := Transform3D(Basis(lateral * s * breadth * mm, tip.cross(lateral) * mm, tip), l.ball)
 	for i in 5:

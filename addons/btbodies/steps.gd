@@ -17,6 +17,9 @@ var duration := 0.
 var rise: float
 var turn: float
 var first: int
+var pause_step := -1
+var pause_at := INF
+var pause_length := 0.
 
 
 func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0., depth := 0.):
@@ -73,7 +76,33 @@ func tangent(k: int) -> Vector3:
 	return anchors[k].basis.z * speeds[k]
 
 
+## Stop the route clock between consecutive swings, with both feet down.
+func pause_after(step: int, seconds: float) -> bool:
+	var ordered := events.duplicate()
+	ordered.sort_custom(func(a, b): return a.time < b.time)
+	var k := step * 2 + 1
+	if step < 0 or k + 1 >= ordered.size() or ordered[k].kind != &"plant" or ordered[k+1].kind != &"toe_off":
+		return false
+	pause_step = step
+	pause_at = (ordered[k].time + ordered[k+1].time) * .5
+	pause_length = seconds
+	duration += seconds
+	for event in events:
+		event.time = clock(event.time)
+	return true
+
+
+func clock(time: float) -> float:
+	return time + pause_length if time > pause_at else time
+
+
+func phase_at(time: float) -> float:
+	return time - clampf(time - pause_at, 0., pause_length)
+
+
 func sample(t: float) -> Dictionary:
+	var clock_time := t
+	t = phase_at(t)
 	var j := clampi(times.bsearch(t) - 1, 0, times.size() - 2)
 	var dt := times[j + 1] - times[j]
 	var u := clampf((t - times[j]) / dt, 0., 1.)
@@ -85,13 +114,18 @@ func sample(t: float) -> Dictionary:
 	var v1 := 0. if j + 2 == times.size() else 2. * dt / (times[j+2] - times[j])
 	var yaw := heading * (j + blend + u * (1. - u) * ((1. - u) * v0 - u * v1))
 	var root := Transform3D(Basis(UP, yaw), p)
-	var envelope := smoothstep(0., times[1], t) * smoothstep(duration, times[-2], t)
+	var envelope := smoothstep(0., times[1], t) * smoothstep(duration - pause_length, times[-2], t)
 	var phase := PI * (j + blend + u * (1. - u) * ((1. - u) * v0 - u * v1) + first)
 	var run := lerpf(flights[j], flights[j + 1], blend)
 	var lateral := cos(phase) * envelope
 	var swing := sin(phase) * envelope
 	var walk := lerpf(speeds[j], speeds[j+1], blend)
 	var feet := [foot(0, t, root), foot(1, t, root)]
+	if pause_length > 0. and clock_time > pause_at and clock_time < pause_at + pause_length:
+		var settle := smoothstep(0., .16, minf(clock_time - pause_at, pause_at + pause_length - clock_time))
+		for i in 2:
+			var f: Dictionary = feet[i]
+			feet[i] = sole(rig, f.print_origin, f.foot_yaw, f.pitch * (1. - settle), f.bend * (1. - settle), true)
 	return {"root": root, "feet": feet, "swing": swing, "lateral": lateral, "run": run,
 		"speed": walk, "weight": envelope, "bob": sin(phase) ** 2 * envelope}
 
@@ -112,7 +146,7 @@ static func sole(r: Motion, point: Vector3, yaw: float, pitch: float, bend: floa
 	var ball := heel + line * r.foot * Motion.BALL_OFFSET
 	var ankle := heel + r.foot * (line * Motion.ANKLE_OFFSET + (UP * cos(pitch) - forward * sin(pitch)) * Motion.ANKLE_HEIGHT)
 	return {"heel": heel, "ankle": ankle, "ball": ball, "toe": ball + tip * r.foot * Motion.TOE_LENGTH,
-		"foot_yaw": yaw, "planted": active, "support_y": point.y if active else -3.}
+		"print_origin": point, "pitch": pitch, "bend": bend, "foot_yaw": yaw, "planted": active, "support_y": point.y if active else -3.}
 
 
 func foot(i: int, t: float, root: Transform3D) -> Dictionary:

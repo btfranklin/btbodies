@@ -44,7 +44,7 @@ static func frames(pose: Dictionary) -> Array[Transform3D]:
 		var toe: Vector3 = (limb.toe - limb.ball).normalized()
 		var upper: Vector3 = (limb.elbow - limb.shoulder).normalized()
 		var lower: Vector3 = (limb.wrist - limb.elbow).normalized()
-		var across_foot := Vector3.RIGHT.rotated(Vector3.UP, limb.get("foot_yaw", 0.))
+		var across_foot: Vector3 = limb.get("foot_across", Vector3.RIGHT.rotated(Vector3.UP, limb.get("foot_yaw", 0.)))
 		var foot := Basis(across_foot, heel.cross(across_foot), heel)
 		var hand := Basis.IDENTITY
 		if limb.has("hand_basis"):
