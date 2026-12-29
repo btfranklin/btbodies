@@ -112,7 +112,7 @@ def main():
             ),
         )
         godot(project, "--import")
-        for name in ("identity", "check_profiles", "check", "forms_check", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "check_human", "check_contacts", "check_reach", "workshop"):
+        for name in ("identity", "check_profiles", "check_activity", "check_action_skin", "check", "forms_check", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "check_human", "check_contacts", "check_reach", "workshop"):
             godot(
                 project,
                 "--script",

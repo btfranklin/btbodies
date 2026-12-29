@@ -45,7 +45,7 @@ static func collar(pose: Dictionary) -> Transform3D:
 
 static func eyes(pose: Dictionary, unit: float) -> Transform3D:
 	var pitch: float = .16 + pose.chest.y.z * .37 if pose.has("box") else 0.
-	var look := Basis(Vector3.RIGHT, pitch)
+	var look: Basis = pose.get("look", Basis(Vector3.RIGHT, pitch))
 	return Transform3D(look * Basis(Vector3.UP, PI), pose.skull + look * EYES * unit)
 
 

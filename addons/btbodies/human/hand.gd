@@ -85,6 +85,11 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 		digit(i, chain, approach, correct, contact)
 
 
+# Signed millimetres from the wrist. The palm has denser sections.
+static func wrist_distance(row: int) -> float:
+	return (row - WRIST_RING) * (3. if row < WRIST_RING else 2.)
+
+
 func palm_points(
 	arm: Vector3,
 	correct: bool,
@@ -102,7 +107,7 @@ func palm_points(
 	var compression := 1. - forearm.y.dot(hand.y)
 	var wrist := PackedVector3Array()
 	for i in range(first, palm.rings, step):
-		var d := float(i - WRIST_RING) * (3. if i < WRIST_RING else 2.)
+		var d := wrist_distance(i)
 		var transform := section(forearm, hand, d, 45., correct)
 		# Flatten the palm into a fan across the four knuckles.
 		var fan := smoothstep(6., 67., d)
@@ -120,8 +125,10 @@ func palm_points(
 				)
 			)
 		var taper := sqrt(maxf(.0001, 1. - pow(maxf(0., (d - 58.) / 16.), 2.)))
-		var depth := (17. + 18. * smoothstep(7., 175., -d) - 5. * fan) * taper
-		var width := (26. + 14. * smoothstep(12., 187., -d) + 17. * smoothstep(0., 44., d)) * taper
+		# Carry the thickness of the wrist into the heel of the hand.
+		var depth := 20.5 + 14.5 * smoothstep(7., 175., -d)
+		depth = (depth - 5. * fan - 3.5 * smoothstep(4., 44., d)) * taper
+		var width := (27.5 + 12.5 * smoothstep(12., 187., -d) + 15.5 * smoothstep(0., 44., d)) * taper
 		for j in sides:
 			var angle := TAU * (float(j) / sides - .5)
 			var x := cos(angle)

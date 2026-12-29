@@ -58,6 +58,61 @@ fingers room to pass the thigh. This estimate uses a wrist clearance of
 at least 7.8% of height plus space for fuller hips, thighs and hands.
 The solver preserves both arm lengths.
 
+## Activities
+
+The [plan](../addons/btbodies/activity.gd) compiles requests into timed
+actions, route frames and ordered contacts. Its clock is absolute.
+[Playback](../addons/btbodies/body.gd) emits events in the interval
+after the old time through the new time, including when a single update
+crosses several actions. A seek evaluates the same function without
+callbacks. The caller owns world transforms. Convert between the public
+−Z frame and the solver's +Z frame by a half turn about Y. See the
+[API and limits](../addons/btbodies/README.md#plan-an-activity).
+
+[Steps](../addons/btbodies/steps.gd) fixes each footprint in route space.
+Starting and stopping have zero root velocity. A cubic curve visits each
+stance center with a tangent along the planned heading. Short legs and
+tighter turns shorten the time available per step. As speed rises relative
+to the individual's natural pace, the fraction of each stride spent
+swinging grows. Overlapping swings create flight. The supporting heel
+or toe stays fixed as the foot rotates. Ascending feet lift before they
+move across the riser. Descending feet move across the edge before they
+drop. The public trajectory follows the route surface. Pelvis bob and
+balance shifts stay in the pose.
+
+The [pose solver](../addons/btbodies/action_pose.gd) combines weight,
+breathing, lean and arm swing before solving for leg length and wrist
+reach. It turns the head toward a fixed point up to 1.18 radians to
+either side of the chest and between 0.51 radians up and 0.61 down.
+The mount eases home, leaving each head's local animation clock intact.
+A reach opens the hands and closes the fingers in sequence. Grasp
+transfers the case once at 54% of pickup. Placement releases at 46%.
+Both wrists derive from the same case frame throughout the loaded move.
+
+A seat supports the hips 108 mm above its surface at reference stature.
+The example top extends from 185 mm behind the target to 135 mm in front.
+On a ladder the actor establishes both handholds, then moves one limb
+at a time. Hand targets lie on the bars. The balls of the feet rest on
+the crowns. The knee swings out to clear the plane of the rungs.
+The actor pauses and reverses the sequence back to the original floor.
+This exercise does not cross a landing at the top.
+
+Interruption preserves earlier motion. A walk or run shortens beyond
+the committed swing. A turn or stair flight finishes on both feet.
+A seated actor rises after a supported pause. On ascent the last transfer
+finishes before descent. A withdrawn target before grasp cancels transfer
+and reverses the reach. After pickup the load remains attached until
+a placement. Each independently interrupted body needs its own plan.
+
+The [route survey](../tools/measure_route.gd) sampled all 25 reference
+people at 120 Hz. Planted points drifted at most 0.0021 mm. A separate
+GL Compatibility readback of six builds at all three
+detail levels found maximum surface errors of 0.463 mm underfoot,
+0.381 mm at the case and 0.425 mm at the ladder grips. The closest
+seat vertices met the support within the 1/16 mm readback resolution.
+These figures describe the sampled poses and reference props. The
+solver does not check arbitrary obstacles or garment collisions.
+
 ## Motion
 
 A cycle goes from 0 up to 1 and wraps at 1. Walking takes two steps per
@@ -269,8 +324,18 @@ posed frame. This includes the corrected folds and changes of volume.
 The texture uses half floats, two strips per sample, with 1,024 columns
 and 19 rows per strip. It belongs to one resolved rig.
 
-The motion solver runs at the requested time. The vertex shader interpolates
-four local samples with cubic weights and transforms the result by the
+Activities use one additional neutral sample and two adjacent bone
+weights per vertex. The [action skin](../addons/btbodies/human/action_skin.gd)
+blends joint transforms as dual quaternions, applies wrist-relative finger
+shapes and uses an independent support height for each foot. It accounts
+for the seated surface and expands the chest during breathing. Wrist flexion
+spans the last 29 mm of the forearm and the first 26 mm of the palm at
+reference stature. The base of the thumb follows the hand. This adds
+311,296 bytes per unique shape to the shared texture. The three detail
+levels use the same bindings.
+
+For the two cycles the motion solver runs at the requested time. The
+vertex shader interpolates four local samples with cubic weights and transforms the result by the
 live frame. It applies the flat floor limit to the feet in posed space.
 The collar, grip and prop use the same full pose at every distance.
 The three surfaces contain 38,352, 4,794 and 1,198 triangles. Lower levels
@@ -305,8 +370,9 @@ changes, the workshop replaces the attachment to match. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
 same identity and retain their heads through changes of motion.
 The workshop samples the BTFaces demonstration at the number of
-completed cycles plus the current phase, multiplied by stride time
-or the four-second lift duration. Pause, slow motion and scrubbing
+completed cycles plus the current phase, multiplied by stride time,
+the four-second lift duration or the route duration. Pause, slow motion
+and scrubbing
 therefore apply to both heads. The runtime leaves the attachment's
 own animation clock under the caller's control.
 

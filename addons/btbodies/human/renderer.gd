@@ -1,6 +1,7 @@
 extends MeshInstance3D
 ## GPU resources shared only between exact rig matches. Materials contain
 ## instance animation state, so each body owns its own shader parameters.
+const ActionSkin := preload("action_skin.gd")
 const Bake := preload("bake.gd")
 const Binding := Bake.Binding
 const Motion := Binding.Model.Motion
@@ -15,11 +16,13 @@ var data: Geometry
 
 
 class Geometry extends RefCounted:
+	var action: ActionSkin
 	var meshes: Array[ArrayMesh]
 	var corrections: ImageTexture
 	var rows: int
 
 	func _init(baked: Bake):
+		action = baked.action
 		meshes = baked.meshes()
 		rows = baked.rows
 		corrections = ImageTexture.create_from_image(baked.image)
@@ -56,17 +59,22 @@ func set_level(value: Detail):
 
 
 func apply(pose: Dictionary, phase: float, show_neck: bool, unit: float):
-	var at := Binding.coordinates(phase, pose.has("box"))
-	material.set_shader_parameter("keys", Binding.keys(at))
-	material.set_shader_parameter("weights", Binding.weights(at))
 	var joints := Binding.frames(pose)
-	var frames := PackedVector4Array()
-	for joint in joints:
-		var axes := joint.basis
-		frames.append(Vector4(axes.x.x, axes.x.y, axes.x.z, joint.origin.x))
-		frames.append(Vector4(axes.y.x, axes.y.y, axes.y.z, joint.origin.y))
-		frames.append(Vector4(axes.z.x, axes.z.y, axes.z.z, joint.origin.z))
-	material.set_shader_parameter("frames", frames)
+	if pose.has("action"):
+		material.set_shader_parameter("action_row", ActionSkin.ROW * data.rows)
+		data.action.apply(material, joints, pose)
+	else:
+		material.set_shader_parameter("action_row", 0)
+		var at := Binding.coordinates(phase, pose.has("box"))
+		material.set_shader_parameter("keys", Binding.keys(at))
+		material.set_shader_parameter("weights", Binding.weights(at))
+		var frames := PackedVector4Array()
+		for joint in joints:
+			var axes := joint.basis
+			frames.append(Vector4(axes.x.x, axes.x.y, axes.x.z, joint.origin.x))
+			frames.append(Vector4(axes.y.x, axes.y.y, axes.y.z, joint.origin.y))
+			frames.append(Vector4(axes.z.x, axes.z.y, axes.z.z, joint.origin.z))
+		material.set_shader_parameter("frames", frames)
 	neck.visible = show_neck
 	if show_neck:
 		var base := joints[0].origin - joints[0].basis.y * .024 * unit

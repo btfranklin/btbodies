@@ -11,7 +11,9 @@ person, or let the seed choose them.
 
 The library also generates [human bodies](addons/btbodies/README.md#human-bodies)
 with three levels of detail. Prepare a person during loading, then use
-the same walk and lift controls as the rigid forms. The workshop adds
+the same [activity plan](addons/btbodies/README.md#plan-an-activity) for all forms.
+Direct a walk, a run or a turn. Pick up and carry a case, sit, climb stairs
+and use ladders. Inspect each contact in the [workshop](docs/workshop.md#routes). The workshop adds
 portraits, skulls and robot heads from [BTFaces](https://github.com/btfranklin/btfaces)
 using each body's identity. The [Full body](docs/workshop.md#full-body)
 study lets you compare the underlying joint corrections.

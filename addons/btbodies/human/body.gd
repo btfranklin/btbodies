@@ -14,6 +14,8 @@ const TRIM := Color("ffb663")
 const SHORTS := Color("293d59")
 const HEM := Color("192941")
 const N := 32
+const PALM_START := 31
+const PALM_STEP := 3
 const CHEST := 48
 const TOP := 5
 const BOTTOM := TOP + 8
@@ -452,7 +454,7 @@ func upper_limb(
 	# to the handle, letting the wrist accommodate the moving forearm.
 	var basis := Basis.IDENTITY if grip else Basis(Quaternion(Hand.PALM.normalized(), -lower))
 	var anchor := wrist - mirror * (basis * shape.wrist_offset()) * unit
-	var palm := hand.palm_points(basis.inverse() * (-lower), correct, Vector3.ZERO, grip, 31, 3, N)
+	var palm := hand.palm_points(basis.inverse() * (-lower), correct, Vector3.ZERO, grip, PALM_START, PALM_STEP, N)
 	var forearm := Basis(Quaternion(down, lower)) * turn
 	var end := (
 		basis * Hand.frame(basis.inverse() * (-lower), Vector3.RIGHT)

@@ -12,7 +12,7 @@ seed** for the natural range of the generator or choose **Male** or
 distance between the sockets. Change forms at any time.
 
 Select **Human** to see the installed [runtime surface](../addons/btbodies/README.md#human-bodies).
-The first selection prepares both motions and may pause for several seconds.
+The first selection prepares the skin and may pause for several seconds.
 Choose a fixed detail level to inspect the surface or leave it on automatic.
 The label under the figure shows the active mesh. The separate **Full body**
 study compares the CPU reference with and without joint corrections.
@@ -33,7 +33,7 @@ The copied example starts each head's own clock for live playback.
 - **Copy example** copies statements to paste inside a Node3D method.
   They recreate the identity, build, pelvis, traits, form, head and motion.
   The human, robot and skeleton examples use BTFaces. Supply a camera,
-  lighting, world translation and any case or floor in your scene.
+  lighting and, for the two cycles, world translation and any case or floor.
 
 To inspect the shoulders, choose **Skeleton** or **Joint guide**,
 orbit behind the figure and press S. The gold collarbones and teal
@@ -42,6 +42,30 @@ lower tip of each blade as the arms swing. Switch to **Lift case** to
 see both shoulders reach forward together as the case lowers.
 
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
+
+## Routes
+
+In **Body motion**, open **Motion** and select **Full route** to look
+around, turn, accelerate into a run, stop, carry a case, sit, stand,
+take the stairs and climb a ladder. The camera follows travel while
+keeping a fixed heading. The workshop repeats the route from its start.
+The library stops at the end.
+
+Choose a single task to inspect one movement. **Targets** shows the
+settings for that task. Move a slider to change the speed, turn, gaze,
+case, seat, tread or rung dimensions. The minimum effective tread depth
+is the person's foot length plus 5 mm. **Reset all targets** restores
+every field. Press Escape or **Done** to close the panel. Use the
+arrow keys for 1/30 second increments or S for quarter speed.
+
+![Adjusting motion targets during a lift](images/targets.jpg)
+
+The route examples use [route.gd](../examples/route.gd),
+[supports.gd](../examples/supports.gd) and [stage.gd](../examples/workshop/stage.gd)
+at their project paths. The example stage shows the supports for the
+current exercise. Its platform retracts for a loaded step. For your
+own world, use the [runtime controls](../addons/btbodies/README.md#plan-an-activity)
+and position the props yourself.
 
 ## Proportions
 

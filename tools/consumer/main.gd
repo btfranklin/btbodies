@@ -75,6 +75,13 @@ func _ready():
 				return
 		else:
 			head.free()
+		var activity := BTBodies.Activity.new(body.rig)
+		if not activity.travel([.85, 1.6, 2.28, 1.12], .43) or not body.follow(activity):
+			get_tree().quit(1)
+			return
+		body.seek_time(.74 * activity.duration)
+		data.append(body.displacement.origin)
+		data.append(body.pose.sides[0].toe)
 		body.free()
 	var context := HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)

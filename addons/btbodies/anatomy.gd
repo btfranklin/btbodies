@@ -121,7 +121,7 @@ func dress(body: Dictionary) -> bool:
 		segment(limb.hip, limb.knee, limb.ankle, side, false)
 		segment(limb.shoulder, limb.elbow, limb.wrist, side, true)
 		foot(limb, side, machine)
-		palm(limb, side, machine, body.has("box"))
+		palm(limb, side, machine, body.has("box") or limb.has("hand_basis"))
 	return true
 
 
@@ -222,15 +222,16 @@ func foot(l: Dictionary, s: float, machine: bool):
 	var u := scale_unit
 	var breadth: float = u * l.foot_breadth
 	var axis: Vector3 = (l.ball - l.heel).normalized()
-	var foot_frame := Basis(RIGHT, axis.cross(RIGHT), axis)
+	var lateral := Basis(UP, l.get("foot_yaw", 0.)).x
+	var foot_frame := Basis(lateral, axis.cross(lateral), axis)
 	var tip: Vector3 = (l.toe - l.ball).normalized()
-	var toe_frame := Basis(RIGHT, tip.cross(RIGHT), tip)
+	var toe_frame := Basis(lateral, tip.cross(lateral), tip)
 	if machine:
 		part("boot", l.heel, foot_frame, Vector3(breadth, u, l.heel.distance_to(l.ball) / .19))
 		part("pad", l.ball, toe_frame, Vector3(breadth, u, l.ball.distance_to(l.toe) / .065))
 		link(
-			l.ball - .05 * breadth * RIGHT + .018 * u * UP,
-			l.ball + .05 * breadth * RIGHT + .018 * u * UP,
+			l.ball - .05 * breadth * lateral + .018 * u * UP,
+			l.ball + .05 * breadth * lateral + .018 * u * UP,
 			.031,
 			STEEL,
 			"rod"
@@ -245,7 +246,7 @@ func foot(l: Dictionary, s: float, machine: bool):
 		)
 		joint(l.ankle - UP * .021 * u, .056, BONE)
 		for j in 5:
-			var x: Vector3 = RIGHT * s * (j - 2) * .018 * breadth
+			var x: Vector3 = lateral * s * (j - 2) * .018 * breadth
 			var t: Vector3 = l.ball + x + UP * .011 * u
 			link(l.ankle + x * .53 - UP * .03 * u, t, .015, BONE)
 			joint(t, .019, ENAMEL)
@@ -259,7 +260,7 @@ func palm(l: Dictionary, s: float, machine: bool, grip: bool):
 	var along: Vector3 = (l.hand - l.wrist).normalized()
 	var frame := basis(RIGHT, -along)
 	if grip:
-		frame = Basis.IDENTITY
+		frame = l.get("hand_basis", Basis.IDENTITY)
 	var base: Vector3 = l.wrist
 	var end: Vector3 = l.hand
 	var hue := STEEL if machine else BONE
@@ -293,11 +294,12 @@ func grasp(limb: Dictionary, side: float, machine: bool):
 	for i in 5:
 		if machine and i == 2:
 			continue
-		var chain := Grip.thumb(1.) if i == 4 else Grip.finger(i, 1., limb.finger_length, limb.finger_taper)
+		var curl: float = limb.get("curl", 1.)
+		var chain := Grip.thumb(curl) if i == 4 else Grip.finger(i, curl, limb.finger_length, limb.finger_taper)
 		var base: Vector3 = limb.wrist
 		var finger_radius: float = 7.5 if i == 4 else Grip.PAD[i] - Grip.COMPRESSION
 		for j in chain.size():
-			var point: Vector3 = limb.hand + scale_mm * chain[j]
+			var point: Vector3 = limb.hand + limb.get("hand_basis", Basis.IDENTITY) * (scale_mm * chain[j])
 			var diameter := .002 * finger_radius if machine else .012 - .0015 * j
 			link(base, point, diameter, hue, "rod")
 			joint(point, diameter * 1.15, BLACK if machine else ENAMEL)

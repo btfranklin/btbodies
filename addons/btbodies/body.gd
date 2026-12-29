@@ -2,6 +2,14 @@ extends Node3D
 ## Public node faces Godot's -Z. The internal pose solver uses +Z.
 const Figure := preload("anatomy.gd")
 const HeadAttachment := preload("head_attachment.gd")
+const Activity := preload("activity.gd")
+signal contact(kind: StringName, side: int, time: float)
+
+var activity: Activity
+var elapsed := 0.
+var displacement := Transform3D.IDENTITY
+var prop_transform := Transform3D.IDENTITY
+
 const Motion := preload("motion.gd")
 const Cache := preload("human/cache.gd")
 const Human := Cache.Renderer
@@ -86,9 +94,50 @@ func lift() -> void:
 
 
 func seek(cycle: float) -> void:
+	activity = null
+	displacement = Transform3D.IDENTITY
+	prop_transform = Transform3D.IDENTITY
+	elapsed = 0.
 	phase = fposmod(cycle, 1.)
 	pose = rig.lift(phase) if lifting else rig.walk(phase)
 	_refresh()
+
+
+func follow(plan: Activity) -> bool:
+	if not plan or plan.rig != rig or plan.clips.is_empty():
+		return false
+	activity = plan
+	playing = true
+	lifting = false
+	seek_time(0.)
+	return true
+
+
+## Seeking is silent. Only forward playback delivers interval events.
+func seek_time(seconds: float) -> void:
+	if not activity or not is_finite(seconds):
+		return
+	elapsed = clampf(seconds, 0., activity.duration)
+	phase = elapsed / activity.duration
+	pose = activity.sample(elapsed)
+	displacement = pose.displacement
+	prop_transform = pose.get("prop_transform", Transform3D.IDENTITY)
+	_refresh()
+
+
+func advance(seconds: float) -> void:
+	if not activity or not is_finite(seconds) or seconds <= 0.:
+		return
+	var start := elapsed
+	var plan := activity
+	seek_time(start + seconds)
+	if elapsed >= plan.duration:
+		playing = false
+	for event in plan.events:
+		if event.time > start and event.time <= elapsed:
+			contact.emit(event.kind, event.side, event.time)
+			if activity != plan:
+				break
 
 
 func get_head() -> Node3D:
@@ -179,7 +228,9 @@ func _refresh_visibility():
 
 
 func _process(delta: float) -> void:
-	if playing:
+	if playing and activity:
+		advance(delta)
+	elif playing:
 		seek(phase + delta / (4. if lifting else rig.period))
 	elif figure.form == Figure.Form.HUMAN:
 		_refresh_visibility()

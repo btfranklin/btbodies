@@ -301,3 +301,50 @@ dedicated Release Notes Scribe key. Run **Create Draft Release** manually
 to check that the secret exists. A public `vX.Y.Z` tag runs validation,
 prepares a draft with Scribe and attaches the verified add-on ZIP. Review
 the draft before publishing it.
+
+## Movement review
+
+The [route](../examples/route.gd) uses the [workshop controls](workshop.md#routes).
+The aggregate runs the [activity tests](../tests/check_activity.gd) and
+[skin tests](../tests/check_action_skin.gd) with the other suites. They
+cover different update intervals, direct seeks, interruptions, a rotated
+start, carrying on steps, event order, skin bindings and digit controls.
+The exported game follows a curved travel plan without BTFaces.
+
+To measure the generated cast and capture the exercise films, run these
+commands from the project root with FFmpeg and a graphical display.
+Use a fresh output folder. Keep the results outside the checkout.
+
+```sh
+out="$(mktemp -d)"
+godot --headless --script tools/measure_route.gd -- "$out/measurements.json" 120
+mkdir "$out/plates"
+for row in 0 1 2 3 4
+do
+    godot --audio-driver Dummy --disable-vsync --script tools/route_cast.gd -- "$out/plates" "$row"
+done
+for shot in full steps turn case seat stairs ladder look forms
+do
+    godot --audio-driver Dummy --disable-vsync --script tools/route_film.gd -- "$out/frames" "$shot"
+done
+python3 tools/route_review.py "$out/frames" "$out/review" --revision "$(git rev-parse --short HEAD)"
+godot --audio-driver Dummy --disable-vsync --script tools/crowd.gd -- --mixed --count 32 --output "$out/crowd.json"
+```
+
+[Measure route](../tools/measure_route.gd) samples each person at natural
+timing. It tracks the planted landmark from first contact, evaluates
+tread height under the heel, ball and toe and measures the distance from
+each grip to its moving target. At events, step centers and task boundaries
+the report compares velocities over the preceding and following 2 ms.
+This finite difference includes acceleration. Inspect the recorded
+identity, time and joint in motion before interpreting a peak as a jump.
+These are solver measurements. Use rendered surface readback and the
+contact views to check the final skin.
+
+[Route cast](../tools/route_cast.gd) shows idle, travel, carry, seat,
+stairs and ladder at common framing. The last row includes a 120 Hz
+sequence around the fast knee bend on port/20. [Route film](../tools/route_film.gd)
+captures 24 fps scenes. [Route review](../tools/route_review.py) assembles
+the offline gallery and a slow replay. For the [crowd benchmark](#runtime-skinning)
+use `--mixed` to offset a full route for each person, keeping travel in
+place so the camera, depth bands and detail settings remain comparable.

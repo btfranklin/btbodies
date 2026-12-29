@@ -44,9 +44,12 @@ static func frames(pose: Dictionary) -> Array[Transform3D]:
 		var toe: Vector3 = (limb.toe - limb.ball).normalized()
 		var upper: Vector3 = (limb.elbow - limb.shoulder).normalized()
 		var lower: Vector3 = (limb.wrist - limb.elbow).normalized()
-		var foot := Basis(Vector3.RIGHT, heel.cross(Vector3.RIGHT), heel)
+		var across_foot := Vector3.RIGHT.rotated(Vector3.UP, limb.get("foot_yaw", 0.))
+		var foot := Basis(across_foot, heel.cross(across_foot), heel)
 		var hand := Basis.IDENTITY
-		if not pose.has("box"):
+		if limb.has("hand_basis"):
+			hand = limb.hand_basis
+		elif not pose.has("box"):
 			var palm := Model.Hand.PALM.normalized()
 			palm.x *= 2 * side - 1
 			hand = Basis(Quaternion(palm, -lower))
@@ -54,7 +57,7 @@ static func frames(pose: Dictionary) -> Array[Transform3D]:
 		result.append(Transform3D(Basis(Quaternion(Vector3.DOWN, shin)), limb.knee))
 		result.append(Transform3D(Basis(Quaternion(foot.y, -shin)) * foot, limb.ankle))
 		result.append(Transform3D(foot, limb.heel))
-		result.append(Transform3D(Basis(Vector3.RIGHT, toe.cross(Vector3.RIGHT), toe), limb.ball))
+		result.append(Transform3D(Basis(across_foot, toe.cross(across_foot), toe), limb.ball))
 		result.append(Transform3D(Basis(Quaternion(Vector3.DOWN, upper)), limb.shoulder))
 		result.append(Transform3D(Basis(Quaternion(Vector3.DOWN, lower)), limb.elbow))
 		result.append(Transform3D(hand, limb.wrist))

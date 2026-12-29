@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --audio-driver Dummy --script tools/crowd.gd -- --count 32 --output report.json
 ## Add --heads for BTFaces, --detail close to force high detail, or --cold for first use.
 ## --capture PATH replays the first pan after timing and saves one PNG per sample.
+const Route := preload("res://examples/route.gd")
 const WORLD := 2857927792
 const RESOLUTION := Vector2i(1920, 1080)
 const RATE := 60.
@@ -24,7 +25,7 @@ var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
-	"detail": "auto", "heads": false, "cold": false,
+	"detail": "auto", "heads": false, "mixed": false, "cold": false,
 	"output": "", "capture": ""
 }
 
@@ -126,7 +127,7 @@ func spawn(count: int) -> Dictionary:
 	# Keep the prototype offscreen and share its part meshes across copies.
 	actors.add_child(example_case)
 	example_case.hide()
-	if count >= 4:
+	if count >= 4 or flags.mixed:
 		example_case.draw_case(Vector3.ZERO, 1.)
 	var times := {
 		"generate_bodies_us": 0, "enter_tree_us": 0, "generate_heads_us": 0,
@@ -185,8 +186,13 @@ func spawn(count: int) -> Dictionary:
 		heads.append(head)
 		var prop: Node3D
 		start = Time.get_ticks_usec()
-		if action_is_lift(i, count):
-			body.lift()
+		if flags.mixed:
+			# Stagger a shared repertoire across depth bands. Root motion
+			# stays in place so framing matches the two-cycle benchmark.
+			body.follow(Route.build(body.rig))
+		if action_is_lift(i, count) or flags.mixed:
+			if not flags.mixed:
+				body.lift()
 			prop = example_case.duplicate() as Node3D
 			prop.scale = Vector3.ONE * (body.rig.height / 1.74)
 			prop.rotation = body.rotation + Vector3.UP * PI
@@ -204,12 +210,16 @@ func spawn(count: int) -> Dictionary:
 func sample(t: float) -> void:
 	for i in bodies.size():
 		var body := bodies[i]
-		var period := 4. if props[i] else body.rig.period
+		var period := body.activity.duration if flags.mixed else (4. if props[i] else body.rig.period)
 		var time := t + fposmod(.618033988749895 * i, 1.) * period
-		body.seek(time / period)
+		if flags.mixed:
+			body.seek_time(fposmod(time, period))
+			props[i].visible = body.pose.has_prop
+		else:
+			body.seek(time / period)
 		if heads[i]:
 			heads[i].sample_at(time)
-		if props[i]:
+		if props[i] and props[i].visible:
 			props[i].position = body.figure.to_global(body.pose.box)
 
 
@@ -372,7 +382,7 @@ func fail(message: String) -> void:
 
 func run() -> void:
 	if not parse_flags():
-		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] "
+		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed] "
 			+ "[--runs N] [--frames N] [--warmup N] [--cold] [--output FILE] [--capture DIR]")
 		return
 	build_scene()
@@ -411,8 +421,11 @@ func run() -> void:
 		if report.first_use.is_empty():
 			return
 	else:
-		report.walking = flags.count - flags.count / 4
-		report.lifting = flags.count / 4
+		if flags.mixed:
+			report.route = Route.TASKS
+		else:
+			report.walking = flags.count - flags.count / 4
+			report.lifting = flags.count / 4
 		var started := Time.get_ticks_usec()
 		var initial := spawn(flags.count)
 		if initial.is_empty():

@@ -5,6 +5,7 @@ const Binding := preload("binding.gd")
 const Model := Binding.Model
 const DETAIL := preload("detail.res")
 const WIDTH := 1024
+var action := preload("action_skin.gd").new()
 var binding: Binding
 var image: Image
 var rows: int
@@ -27,8 +28,12 @@ func _init(rig: Model.Motion):
 		for field in [binding.localize(skin.points, joints, false), binding.localize(normals, joints, true)]:
 			field.resize(rows * WIDTH)
 			stream.append_array(field.to_byte_array())
-	image = Image.create_from_data(WIDTH, stream.size() / (12 * WIDTH), false, Image.FORMAT_RGBF, stream)
-	image.convert(Image.FORMAT_RGBAH)
+	var cycles := Image.create_from_data(WIDTH, stream.size() / (12 * WIDTH), false, Image.FORMAT_RGBF, stream)
+	cycles.convert(Image.FORMAT_RGBAH)
+	var rest := action.bake(skin, binding, WIDTH, rows)
+	stream = cycles.get_data()
+	stream.append_array(rest.get_data())
+	image = Image.create_from_data(WIDTH, cycles.get_height() + rest.get_height(), false, Image.FORMAT_RGBAH, stream)
 
 
 func prepare_mesh(skin: Model, normals: PackedVector3Array):

@@ -2,6 +2,9 @@ extends Node
 ## Both panes use the same runtime API available to games.
 const ProfileEditor := preload("profile_editor.gd")
 const Stage := preload("stage.gd")
+const Targets := preload("targets.gd")
+const Route := preload("res://examples/route.gd")
+const Supports := preload("res://examples/supports.gd")
 const Elbow := preload("res://examples/elbow/elbow.tscn")
 const Shoulder := preload("res://examples/shoulder/shoulder.tscn")
 const Reach := preload("res://examples/shoulder/reach.tscn")
@@ -22,6 +25,12 @@ const AMBER := Color("ffc17f")
 const FORMS := ["Joint guide", "Skeleton", "Robot", "Human", "Compare"]
 const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT, BTBodies.Form.HUMAN]
 const COMPARE := 4
+const CYCLES := ["Walk", "Lift case"]
+# An oblique view keeps the ladder rails clear of the face.
+const VIEW_ANGLES := {
+	"Full route": .94, "Walk and run": -.92, "Carry case": .75,
+	"Sit and stand": 1.20, "Stairs": 1.23, "Ladder": 1.94
+}
 const HEAD_TYPES := {
 	BTBodies.Form.HUMAN: BTFaces.HeadType.HUMAN,
 	BTBodies.Form.SKELETON: BTFaces.HeadType.SKULL,
@@ -39,7 +48,12 @@ var bodies := []
 var stages := []
 var names := []
 var form_buttons := []
-var motion_buttons := []
+var motion := OptionButton.new()
+var targets := Targets.new()
+var adjust := Button.new()
+var action: Label
+var frames: Array[Node3D] = []
+var supports: Array[Supports] = []
 var tabs := []
 var id_field := LineEdit.new()
 var build := OptionButton.new()
@@ -52,12 +66,12 @@ var stats := []
 var copy := Button.new()
 var form := COMPARE
 var detail := OptionButton.new()
-var lifting := false
 var paused := false
 var slow := false
 var phase := .055
 var cycles := 0
 var yaw := .36
+var orbited := false
 var zoom := 1.
 var dragging := false
 var sequence := 0
@@ -183,11 +197,18 @@ func create_stage():
 		light.rotation_degrees = Vector3(-32, -36, 0) if i == 0 else Vector3(14, 132, 0)
 		light.light_energy = 1.05 if i == 0 else .72
 		world.add_child(light)
+		var frame := Node3D.new()
+		world.add_child(frame)
+		frames.append(frame)
 		var stage := Stage.new()
 		world.add_child(stage)
 		stages.append(stage)
 		names.append(label(ui, 0, 642, 260, 36, "", 18, AMBER if i == 0 else GREEN, true))
-	label(ui, 30, 14, 560, 32, "Drag to orbit     /     Scroll to zoom", 15, MUTED)
+	var hint := label(ui, 30, 14, 560, 32, "Drag to orbit     /     Scroll to zoom", 15, MUTED)
+	action = label(ui, 336, 14, 380, 32, "", 16, GREEN, true)
+	for caption in [hint, action] + names:
+		caption.add_theme_color_override("font_outline_color", env.background_color)
+		caption.add_theme_constant_override("outline_size", 5)
 	button(ui, 903, 13, 120, 38, "Reset view", reset_view)
 
 
@@ -242,12 +263,12 @@ func create_controls():
 	)
 	put(settings, detail, 198, 386, 156, 42)
 	label(settings, 32, 441, 320, 24, "Motion", 15, MUTED)
-	for i in 2:
-		motion_buttons.append(
-			button(
-				settings, 32 + i * 166, 468, 156, 44, ["Walk", "Lift case"][i], set_motion.bind(i == 1)
-			)
-		)
+	decorate(motion)
+	for task in CYCLES + Route.TASKS:
+		motion.add_item(task)
+	motion.item_selected.connect(choose_motion)
+	put(settings, motion, 32, 468, 206, 44)
+	button(settings, 248, 468, 106, 44, "Targets", open_targets, adjust)
 	panel(settings, 32, 532, 322, 1, LINE)
 	label(settings, 32, 540, 322, 32, "Measurements", 19, BRIGHT)
 	for i in 5:
@@ -272,12 +293,17 @@ func create_controls():
 	editor.closed.connect(close_editor)
 	editor.applied.connect(apply_overrides)
 	editor.hide()
+	put(ui, targets, 1052, 0, 388, 824)
+	targets.build(self)
+	targets.changed.connect(prepare_motion)
+	targets.closed.connect(close_editor)
+	targets.hide()
 	panel(ui, 0, 708, 1052, 1, LINE)
 	button(ui, 32, 742, 110, 44, "Pause", toggle_play, play)
 	button(ui, 154, 742, 89, 44, "1×", toggle_speed, speed)
 	time.min_value = 0.
 	time.max_value = 1.
-	time.step = .001
+	time.step = .00001
 	time.focus_mode = Control.FOCUS_NONE
 	time.value_changed.connect(scrub)
 	put(ui, time, 275, 746, 633, 36)
@@ -294,7 +320,13 @@ func resolve_profile(proposed: Dictionary) -> BTBodies.Profile:
 	return BTBodies.Motion.new(rig.identity, rig.type, pelvis.selected, proposed).profile
 
 
+func open_targets():
+	settings.hide()
+	targets.open(motion.text)
+
+
 func close_editor():
+	targets.hide()
 	editor.hide()
 	settings.show()
 
@@ -338,7 +370,7 @@ func rebuild():
 		var body := generator.generate(
 			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides
 		)
-		world.add_child(body)
+		frames[i].add_child(body)
 		bodies.append(body)
 	var rig: BTBodies.Motion = bodies[0].rig
 	stats[0].text = "%d cm" % roundi(rig.height * 100.)
@@ -346,8 +378,8 @@ func rebuild():
 	stats[2].text = "%.2f m" % rig.stride
 	stats[3].text = "%.2f s" % rig.period
 	stats[4].text = "%.1f cm" % (rig.width * 100.)
+	prepare_motion()
 	set_form(form)
-	set_motion(lifting)
 
 
 func set_form(index: int):
@@ -358,7 +390,8 @@ func set_form(index: int):
 		var shown := i == 0 or form == COMPARE
 		var variant: int = i + 1 if form == COMPARE else form
 		bodies[i].visible = shown
-		stages[i].visible = shown
+		frames[i].visible = shown
+		stages[i].visible = shown and not on_route()
 		names[i].visible = shown
 		names[i].text = FORMS[variant].to_upper()
 		if shown:
@@ -387,12 +420,50 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 			push_error("Could not attach the generated head.")
 
 
-func set_motion(is_lift: bool):
-	lifting = is_lift
-	select(motion_buttons, int(lifting))
-	for body in bodies:
-		body.lifting = lifting
+func on_route() -> bool:
+	return motion.selected >= CYCLES.size()
+
+
+func choose_motion(index: int):
+	motion.select(index)
+	cycles = 0
+	if not orbited:
+		yaw = VIEW_ANGLES.get(motion.text, .36)
+	if on_route():
+		phase = 0.
+	prepare_motion()
+
+
+func prepare_motion():
+	adjust.disabled = not on_route()
+	adjust.tooltip_text = "Choose a route to edit its targets." if adjust.disabled else ""
+	if not on_route():
+		for props in supports:
+			props.free()
+		supports.clear()
+	for i in bodies.size():
+		var body: BTBodies.Body = bodies[i]
+		body.transform = Transform3D.IDENTITY
+		stages[i].visible = body.visible and not on_route()
+		if on_route():
+			if i == supports.size():
+				var props := Supports.new()
+				frames[i].add_child(props)
+				supports.append(props)
+			body.follow(Route.build(body.rig, motion.text, targets.values))
+			supports[i].setup(body.activity)
+		elif motion.selected == 0:
+			body.walk()
+		else:
+			body.lift()
+		body.playing = false
 	refresh()
+
+
+func duration() -> float:
+	if on_route():
+		return bodies[0].activity.duration
+	return 4. if motion.selected == 1 else bodies[0].rig.period
 
 
 func refresh():
@@ -408,27 +479,32 @@ func refresh():
 		var body: BTBodies.Body = bodies[i]
 		if not body.visible:
 			continue
-		var stage: Stage = stages[i]
 		var offset: float = (i - .5) * 460. if form == COMPARE else 0.
-		body.position.x = offset * camera.size / AREA.y
-		body.rotation.y = PI + yaw
-		stage.position = body.position
-		stage.rotation.y = yaw
+		stages[i].position.x = offset * camera.size / AREA.y
+		stages[i].rotation.y = yaw
+		var view := Transform3D(Basis(Vector3.UP, PI + yaw), stages[i].position)
+		frames[i].transform = view.translated_local(-body.position)
 		names[i].position.x = AREA.x * .5 + offset - 130.
-		pose(i)
+	advance()
 
 
 func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
-	body.seek(phase)
+	if not on_route():
+		body.seek(phase)
+		var travel := (phase + cycles) * body.rig.stride if motion.selected == 0 else 0.
+		stages[i].draw_stage(body.pose, travel, body.rig.height / 1.74)
+	else:
+		body.seek_time(phase * duration())
+		body.transform = body.displacement
+		# Track translation only. Turning the camera with the actor would hide pivots.
+		frames[i].position = stages[i].position - frames[i].basis * body.position
+		supports[i].update_pose(body)
 	if body.figure.form == BTBodies.Form.HUMAN:
 		names[i].text = "HUMAN   /   " + BTBodies.Detail.find_key(body.active_detail)
 	var head := body.get_head()
 	if head:
-		var duration := 4. if lifting else body.rig.period
-		head.sample_at((cycles + phase) * duration)
-	var travel := 0. if lifting else (phase + cycles) * body.rig.stride
-	stages[i].draw_stage(body.pose, travel, body.rig.height / 1.74)
+		head.sample_at((cycles + phase) * duration())
 
 
 func advance():
@@ -436,14 +512,18 @@ func advance():
 		if bodies[i].visible:
 			pose(i)
 	time.set_value_no_signal(phase)
-	progress.text = "%d %%" % roundi(phase * 100.)
+	if not on_route():
+		action.text = ""
+		progress.text = "%d %%" % roundi(phase * 100.)
+	else:
+		action.text = String(bodies[0].pose.action).capitalize()
+		progress.text = "%.2f s" % (phase * duration())
 
 
 func _process(dt: float):
 	if not ui.visible or paused:
 		return
-	var cycle: float = 4. if lifting else bodies[0].rig.period
-	phase += dt * (.25 if slow else 1.) / cycle
+	phase += dt * (.25 if slow else 1.) / duration()
 	cycles += floori(phase)
 	phase = fposmod(phase, 1.)
 	advance()
@@ -467,7 +547,8 @@ func toggle_speed():
 
 
 func reset_view():
-	yaw = .36
+	orbited = false
+	yaw = VIEW_ANGLES.get(motion.text, .36)
 	zoom = 1.
 	refresh()
 
@@ -497,6 +578,11 @@ func example() -> String:
 		'var person := Seedpath.create(%d).child("person", %s)\n'
 		% [WORLD, JSON.stringify(identity)]
 	)
+	if on_route():
+		code += '# Include both scene helpers below and res://examples/workshop/stage.gd.\n'
+		code += 'const Route := preload("res://examples/route.gd")\n'
+		code += 'const Supports := preload("res://examples/supports.gd")\n'
+		code += 'var targets := %s\n' % JSON.stringify(targets.values, "", true, true)
 	var extra := ""
 	if not overrides.is_empty():
 		code += "var proportions := %s\n" % JSON.stringify(overrides, "", true, true)
@@ -526,10 +612,21 @@ func example() -> String:
 		if variant == BTBodies.Form.HUMAN:
 			code += 'human.skin_color = human.get_head().get("skin_color")\n'
 			code += "human.set_detail(BTBodies.Detail.%s)\n" % BTBodies.Detail.find_key(detail.selected)
-		code += "add_child(%s)\n" % variable
-		if form == COMPARE:
-			code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]
-		code += "%s.%s()\n" % [variable, "lift" if lifting else "walk"]
+		if not on_route():
+			code += "add_child(%s)\n" % variable
+			if form == COMPARE:
+				code += "%s.position.x = %.2f\n" % [variable, .75 * (i * 2 - 1)]
+			code += "%s.%s()\n" % [variable, "lift" if motion.selected == 1 else "walk"]
+		else:
+			var group := variable + "_stage"
+			var props := variable + "_props"
+			code += "var %s := Node3D.new()\nadd_child(%s)\n" % [group, group]
+			if form == COMPARE:
+				code += "%s.position.x = %.2f\n" % [group, .75 * (i * 2 - 1)]
+			code += "%s.add_child(%s)\n" % [group, variable]
+			code += '%s.follow(Route.build(%s.rig, "%s", targets))\n' % [variable, variable, motion.text]
+			code += "var %s := Supports.new()\n" % props
+			code += "%s.add_child(%s)\n%s.follow(%s)\n" % [group, props, props, variable]
 	return code
 
 
@@ -541,11 +638,13 @@ func copy_example():
 func _input(event):
 	if not ui.visible:
 		return
-	if editor.visible and event is InputEventKey:
+	if (editor.visible or targets.visible) and event is InputEventKey:
 		if event.pressed and event.keycode == KEY_ESCAPE:
 			close_editor()
 			get_viewport().set_input_as_handled()
-		return
+			return
+		if editor.visible or (event.keycode in [KEY_LEFT, KEY_RIGHT] and get_viewport().gui_get_focus_owner() is Slider):
+			return
 	if id_field.has_focus():
 		if (
 			event is InputEventMouseButton
@@ -562,7 +661,11 @@ func _input(event):
 			KEY_HOME:
 				reset_view()
 			KEY_LEFT, KEY_RIGHT:
-				scrub(fposmod(phase + (.01 if event.keycode == KEY_RIGHT else -.01), 1.))
+				var direction := 1. if event.keycode == KEY_RIGHT else -1.
+				if not on_route():
+					scrub(fposmod(phase + .01 * direction, 1.))
+				else:
+					scrub(clampf(phase + direction / (30. * duration()), 0., 1.))
 			KEY_S:
 				toggle_speed()
 	if event is InputEventMouseButton:
@@ -581,5 +684,6 @@ func _input(event):
 			)
 			refresh()
 	if event is InputEventMouseMotion and dragging:
+		orbited = true
 		yaw += event.relative.x * .009
 		refresh()

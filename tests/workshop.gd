@@ -35,7 +35,7 @@ func run():
 	var walk_time: float = app.phase * app.bodies[0].rig.period
 	assert(is_equal_approx(skull.time_seconds, walk_time))
 	assert(is_equal_approx(robot.time_seconds, walk_time))
-	app.set_motion(true)
+	app.choose_motion(1)
 	assert(is_equal_approx(skull.time_seconds, .34 * 4.))
 	assert(is_equal_approx(robot.time_seconds, skull.time_seconds))
 	app.scrub(.85)
@@ -185,6 +185,7 @@ func run():
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
 	check_profile_editor(app)
+	check_routes(app)
 	app.free()
 	print("Completed workshop")
 	quit()
@@ -244,3 +245,79 @@ func check_profile_editor(app):
 	editor.apply.pressed.emit()
 	assert(app.bodies[0].rig.profile.values == seed_traits)
 	assert(app.age_controls(app.bodies[0].rig.profile) == null)
+
+
+func check_target_ranges(app):
+	var person: Seedpath.Seed = app.bodies[0].rig.identity
+	for build in [BTBodies.Build.COMPACT, BTBodies.Build.TALL]:
+		var rig := BTBodies.Motion.new(person, build)
+		for limit in ["min_value", "max_value"]:
+			var settings := {}
+			for name in app.targets.sliders:
+				settings[name] = app.targets.sliders[name].get(limit)
+			for task in app.Route.TASKS:
+				var plan: BTBodies.Activity = app.Route.build(rig, task, settings)
+				assert(plan.duration > 0. and plan.sample(plan.duration).displacement.is_finite())
+
+
+func check_routes(app):
+	check_target_ranges(app)
+	var human: BTBodies.Body = app.bodies[0]
+	for task in app.Route.TASKS:
+		var index: int = app.Route.TASKS.find(task) + app.CYCLES.size()
+		app.motion.item_selected.emit(index)
+		app.scrub(.42)
+		assert(app.paused and app.motion.text == task)
+		assert(app.duration() > 0. and not app.adjust.disabled)
+		assert(app.supports[0].is_visible_in_tree() and not app.stages[0].visible)
+		assert(app.action.text == String(human.pose.action).capitalize())
+		assert(human.transform.is_equal_approx(human.displacement))
+		assert(human.global_position.is_equal_approx(app.stages[0].position))
+		assert(is_equal_approx(human.get_head().elapsed, .42 * app.duration()))
+		assert(human._onscreen)
+		app.scrub(.84)
+		assert(human._onscreen)
+	app.choose_motion(app.CYCLES.size())
+	app.scrub(.32)
+	app.adjust.pressed.emit()
+	var panel = app.targets
+	assert(panel.visible and not app.settings.visible)
+	for key in panel.FIELDS:
+		assert(panel.rows[key].visible)
+	panel.sliders.turn.value = -60.
+	panel.sliders.speed.value = 1.9
+	assert(is_equal_approx(panel.values.turn, -60.) and panel.readouts.speed.text == "1.90 m/s")
+	assert(app.paused and app.phase == .32)
+	panel.closed.emit()
+	assert(app.settings.visible)
+	app.set_form(app.COMPARE)
+	assert(app.bodies[0].pose == app.bodies[1].pose)
+	assert(app.supports[1].is_visible_in_tree())
+	var script := GDScript.new()
+	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	assert(script.reload() == OK)
+	var consumer: Node3D = script.new()
+	root.add_child(consumer)
+	for i in 2:
+		var actor: BTBodies.Body = consumer.get_child(i).get_child(0)
+		assert(actor.playing)
+		actor.seek_time(.32 * app.duration())
+		assert(actor.pose == app.bodies[i].pose)
+		assert(actor.displacement == app.bodies[i].displacement)
+	consumer.free()
+	app.open_targets()
+	panel.reset.pressed.emit()
+	assert(panel.values == app.Route.DEFAULTS)
+	app.close_editor()
+	app.toggle_play()
+	app.toggle_speed()
+	var t: float = app.phase * app.duration()
+	app._process(.4)
+	assert(is_equal_approx(app.phase * app.duration(), t + .1))
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_RIGHT
+	app._input(key)
+	assert(app.paused and is_equal_approx(app.phase * app.duration(), t + .1 + 1. / 30.))
+	app.choose_motion(1)
+	assert(app.stages[0].visible and app.bodies[0].pose.has("box"))

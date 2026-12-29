@@ -55,6 +55,96 @@ func _ready():
 The runtime uses GDScript, Godot shaders and the included mesh resources. Keep the
 MIT license with copies. Seedpath has its own MIT notice.
 
+## Plan an activity
+
+Create a separate plan for each body. Distances are metres, angles are
+radians and time is in seconds. All targets use the body's starting
+frame with −Z forward. A plan may include as many actions as needed.
+
+```gdscript
+var plan := BTBodies.Activity.new(body.rig)
+plan.idle(3., Vector3(.7, 1.6, -1.))
+plan.turn(PI / 4.)
+plan.travel([.8, 1.25, 2.4, 2.4, 1.15, .8], -.6)
+var offset := Vector3(0., .43, -.445) * (body.rig.height / 1.74)
+plan.pick_up(plan.end_frame.translated_local(offset))
+plan.travel([.65, .92, .72])
+plan.place(plan.end_frame.translated_local(offset))
+body.follow(plan)
+body.playing = false
+```
+
+Save the original `body.transform` as `start`. For in-place playback
+leave that transform alone. To move a body and a sibling case from a
+game's own clock, keep automatic playback paused and do this each frame.
+
+```gdscript
+body.advance(delta)
+body.transform = start * body.displacement
+if body.pose.has_prop:
+    crate.transform = start * body.prop_transform
+```
+
+The two transforms are absolute from the start. Applying a stride as
+well would double the travel. Supply your own prop at the reference
+dimensions above. The body publishes the desired frame and never
+reparents the prop. Use `body.pose.held` for ownership after a seek.
+Keep the case at the placement target when the next action takes over.
+
+- `body.follow(plan)` starts playback at zero and returns false for an
+  empty plan or a different rig. Set `playing` to pause or resume.
+  `body.elapsed` stops at `plan.duration`. Calling `walk`, `lift` or the
+  cycle control `seek` switches back to looping motion.
+- `body.seek_time(seconds)` samples silently. `plan.sample(seconds)`
+  returns a pose without updating the body. `pose.action` identifies
+  the current task. As in the cycle solver, the landmarks inside
+  `pose.sides` use +Z forward under `body.figure`.
+- Automatic playback and positive `advance` calls emit
+  `contact(kind, side, time)` once per event crossed, in chronological
+  order. Side 0 is the character's right and 1 is the left. Both hands
+  share a single `grasp` or `release` event with side −1. Other events
+  are `plant`, `toe_off`, `grip`, `ungrip`, `sit` and `stand`.
+  Event times are relative to the plan start. Rewinding and playing
+  again replays the events. Use `plan.events` to inspect the schedule.
+
+Each method below appends to the plan and returns a boolean. Check it
+when using variable inputs. A rejected request leaves the plan intact.
+
+| Method | Inputs and behavior |
+| --- | --- |
+| `idle(seconds, look_at)` | Optional fixed point in start space. The head turns toward it and returns to neutral. |
+| `turn(radians)` | Turn on the spot by up to one revolution in either direction. |
+| `travel(speeds, radians)` | One target speed per intermediate step, 0.1–3.4 m/s, up to 1.5 m/s loaded. Optional total yaw, at most 0.50 rad per interval. Starts and ends at rest. |
+| `pick_up(frame)`, `place(frame)` | A level case aligned with `plan.end_frame`. In reference dimensions, center it at (0, 0.43, −0.445) from that frame, within 12, 26 and 31 mm on each axis. Scale the offset and tolerance by height divided by 1.74. |
+| `sit(frame, hold)` | Aligned point on the seat surface 0.36–0.53 m above the ground, within 25 mm of the centerline and 32–53% of leg length behind the ankles. The body rises after the hold. |
+| `stairs(count, rise, depth)` | 2–128 uniform steps. Use a positive rise to ascend or negative to descend, magnitude 0.04–0.20 m. Depth must fit the foot and be between 0.25 and 0.40 m. |
+| `ladder(rungs, count, hold)` | An array of aligned rung center transforms from the ground up, followed by the number of foot levels to climb. Include bars for the hands above the last foothold. The body pauses at the top and climbs back down. |
+
+For a ladder example, use this after the placement in the first snippet.
+
+```gdscript
+var bars: Array[Transform3D] = []
+for i in range(1, 13):
+    bars.append(plan.end_frame.translated_local(
+        Vector3(0., .26 * i, -.224 * body.rig.height)))
+plan.ladder(bars, 3)
+```
+
+Keep each bar within 10 mm of the centerline and 20.6–24.2% of
+stature forward. Spacing from the ground and between bars must be
+0.214–0.306 m. Rung radius is 12.5 mm scaled by stature, as for the case.
+Seat and ladder work require free hands. The solver expects the specified
+support surfaces. It does not query the game's collision world.
+
+Call `plan.interrupt(body.elapsed)` to cancel pending tasks. The actor
+finishes committed foot placements, returns down the ladder, rises from
+a seat or completes a loaded transfer. An interrupted carrier keeps
+the case until you append a valid placement. If the case disappears
+during an unladen reach, call `plan.interrupt(body.elapsed, true)`.
+This retracts the hands and cancels the pickup. Once grasped, the prop
+must remain available until release. Interruptions edit the future of
+that plan. Keep a separate plan for replaying an unmodified route.
+
 ## Physical profiles
 
 Pass an optional dictionary to change individual traits. Unknown names,
@@ -119,7 +209,7 @@ func _ready():
   new body can take several seconds. Generating a human or switching to
   the form on a cache miss does this work immediately.
 - Each generator keeps the four most recently used sets of geometry.
-  One set includes about 10.4 MiB of pose data and three meshes. Use
+  One set includes about 10.7 MiB of pose data and three meshes. Use
   matching person, build, pelvis and resolved traits. For a larger cast, create
   each body as you prepare it and keep the nodes. Eviction leaves live
   characters intact. Release the generator to drop the cache.
