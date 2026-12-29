@@ -3,6 +3,7 @@ const Leg := preload("res://addons/btbodies/human/leg.gd")
 const Guide := preload("guide.gd")
 var patch: Leg
 var person := Seedpath.create(2857927792).child("person", "port/00")
+var overrides := {}
 var guides: Array[Guide] = []
 var profiles: Array[Motion] = []
 
@@ -19,7 +20,7 @@ func _init():
 func _ready():
 	patch = Leg.new(rig)
 	for preset in [Motion.Pelvis.MALE, Motion.Pelvis.FEMALE]:
-		profiles.append(Motion.new(person, rig.type, preset))
+		profiles.append(Motion.new(person, rig.type, preset, overrides))
 	super()
 
 

@@ -20,7 +20,7 @@ func _ready():
 
 ## Controls
 
-- `generate(person, form, build, pelvis)` returns a new node owned by the caller.
+- `generate(person, form, build, pelvis, overrides)` returns a new node owned by the caller.
   The default form is `Form.SKELETON`. Other choices are `Form.HUMAN`, `Form.ROBOT`
   and `Form.GUIDES`. A null person or unknown selection returns null.
 - Read `body.rig.identity` to pass the original person seed to another
@@ -55,6 +55,48 @@ func _ready():
 The runtime uses GDScript, Godot shaders and the included mesh resources. Keep the
 MIT license with copies. Seedpath has its own MIT notice.
 
+## Physical profiles
+
+Pass an optional dictionary to change individual traits. Unknown names,
+non-numeric values and non-finite numbers reject the request. Adult age
+accepts 18 to 85 years. For other controls use −1 to +1. Zero selects
+the reference value. Omit a key to keep that person's seeded choice.
+
+```gdscript
+var generator := BTBodies.new()
+var person := Seedpath.create(2857927792).child("person", "port/11")
+var traits := {"age_years": 44, "shoulder_breadth": -0.45, "thigh": 0.3}
+var build := BTBodies.Build.BALANCED
+var pelvis := BTBodies.Pelvis.FEMALE
+generator.prepare_human(person, build, pelvis, traits)
+var body := generator.generate(person, BTBodies.Form.HUMAN, build, pelvis, traits)
+print(body.rig.profile.measurements)
+add_child(body)
+body.walk()
+```
+
+| Region | Keys |
+| --- | --- |
+| Whole body | `age_years`, `muscle`, `body_fat` |
+| Torso | `shoulder_breadth`, `shoulder_slope`, `rib_width`, `rib_depth`, `chest_fullness`, `waist`, `abdomen`, `pelvis`, `hip_fullness` |
+| Limbs | `upper_arm`, `forearm`, `thigh`, `calf`, `taper` |
+| Hands and feet | `hand_span`, `finger_length`, `finger_taper`, `foot_length`, `foot_breadth`, `arch`, `toe_taper` |
+| Posture and gait | `posture`, `head_carriage`, `stance`, `step_width`, `weight_transfer`, `cadence`, `stride`, `arm_swing` |
+
+Read `body.rig.profile.values` for resolved inputs and `limited` for the
+original requests that reached a limit. The profile records the final
+joint spans, bone lengths, foot length, step width, stride, wrist reach
+and collar radii in metres under `measurements`. Cadence is in steps per
+minute. Generate another body to change a trait. Use `body.rig.stand()`
+for a static pose dictionary in a custom renderer.
+
+The pelvis selector shifts the center of the `pelvis` control. Torso
+shape, muscle, age and gait have their own settings. When attaching a
+BTFaces portrait, both libraries use the same seeded age. For an explicit
+age, set `controls.age_years = body.rig.profile.values.age_years` on a
+`BTFaces.Controls` instance before generating the portrait. A custom
+head remains under the caller's control.
+
 ## Human bodies
 
 Use the same generator for preparation and creation. This example
@@ -72,13 +114,13 @@ func _ready():
     body.walk()
 ```
 
-- Call `prepare_human(person, build, pelvis)` during loading. It runs
+- Call `prepare_human(person, build, pelvis, overrides)` during loading. It runs
   synchronously and returns false for invalid inputs. The first use of a
   new body can take several seconds. Generating a human or switching to
   the form on a cache miss does this work immediately.
 - Each generator keeps the four most recently used sets of geometry.
   One set includes about 10.4 MiB of pose data and three meshes. Use
-  matching person, build and pelvis settings. For a larger cast, create
+  matching person, build, pelvis and resolved traits. For a larger cast, create
   each body as you prepare it and keep the nodes. Eviction leaves live
   characters intact. Release the generator to drop the cache.
 - Set `body.skin_color` independently. For a BTFaces portrait, assign

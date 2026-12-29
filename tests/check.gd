@@ -85,7 +85,7 @@ func _initialize():
 				)
 				max_error = maxf(max_error, side.hand.distance_to(target))
 				max_error = maxf(
-					max_error, absf(side.wrist.distance_to(side.hand) - .079 * rig.height / 1.74)
+					max_error, absf(side.wrist.distance_to(side.hand) - rig.profile.measurements.wrist_reach)
 				)
 				max_error = maxf(
 					max_error, absf(side.elbow.distance_to(side.wrist) - rig.arm * .465)

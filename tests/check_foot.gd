@@ -50,10 +50,10 @@ func verify_roll(patch: Foot, rig: Motion, side: int, phase: float):
 
 
 func _initialize():
-	var patch := Foot.new()
 	for build in Motion.TYPES.size():
 		var id := Seedpath.create(2857927792).child("person", "port/%02d" % build)
 		var rig := Motion.new(id, build)
+		var patch := Foot.new(Foot.STEPS, 64, 35, 32, rig.profile)
 		for side in 2:
 			var count := 100 if build == 0 and side == 0 else 20
 			for i in count:

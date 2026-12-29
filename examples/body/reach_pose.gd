@@ -21,7 +21,7 @@ static func sample(
 		var width := rig.span * 500. / (unit * Girdle.HALF_SPAN)
 		var lift := deg_to_rad(minf(90., travel * 1.5))
 		var across := deg_to_rad(maxf(0., travel - 60.) * .75)
-		var bones := Girdle.solve(smoothstep(0., PI * .5, lift), across, width)
+		var bones := Girdle.solve(smoothstep(0., PI * .5, lift), across, width, rig.profile.shoulder_drop)
 		var arc := lateral - 15. if lateral >= 30. else lateral * lateral / 60.
 		var blade := deg_to_rad(arc * 48. / 135.)
 		var collar := Basis(Vector3.BACK, .34 * blade)
@@ -49,5 +49,5 @@ static func sample(
 		var forearm := frame * rotation * Basis(Vector3.RIGHT, deg_to_rad(-18.)) * Vector3.DOWN
 		limb.elbow = limb.shoulder + upper * rig.arm * .535
 		limb.wrist = limb.elbow + forearm * rig.arm * .465
-		limb.hand = limb.wrist + forearm * rig.height * .081
+		limb.hand = limb.wrist + forearm * rig.height * .081 * rig.profile.fingers
 	return body

@@ -184,6 +184,63 @@ func run():
 	assert(app.lab.views[0].head.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == vertices)
 	app.open_lab(app.Tab.MOTION)
 	assert(app.ui.visible and app.bodies[0].phase == .34)
+	check_profile_editor(app)
 	app.free()
 	print("Completed workshop")
 	quit()
+
+
+func check_profile_editor(app):
+	app.set_form(BTBodies.Form.HUMAN)
+	app.open_editor()
+	var editor = app.editor
+	var age: int = BTBodies.Profile.KEYS.find("age_years")
+	var shoulder: int = BTBodies.Profile.KEYS.find("shoulder_breadth")
+	var source: BTBodies.Body = app.bodies[0]
+	var seed_traits: Dictionary = source.rig.profile.values
+	assert(editor.traits.item_count == seed_traits.size())
+	assert(editor.visible and app.bodies[0].visible and not app.settings.visible)
+	editor.traits.item_selected.emit(shoulder)
+	editor.slider.value = .76
+	assert(editor.draft == {"shoulder_breadth": .76})
+	assert(editor.readout.text.contains("Shoulder span"))
+	editor.traits.item_selected.emit(age)
+	editor.number.value = 95.
+	assert(editor.readout.text.contains("Limited to 85"))
+	assert(app.bodies[0] == source and not editor.apply.disabled)
+	editor.apply.pressed.emit()
+	var body: BTBodies.Body = app.bodies[0]
+	assert(app.settings.visible and body.rig.profile.values.age_years == 85.)
+	assert(is_equal_approx(body.rig.profile.values.shoulder_breadth, .76))
+	assert(body.rig.profile.values.rib_width == seed_traits.rib_width)
+	var script := GDScript.new()
+	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	assert(script.reload() == OK)
+	var consumer: Node3D = script.new()
+	root.add_child(consumer)
+	var copy: BTBodies.Body = consumer.get_child(0)
+	assert(copy.rig.profile.values == body.rig.profile.values)
+	var shown: BTFaces.Portrait = body.get_head()
+	var copied: BTFaces.Portrait = copy.get_head()
+	copied.set_detail(shown.detail_level)
+	var vertices := copied.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	assert(vertices == shown.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	assert(shown.get_active_material(0).get_shader_parameter("maturity") == 1.)
+	consumer.free()
+	app.open_lab(app.Tab.FULL)
+	assert(app.lab.rig == body.rig and app.lab.face_controls.age_years == 85.)
+	app.open_lab(app.Tab.LEG)
+	for rig in app.lab.profiles:
+		assert(rig.profile.values == body.rig.profile.values)
+	app.open_lab(app.Tab.MOTION)
+	app.open_editor()
+	editor.traits.item_selected.emit(age)
+	editor.reset.pressed.emit()
+	assert(editor.draft == {"shoulder_breadth": .76})
+	editor.close.pressed.emit()
+	app.open_editor()
+	assert(editor.draft == app.overrides and editor.draft.has("age_years"))
+	editor.reset_all.pressed.emit()
+	editor.apply.pressed.emit()
+	assert(app.bodies[0].rig.profile.values == seed_traits)
+	assert(app.age_controls(app.bodies[0].rig.profile) == null)

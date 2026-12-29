@@ -79,13 +79,15 @@ func _initialize():
 		assert(absf(area - 1.) < .03)
 	for build in Motion.TYPES.size():
 		var rig := Motion.new(Seedpath.create(2857927792).child("person", "port/00"), build)
+		hand = Hand.new(rig.profile)
 		var unit := rig.height / 1.74
 		for step in 61:
 			var body := rig.lift(step / 60.)
 			for i in 2:
 				var limb: Dictionary = body.sides[i]
 				var target: Vector3 = (
-					body.box + Grip.center(i * 2 - 1, unit) + Grip.wrist(i * 2 - 1, unit)
+					body.box + Grip.center(i * 2 - 1, unit)
+					+ hand.wrist_origin * Vector3(i * 2 - 1, 1., 1.) * (.001 * unit)
 				)
 				assert(limb.wrist.distance_to(target) < .00001)
 			if step % 30 == 0:
@@ -100,5 +102,14 @@ func _initialize():
 				var close := Hand.closure_at(phase)
 				hand.pose((side.elbow - side.wrist).normalized(), close, true, offset)
 				check_contact(hand, close == 1.)
+	for side in [-1., 1.]:
+		var traits := preload("profile_limits.gd").sample(side)
+		var person := Seedpath.create(2857927792).child("person", "port/05")
+		var rig := Motion.new(person, 4, 2, traits)
+		var patch := Hand.new(rig.profile)
+		for phase in [.0, .25, .5]:
+			var limb: Dictionary = rig.lift(phase).sides[1]
+			patch.pose((limb.elbow - limb.wrist).normalized(), 1., true)
+			check_contact(patch, true)
 	print("Completed check_hand")
 	quit()

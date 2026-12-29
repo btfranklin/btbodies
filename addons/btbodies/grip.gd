@@ -6,7 +6,7 @@ const CASE_WIDTH := 400.
 const MOUNT_RADIUS := 11.5
 const RADIUS := 12.5
 const HALF_LENGTH := 90.
-# Keep the wrist 79 mm from the grip center.
+# The reference wrist lies 79 mm from the grip center.
 const WRIST := Vector3(38, 63.780875, -27)
 const DEPTH := [30., 9.5, -10.5, -29.]
 const PAD := [8.3, 8.6, 8., 7.2]
@@ -17,21 +17,22 @@ static func center(side: float, unit: float) -> Vector3:
 	return Vector3(CENTER.x * side, CENTER.y, 0.) * (.001 * unit)
 
 
-static func wrist(side: float, unit: float) -> Vector3:
-	return Vector3(WRIST.x * side, WRIST.y, WRIST.z) * (.001 * unit)
-
-
 # Intersect successive tangents to the padded cylinder to find each joint.
 # The three links retain their lengths as they uncurl. The little finger
 # starts first and the index finger finishes last.
-static func finger(i: int, close: float) -> PackedVector3Array:
+static func finger(i: int, close: float, length := 1., taper := 0.) -> PackedVector3Array:
+	length *= 1. + .033 * taper * (1. - i)
 	var radius: float = RADIUS + PAD[i] - COMPRESSION
 	var start := deg_to_rad([6., 4., 6., 9.][i])
 	var middle := deg_to_rad([85., 87., 88., 88.][i])
 	var end := deg_to_rad([148., 154., 152., 145.][i])
 	var first := radius * tan(.5 * (middle - start))
 	var last := radius * tan(.5 * (end - middle))
-	var reach: float = [15., 18., 15., 10.][i]
+	# Longer proximal and terminal segments move the knuckle and tip
+	# along the contact tangents without scaling the fixed handle.
+	var reach: float = [15., 18., 15., 10.][i] + (length - 1.) * 33.
+	# Reserve the knuckle transition before the first point of tangency.
+	reach = maxf(reach, 7.)
 	var root := Vector3(radius, reach, DEPTH[i]).rotated(Vector3.BACK, -start)
 	var delay := (3 - i) * .035
 	var curl := smoothstep(delay, .91 + delay, close)
@@ -41,7 +42,7 @@ static func finger(i: int, close: float) -> PackedVector3Array:
 	angle += lerpf(.17, middle - start, curl)
 	var q := p + Vector3.DOWN.rotated(Vector3.BACK, -angle) * (first + last)
 	angle += lerpf(.09, end - middle, tip)
-	var r := q + Vector3.DOWN.rotated(Vector3.BACK, -angle) * (last + 5.)
+	var r := q + Vector3.DOWN.rotated(Vector3.BACK, -angle) * (last + 5. + (length - 1.) * 22.)
 	return PackedVector3Array([root, p, q, r])
 
 

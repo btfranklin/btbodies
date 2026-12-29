@@ -8,13 +8,13 @@ const BLADE_ROOT := Vector3(-132, 12, -70)
 const BLADE_TIP := Vector3(-126, -81, -64)
 
 
-static func solve(turn: float, across := 0., width := 1.) -> Dictionary:
+static func solve(turn: float, across := 0., width := 1., drop := 0.) -> Dictionary:
 	var scale_x := Vector3(width, 1., 1.)
 	var sternum := STERNUM * scale_x
 	var joint := AC * scale_x
 	var rest_tip := BLADE_TIP * scale_x
 	var wrap := turn * .19 + across * .38
-	var collar := Basis(Vector3.UP, -wrap) * Basis(Vector3.BACK, turn * deg_to_rad(7.54))
+	var collar := Basis(Vector3.UP, -wrap) * Basis(Vector3.BACK, turn * deg_to_rad(7.54) - atan2(drop, joint.x - sternum.x))
 	var clavicle := Transform3D(collar, sternum - collar * sternum)
 	var pivot := clavicle * joint
 

@@ -3,6 +3,7 @@ const Human := preload("res://addons/btbodies/human/body.gd")
 const View := preload("view.gd")
 var model: Human
 var views: Array[View] = []
+var face_controls: BTFaces.Controls
 var faces := BTFaces.new()
 var cache := BTFaces.PortraitCache.new(4)
 var zoom := 1.
@@ -22,7 +23,7 @@ func _init():
 
 func build_view(x: int):
 	super(x)
-	var head := faces.generate_portrait(rig.identity, null, 2, cache)
+	var head := faces.generate_portrait(rig.identity, face_controls, 2, cache)
 	var camera: Camera3D = cameras.back()
 	var view := View.new(camera, objects.back(), head, .91)
 	if not model:

@@ -63,7 +63,7 @@ func dress(body: Dictionary) -> bool:
 	var length: float = p.distance_to(c) / .52
 	var hip_span: float = body.sides[1].hip.distance_to(body.sides[0].hip) / .184
 	if machine:
-		part("engine", c, chest, Vector3(w, length, u))
+		part("engine", c, chest, Vector3(w, length, u * body.rib_depth))
 		part("axle", p, hips, Vector3(hip_span, u, u))
 		link(c, body.neck, .074, BLACK, "rod")
 		if show_upper_neck:
@@ -91,7 +91,7 @@ func dress(body: Dictionary) -> bool:
 				RUBBER
 			)
 	else:
-		part("cage", c, chest, Vector3(w, length, u))
+		part("cage", c, chest, Vector3(w, length, u * body.rib_depth))
 		part("pelvis", p, hips, Vector3(hip_span, u, u))
 		var neck_base := c - chest.z * .065 * u
 		vertebrae(neck_base, body.neck - FRONT * .044 * u, 4, .031)
@@ -220,16 +220,17 @@ func segment(a: Vector3, b: Vector3, c: Vector3, side: float, arm: bool):
 
 func foot(l: Dictionary, s: float, machine: bool):
 	var u := scale_unit
+	var breadth: float = u * l.foot_breadth
 	var axis: Vector3 = (l.ball - l.heel).normalized()
 	var foot_frame := Basis(RIGHT, axis.cross(RIGHT), axis)
 	var tip: Vector3 = (l.toe - l.ball).normalized()
 	var toe_frame := Basis(RIGHT, tip.cross(RIGHT), tip)
 	if machine:
-		part("boot", l.heel, foot_frame, Vector3(u, u, l.heel.distance_to(l.ball) / .19))
-		part("pad", l.ball, toe_frame, Vector3(u, u, l.ball.distance_to(l.toe) / .065))
+		part("boot", l.heel, foot_frame, Vector3(breadth, u, l.heel.distance_to(l.ball) / .19))
+		part("pad", l.ball, toe_frame, Vector3(breadth, u, l.ball.distance_to(l.toe) / .065))
 		link(
-			l.ball - .05 * u * RIGHT + .018 * u * UP,
-			l.ball + .05 * u * RIGHT + .018 * u * UP,
+			l.ball - .05 * breadth * RIGHT + .018 * u * UP,
+			l.ball + .05 * breadth * RIGHT + .018 * u * UP,
 			.031,
 			STEEL,
 			"rod"
@@ -239,20 +240,22 @@ func foot(l: Dictionary, s: float, machine: bool):
 			"ball",
 			BONE,
 			l.heel + foot_frame * Vector3(0, .029, .04) * u,
-			Vector3(.061, .055, .081) * u,
+			Vector3(.061 * breadth, .055 * u, .081 * u),
 			foot_frame
 		)
 		joint(l.ankle - UP * .021 * u, .056, BONE)
 		for j in 5:
-			var x: Vector3 = RIGHT * s * (j - 2) * .018 * u
+			var x: Vector3 = RIGHT * s * (j - 2) * .018 * breadth
 			var t: Vector3 = l.ball + x + UP * .011 * u
 			link(l.ankle + x * .53 - UP * .03 * u, t, .015, BONE)
 			joint(t, .019, ENAMEL)
-			link(t, t + tip * (.061 - j * .007) * u, .018 - j * .0017, ENAMEL)
+			var reach: float = l.ball.distance_to(l.toe) * (.94 - j * (.108 + .02 * l.toe_taper))
+			link(t, t + tip * reach, .018 - j * .0017, ENAMEL)
 
 
 func palm(l: Dictionary, s: float, machine: bool, grip: bool):
 	var u := scale_unit
+	var span: float = l.hand_span * u
 	var along: Vector3 = (l.hand - l.wrist).normalized()
 	var frame := basis(RIGHT, -along)
 	if grip:
@@ -262,34 +265,35 @@ func palm(l: Dictionary, s: float, machine: bool, grip: bool):
 	var hue := STEEL if machine else BONE
 	if machine:
 		var housing := base.lerp(end, .2 if grip else .34)
-		piece("cube", IRON, housing, Vector3(.049, .070, .081) * u, frame)
-		piece("cube", PAINT, housing + s * frame.x * .026 * u, Vector3(.011, .054, .059) * u, frame)
+		piece("cube", IRON, housing, Vector3(.049 * u, .070 * u, .081 * span), frame)
+		piece("cube", PAINT, housing + s * frame.x * .026 * u, Vector3(.011 * u, .054 * u, .059 * span), frame)
 	if grip:
 		grasp(l, s, machine)
 		return
 	for j in 3 if machine else 4:
-		var delta := frame.z * (j - (1. if machine else 1.5)) * (.029 if machine else .019) * u
+		var delta := frame.z * (j - (1. if machine else 1.5)) * (.029 if machine else .019) * span
 		var root: Vector3 = base.lerp(end, .48) + delta
 		if not machine:
 			link(base + delta * .35, root, .011, hue)
-		var mid: Vector3 = root + along * (.043 - .004 * absf(j - 1)) * u
-		var tip: Vector3 = mid + along * .031 * u - frame.x * s * .019 * u
+		var length: float = u * l.finger_length * (1. + .033 * l.finger_taper * (j - 2.))
+		var mid: Vector3 = root + along * (.043 - .004 * absf(j - 1)) * length
+		var tip: Vector3 = mid + along * .031 * length - frame.x * s * .019 * u
 		var radius := .018 if machine else .011
 		link(root, mid, radius, hue, "rod")
 		joint(mid, radius * 1.18, BLACK if machine else ENAMEL)
 		link(mid, tip, radius, hue, "rod")
-	var thumb: Vector3 = base.lerp(end, .64) + frame.z * .052 * u - s * frame.x * .027 * u
-	link(base + frame.z * .024 * u, thumb, .019, hue)
+	var thumb: Vector3 = base.lerp(end, .64) + frame.z * .052 * span - s * frame.x * .027 * u
+	link(base + frame.z * .024 * span, thumb, .019, hue)
 
 
 # The workshop skin uses these same joint centers at full closure.
 func grasp(limb: Dictionary, side: float, machine: bool):
-	var scale_mm := Vector3(side, 1., 1.) * (.001 * scale_unit)
+	var scale_mm := Vector3(side, 1., limb.hand_span) * (.001 * scale_unit)
 	var hue := STEEL if machine else BONE
 	for i in 5:
 		if machine and i == 2:
 			continue
-		var chain := Grip.thumb(1.) if i == 4 else Grip.finger(i, 1.)
+		var chain := Grip.thumb(1.) if i == 4 else Grip.finger(i, 1., limb.finger_length, limb.finger_taper)
 		var base: Vector3 = limb.wrist
 		var finger_radius: float = 7.5 if i == 4 else Grip.PAD[i] - Grip.COMPRESSION
 		for j in chain.size():

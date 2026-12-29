@@ -5,7 +5,9 @@
 BTBodies generates humanoids and animates them in Godot 4.8 or later.
 Give a skeleton and a robot the same [Seedpath](https://github.com/btfranklin/seedpath)
 identity to see the same gait expressed by bones and hydraulic linkages.
-Use the joint guide to inspect the motion underneath.
+Use the joint guide to inspect the motion underneath. Adjust
+[proportions](docs/workshop.md#proportions), posture and gait for each
+person, or let the seed choose them.
 
 The library also generates [human bodies](addons/btbodies/README.md#human-bodies)
 with three levels of detail. Prepare a person during loading, then use

@@ -62,6 +62,7 @@ func _init(rig, interval := 1, resolution := SIDES):
 	knee_ring = KNEE / interval
 	thigh = rig.thigh * 1000.
 	unit = rig.height / 1.74
+	var shape: RefCounted = rig.profile
 	var hip_scale: float = sqrt(rig.width / (.105 * rig.height))
 	for i in range(0, RINGS, interval):
 		var d := float(i - HIP) / (KNEE - HIP) * thigh
@@ -77,7 +78,19 @@ func _init(rig, interval := 1, resolution := SIDES):
 		for j in sides:
 			var a := TAU * (float(j) / sides - .5)
 			var point := profile(d / unit, (d - thigh) / unit, a) * unit
-			point.x *= breadth
+			# Tissue is concentrated above the knee and behind the shin.
+			# The joint and the tendon each retain their own taper.
+			var lateral := maxf(0., -sin(a))
+			var t := d / thigh
+			var top := bell(t - .33, .44)
+			var outside: float = shape.hips * bell(t - .16, .35)
+			var bulk: float = (shape.thigh - 1.) * top
+			# Keep the tibia and tendon under even the leanest muscle.
+			var calf: float = (shape.calf - 1.) * bell(t - 1.30, .204)
+			bulk += calf
+			bulk += (shape.knee - 1.) * bell(t - 1., .17)
+			point.x *= breadth * (1. + bulk * lerpf(.5, 1., lateral) + outside * lateral)
+			point.z *= 1. + bulk - .58 * minf(calf, 0.) + outside * .55 * maxf(0., -cos(a))
 			point.y = -d
 			rest.append(point)
 			uv.append(Vector2(d / unit, 35. * a))

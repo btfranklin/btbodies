@@ -1,5 +1,6 @@
 extends Node
 ## Both panes use the same runtime API available to games.
+const ProfileEditor := preload("profile_editor.gd")
 const Stage := preload("stage.gd")
 const Elbow := preload("res://examples/elbow/elbow.tscn")
 const Shoulder := preload("res://examples/shoulder/shoulder.tscn")
@@ -28,6 +29,9 @@ const HEAD_TYPES := {
 }
 const AREA := Vector2i(1052, 708)
 var ui := Control.new()
+var settings := Control.new()
+var editor := ProfileEditor.new()
+var overrides := {}
 var world := SubViewport.new()
 var camera := Camera3D.new()
 var lab: Control
@@ -188,10 +192,11 @@ func create_stage():
 
 
 func create_controls():
-	panel(ui, 1052, 0, 388, 824, SURFACE)
-	panel(ui, 1052, 0, 1, 824, LINE)
-	label(ui, 1084, 20, 320, 40, "Body settings", 25, BRIGHT)
-	label(ui, 1084, 72, 320, 24, "Person ID", 15, MUTED)
+	put(ui, settings, 1052, 0, 388, 824)
+	panel(settings, 0, 0, 388, 824, SURFACE)
+	panel(settings, 0, 0, 1, 824, LINE)
+	label(settings, 32, 20, 320, 40, "Body settings", 25, BRIGHT)
+	label(settings, 32, 72, 320, 24, "Person ID", 15, MUTED)
 	id_field.add_theme_stylebox_override("normal", style(BASE, LINE))
 	id_field.add_theme_stylebox_override("focus", style(BASE, GREEN))
 	id_field.add_theme_color_override("font_color", BRIGHT)
@@ -199,28 +204,28 @@ func create_controls():
 	id_field.max_length = 72
 	id_field.text_submitted.connect(change_id)
 	id_field.focus_exited.connect(func(): change_id(id_field.text))
-	put(ui, id_field, 1084, 103, 230, 44)
-	button(ui, 1324, 103, 82, 44, "Next", next_id)
-	label(ui, 1084, 162, 320, 24, "Build", 15, MUTED)
+	put(settings, id_field, 32, 103, 230, 44)
+	button(settings, 272, 103, 82, 44, "Next", next_id)
+	label(settings, 32, 162, 320, 24, "Build", 15, MUTED)
 	decorate(build)
 	build.add_item("From seed")
 	for shape in BTBodies.Motion.TYPES:
 		build.add_item(shape[0])
 	build.select(1)
 	build.item_selected.connect(func(_i): rebuild())
-	put(ui, build, 1084, 192, 156, 44)
-	label(ui, 1250, 162, 156, 24, "Pelvis", 15, MUTED)
+	put(settings, build, 32, 192, 156, 44)
+	label(settings, 198, 162, 156, 24, "Pelvis", 15, MUTED)
 	decorate(pelvis)
 	for preset in ["From seed", "Male", "Female"]:
 		pelvis.add_item(preset)
 	pelvis.item_selected.connect(func(_i): rebuild())
-	put(ui, pelvis, 1250, 192, 156, 44)
-	label(ui, 1084, 254, 320, 24, "Body", 15, MUTED)
+	put(settings, pelvis, 198, 192, 156, 44)
+	label(settings, 32, 254, 320, 24, "Body", 15, MUTED)
 	for i in FORMS.size():
 		form_buttons.append(
 			button(
-				ui,
-				1084 + 166 * (i % 2),
+				settings,
+				32 + 166 * (i % 2),
 				284 + 51 * floori(i * .5),
 				156,
 				42,
@@ -235,21 +240,21 @@ func create_controls():
 		bodies[0].set_detail(i)
 		refresh()
 	)
-	put(ui, detail, 1250, 386, 156, 42)
-	label(ui, 1084, 441, 320, 24, "Motion", 15, MUTED)
+	put(settings, detail, 198, 386, 156, 42)
+	label(settings, 32, 441, 320, 24, "Motion", 15, MUTED)
 	for i in 2:
 		motion_buttons.append(
 			button(
-				ui, 1084 + i * 166, 468, 156, 44, ["Walk", "Lift case"][i], set_motion.bind(i == 1)
+				settings, 32 + i * 166, 468, 156, 44, ["Walk", "Lift case"][i], set_motion.bind(i == 1)
 			)
 		)
-	panel(ui, 1084, 532, 322, 1, LINE)
-	label(ui, 1084, 540, 322, 32, "Measurements", 19, BRIGHT)
+	panel(settings, 32, 532, 322, 1, LINE)
+	label(settings, 32, 540, 322, 32, "Measurements", 19, BRIGHT)
 	for i in 5:
 		var y := 578 + i * 28
 		label(
-			ui,
-			1084,
+			settings,
+			32,
 			y,
 			190,
 			27,
@@ -257,10 +262,16 @@ func create_controls():
 			16,
 			MUTED
 		)
-		var value := label(ui, 1260, y, 146, 27, "", 16, BRIGHT)
+		var value := label(settings, 208, y, 146, 27, "", 16, BRIGHT)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		stats.append(value)
-	button(ui, 1084, 735, 322, 48, "Copy example", copy_example, copy)
+	button(settings, 32, 735, 156, 48, "Proportions", open_editor)
+	button(settings, 198, 735, 156, 48, "Copy example", copy_example, copy)
+	put(ui, editor, 1052, 0, 388, 824)
+	editor.build(self)
+	editor.closed.connect(close_editor)
+	editor.applied.connect(apply_overrides)
+	editor.hide()
 	panel(ui, 0, 708, 1052, 1, LINE)
 	button(ui, 32, 742, 110, 44, "Pause", toggle_play, play)
 	button(ui, 154, 742, 89, 44, "1×", toggle_speed, speed)
@@ -271,6 +282,35 @@ func create_controls():
 	time.value_changed.connect(scrub)
 	put(ui, time, 275, 746, 633, 36)
 	progress = label(ui, 924, 742, 100, 44, "", 17, BRIGHT, true)
+
+
+func open_editor():
+	settings.hide()
+	editor.start(overrides, resolve_profile)
+
+
+func resolve_profile(proposed: Dictionary) -> BTBodies.Profile:
+	var rig: BTBodies.Motion = bodies[0].rig
+	return BTBodies.Motion.new(rig.identity, rig.type, pelvis.selected, proposed).profile
+
+
+func close_editor():
+	editor.hide()
+	settings.show()
+
+
+func apply_overrides(proposed: Dictionary):
+	overrides = proposed
+	close_editor()
+	rebuild()
+
+
+func age_controls(profile: BTBodies.Profile) -> BTFaces.Controls:
+	if not overrides.has("age_years"):
+		return null
+	var controls := BTFaces.Controls.new()
+	controls.age_years = profile.values.age_years
+	return controls
 
 
 func change_id(value: String):
@@ -296,7 +336,7 @@ func rebuild():
 	var person := Seedpath.create(WORLD).child("person", identity)
 	for i in 2:
 		var body := generator.generate(
-			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected
+			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides
 		)
 		world.add_child(body)
 		bodies.append(body)
@@ -334,10 +374,13 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 		previous.free()
 	body.set_form(variant)
 	if variant in HEAD_TYPES:
-		var head := faces.generate_head(body.rig.identity, HEAD_TYPES[variant])
+		var head: MeshInstance3D
 		if variant == BTBodies.Form.HUMAN:
+			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile))
 			body.skin_color = head.get("skin_color")
 			body.set_detail(detail.selected)
+		else:
+			head = faces.generate_head(body.rig.identity, HEAD_TYPES[variant])
 		if not body.attach_head(head):
 			if head:
 				head.free()
@@ -430,6 +473,7 @@ func reset_view():
 
 
 func open_lab(tab: Tab):
+	close_editor()
 	select(tabs, tab)
 	ui.visible = tab == Tab.MOTION
 	if lab != null:
@@ -437,11 +481,13 @@ func open_lab(tab: Tab):
 		lab = null
 	if not ui.visible:
 		lab = [Elbow, Shoulder, Reach, Leg, Hand, Foot, Full][tab - 1].instantiate()
-		if tab in [Tab.LEG, Tab.HAND, Tab.FOOT, Tab.FULL]:
-			lab.rig = bodies[0].rig
-			if tab == Tab.LEG:
-				lab.person = Seedpath.create(WORLD).child("person", identity)
-			lab.subject = BTBodies.Motion.TYPES[lab.rig.type][0].to_upper()
+		lab.rig = bodies[0].rig
+		lab.subject = BTBodies.Motion.TYPES[lab.rig.type][0].to_upper()
+		if tab == Tab.LEG:
+			lab.person = lab.rig.identity
+			lab.overrides = overrides
+		if tab == Tab.FULL:
+			lab.face_controls = age_controls(lab.rig.profile)
 		put(self, lab, 80, 128, 1280, 720)
 
 
@@ -451,6 +497,10 @@ func example() -> String:
 		'var person := Seedpath.create(%d).child("person", %s)\n'
 		% [WORLD, JSON.stringify(identity)]
 	)
+	var extra := ""
+	if not overrides.is_empty():
+		code += "var proportions := %s\n" % JSON.stringify(overrides, "", true, true)
+		extra = ", proportions"
 	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
 	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
 	for i in 2 if form == COMPARE else 1:
@@ -458,16 +508,21 @@ func example() -> String:
 		var key: String = BTBodies.Form.find_key(variant)
 		var variable := key.to_lower()
 		code += (
-			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s)\n"
-			% [variable, key, build_name, profile]
+			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s%s)\n"
+			% [variable, key, build_name, profile, extra]
 		)
 		if variant in HEAD_TYPES:
-			var kind: String = BTFaces.HeadType.find_key(HEAD_TYPES[variant])
-			code += (
-				"%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.%s))\n"
-				% [variable, kind]
-				+ "%s.get_head().play()\n" % variable
-			)
+			if variant == BTBodies.Form.HUMAN and overrides.has("age_years"):
+				code += "var face_controls := BTFaces.Controls.new()\n"
+				code += "face_controls.age_years = human.rig.profile.values.age_years\n"
+				code += "human.attach_head(BTFaces.new().generate_portrait(person, face_controls))\n"
+			else:
+				var kind: String = BTFaces.HeadType.find_key(HEAD_TYPES[variant])
+				code += (
+					"%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.%s))\n"
+					% [variable, kind]
+				)
+			code += "%s.get_head().play()\n" % variable
 		if variant == BTBodies.Form.HUMAN:
 			code += 'human.skin_color = human.get_head().get("skin_color")\n'
 			code += "human.set_detail(BTBodies.Detail.%s)\n" % BTBodies.Detail.find_key(detail.selected)
@@ -485,6 +540,11 @@ func copy_example():
 
 func _input(event):
 	if not ui.visible:
+		return
+	if editor.visible and event is InputEventKey:
+		if event.pressed and event.keycode == KEY_ESCAPE:
+			close_editor()
+			get_viewport().set_input_as_handled()
 		return
 	if id_field.has_focus():
 		if (

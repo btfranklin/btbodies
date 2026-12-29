@@ -139,7 +139,7 @@ func compare(skin: Model, pose: Dictionary, phase: float, points: PackedVector3A
 func run():
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty() or DisplayServer.get_name() == "headless":
-		printerr("Use GL Compatibility and pass -- OUTPUT.json [COUNT] [SAMPLES]")
+		printerr("Use GL Compatibility and pass -- OUTPUT.json [COUNT] [SAMPLES] [limits]")
 		quit(1)
 		return
 	configure()
@@ -148,7 +148,10 @@ func run():
 	for i in count:
 		var id := "port/%02d" % i
 		var person := Seedpath.create(2857927792).child("person", id)
-		var rig := Model.Motion.new(person, i % 6, 1 + i % 2)
+		var overrides := {}
+		if args.size() > 3 and args[3] == "limits":
+			overrides = preload("res://tests/profile_limits.gd").sample(1. if i % 2 else -1.)
+		var rig := Model.Motion.new(person, i % 6, 1 + i % 2, overrides)
 		var skin := Model.new(rig, Color.WHITE)
 		# Sample the same proximal thigh section on each actual, varied bind.
 		var circumference := 0.
@@ -186,7 +189,7 @@ func run():
 	var file := FileAccess.open(args[0], FileAccess.WRITE)
 	file.store_string(JSON.stringify({"regions": stats, "contacts": contacts,
 		"joint_volume": volume, "dimensions": dimensions,
-		"people": count, "samples_per_motion": frames, "renderer": RenderingServer.get_video_adapter_name()}, "  "))
+		"people": count, "limits": args.size() > 3 and args[3] == "limits", "samples_per_motion": frames, "renderer": RenderingServer.get_video_adapter_name()}, "  "))
 	file.close()
 	print(JSON.stringify(contacts))
 	quit(0 if valid else 1)

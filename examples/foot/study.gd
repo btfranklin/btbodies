@@ -2,7 +2,7 @@ extends "../study.gd"
 const Foot := preload("res://addons/btbodies/human/foot.gd")
 const FloorShader := preload("floor.gdshader")
 var meters: Array[Label] = []
-var patch := Foot.new()
+var patch: Foot
 var ground := ShaderMaterial.new()
 var floors: Array[MeshInstance3D] = []
 var other: Array[MeshInstance3D] = []
@@ -43,6 +43,8 @@ func _init():
 
 
 func build_view(x: int):
+	if not patch:
+		patch = Foot.new(Foot.STEPS, 64, 35, 32, rig.profile)
 	super(x)
 	var parent := cameras.back().get_parent() as SubViewport
 	var floor_mesh := MeshInstance3D.new()

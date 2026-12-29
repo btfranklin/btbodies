@@ -7,6 +7,11 @@ const WRIST_RING := 60
 const STEPS := 20
 const CAP := 9
 const DIGIT_RINGS := STEPS * 3 + CAP + 1
+var palm_span := 1.
+var forearm_scale := 1.
+var length := 1.
+var taper := 0.
+var wrist_origin := Grip.WRIST
 var palm := Surface.new(98, 64)
 var finger := Surface.new(DIGIT_RINGS, 32)
 var points := PackedVector3Array()
@@ -30,7 +35,13 @@ static func frame(up: Vector3, back: Vector3) -> Basis:
 	return Basis(y.cross(z), y, z)
 
 
-func _init():
+func _init(shape: RefCounted = null):
+	if shape:
+		palm_span = shape.palm
+		forearm_scale = shape.forearm
+		length = shape.fingers
+		taper = shape.values.finger_taper
+		wrist_origin = shape.wrist_offset()
 	indices = palm.indices.duplicate()
 	for i in 5:
 		var first := palm.rings * palm.sides + i * finger.rings * finger.sides
@@ -70,7 +81,7 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 	points.append_array(wrist)
 	normals.append_array(palm.normals(wrist))
 	for i in 5:
-		var chain := Grip.thumb(close) if i == 4 else Grip.finger(i, close)
+		var chain := Grip.thumb(close) if i == 4 else Grip.finger(i, close, length, taper)
 		digit(i, chain, approach, correct, contact)
 
 
@@ -95,7 +106,7 @@ func palm_points(
 		var transform := section(forearm, hand, d, 45., correct)
 		# Flatten the palm into a fan across the four knuckles.
 		var fan := smoothstep(6., 67., d)
-		var center := Grip.WRIST + transform.origin + approach
+		var center := wrist_origin + transform.origin + approach
 		center = center.lerp(Vector3(21., 76. - d, 0.) + approach, fan)
 		var basis := transform.basis
 		if fan > 0.:
@@ -123,6 +134,9 @@ func palm_points(
 				relief += .55 * compression * Surface.bell(d, 26.)
 			var radial := Vector3(x * (depth + relief * taper), 0., z * width)
 			radial.x *= 1. + .42 * z * z * fan
+			var flesh := lerpf(forearm_scale, 1., smoothstep(-100., -8., d))
+			radial.x *= flesh
+			radial.z *= flesh * lerpf(1., palm_span, smoothstep(-95., 0., d))
 			var p := center + basis * radial
 			wrist.append(press(p) if contact and correct else p)
 			if step > 1:
@@ -203,6 +217,7 @@ func digit(index: int, chain: PackedVector3Array, approach: Vector3, correct: bo
 			depth += plate * .44
 			var radial := Vector3(depth * x, 0., (size + .6 * pad) * z) * cos(tip)
 			var p := center + roll.basis * radial
+			p.z = approach.z + palm_span * (p.z - approach.z)
 			skin.append(press(p) if contact and correct else p)
 			var ao := 1. - .32 * pow(absf(z), 4.) - .11 * inside - .1 * pad * inside
 			colors.append(Color(ao, plate, crease * (.25 + .72 * inside)))

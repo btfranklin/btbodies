@@ -1,6 +1,6 @@
 extends "../study.gd"
 const Arm := preload("res://addons/btbodies/human/elbow.gd")
-var arm := Arm.new(rig.arm * 1000.)
+@onready var arm := Arm.new(rig.arm * 1000.)
 
 
 func _init():

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Orthogonal coordinates, +Y up, +Z forward, metres. One cycle is two steps.
 ## The six envelopes are deliberate stress cases, with independent seeded traits.
+const Profile := preload("profile.gd")
 const Grip := preload("grip.gd")
 const Girdle := preload("shoulder.gd")
 enum Pelvis { GENERATED, MALE, FEMALE }
@@ -21,6 +22,11 @@ const ANKLE_HEIGHT := .322
 const FORWARD := Vector3.BACK
 const UP := Vector3.UP
 const RIGHT := Vector3.RIGHT
+var profile: Profile
+var arm_clearance: float
+var transfer: float
+var forward_lean: float
+var head_lean: float
 var height: float
 var legs: float
 var thigh: float
@@ -44,29 +50,46 @@ func variation(key: String) -> float:
 	return seed.child(key).random().random() * 2.0 - 1.0
 
 
-func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED) -> void:
+func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overrides := {}) -> void:
 	type = index
 	var shape: Array = TYPES[index]
 	identity = person
 	seed = person.child("body")
+	profile = Profile.new(person, overrides)
+	var v := profile.values
 	height = shape[1]
 	legs = height * shape[2]
 	thigh = legs * (.505 + variation("femur") * .012)
 	shin = legs - thigh
-	span = height * shape[3]
+	span = height * shape[3] * (1. + .105 * v.shoulder_breadth)
+	# Let a larger upper arm pass the side of the chest on narrow builds.
+	# Bring the forearm back in to keep the hand near its usual track.
+	var half_span := span * 870. / height
+	arm_clearance = smoothstep(1.10, 1.30, profile.upper_arm) * smoothstep(190., 156., half_span)
 	# Overlapping proportions, with the same individual variation in each preset.
 	var bias: float = [0., -.005, .005][pelvis]
-	width = height * (.105 + bias + .008 * variation("pelvis"))
+	width = height * (.105 + bias + .008 * v.pelvis)
 	# Feet fall closer to the midline than the sockets. Let the femur
 	# take up most of a change in span while the stance foot stays planted.
-	track = height * .067 + .25 * (width - height * .105)
-	roll_amplitude = atan2(.5 * (width - track), thigh) * .72
+	track = height * (.067 + .010 * v.step_width) + .25 * (width - height * .105)
+	transfer = .167 + .039 * v.weight_transfer
+	roll_amplitude = atan2(.5 * (width - track), thigh) * (.72 + .10 * v.weight_transfer)
+	forward_lean = .042 + .042 * v.posture + .043 * profile.age
+	head_lean = .18 + .126 * v.head_carriage + .07 * profile.age
 	arm = height * (.34 + .012 * variation("arm"))
-	foot = height * FOOT_LENGTH
+	foot = height * FOOT_LENGTH * profile.foot_length
 	trunk = height * .775 - legs
-	stride = legs * (1.53 + .115 * variation("stride"))
-	period = 1.08 * sqrt(legs / .83) * (1. + .09 * variation("tempo"))
-	swing = 1. + .20 * variation("arms")
+	stride = profile.resolve_stride(legs, foot * ANKLE_OFFSET)
+	period = 1.08 * sqrt(legs / .83) * (1. - .11 * v.cadence + .045 * profile.age)
+	swing = 1. + .23 * v.arm_swing - .10 * profile.age
+	profile.measurements = {
+		"height": height, "shoulder_span": span, "hip_span": width,
+		"thigh_length": thigh, "shin_length": shin, "arm_length": arm,
+		"foot_length": foot, "step_width": track, "stride": stride,
+		"cadence": 120. / period, "wrist_reach": profile.wrist_offset().length() * height / 1740.,
+		"collar_radii": Vector2(.054, .050) * profile.neck * height / 1.74
+	}
+	profile.measurements.make_read_only()
 
 
 static func hinge(a: Vector3, b: Vector3, pole: Vector3, l1: float, l2: float) -> Vector3:
@@ -180,7 +203,7 @@ func walk(cycle: float) -> Dictionary:
 	var t := TAU * fposmod(cycle, 1.)
 	var weight := -sin(t - .14)
 	var pelvis := Vector3(
-		width * .167 * weight,
+		width * transfer * weight,
 		legs + ANKLE_HEIGHT * foot - legs * (.022 + .018 * cos(2. * t - .62)),
 		0.
 	)
@@ -195,7 +218,7 @@ func walk(cycle: float) -> Dictionary:
 		var limit := sqrt((legs * .998) ** 2 - delta.x ** 2 - delta.z ** 2)
 		pelvis.y = soft_min(pelvis.y, limb.ankle.y + limit - offset.y, .019)
 		sides.append(limb)
-	var body := spine(pelvis, .165 * cos(t), -.145 * cos(t - .30), .043, -.032 * weight)
+	var body := spine(pelvis, .165 * cos(t), -.145 * cos(t - .30), forward_lean, -.032 * weight)
 	for i in 2:
 		var limb: Dictionary = sides[i]
 		var side := 2. * i - 1.
@@ -210,24 +233,56 @@ func walk(cycle: float) -> Dictionary:
 		# Share the extra reach between the upper arm and forearm, keeping
 		# both segments at their solved lengths.
 		var gap: float = (limb.shoulder.x - limb.hip.x) * side
-		var clearance := .077 * height
+		var clearance := profile.hand_clearance * height
 		var extra := -soft_min(0., gap + .029 * arm - clearance, .016) / arm
-		var out := (.095 + extra) * side * RIGHT
+		var out := (.095 + extra + .14 * arm_clearance) * side * RIGHT
 		limb.elbow = (
 			limb.shoulder + (Vector3(0., -cos(angle), sin(angle)) + out).normalized() * arm * .535
 		)
 		angle += flex
-		var lower := (Vector3(0., -cos(angle), sin(angle)) + (extra - .043) * side * RIGHT).normalized()
+		var lower := (Vector3(0., -cos(angle), sin(angle)) + (extra - .043 - .105 * arm_clearance) * side * RIGHT).normalized()
 		limb.wrist = limb.elbow + lower * arm * .465
-		limb.hand = limb.wrist + lower * height * .081
+		limb.hand = limb.wrist + lower * height * .081 * profile.fingers
 	body.sides = sides
+	return body
+
+
+## A quiet standing pose for fit and silhouette inspections.
+func stand() -> Dictionary:
+	var bias: float = profile.values.stance
+	var pelvis := Vector3(.021 * bias, legs * .976 + foot * ANKLE_HEIGHT, 0.)
+	var body := spine(pelvis, 0., 0., forward_lean, -.023 * bias)
+	body.sides = []
+	for i in 2:
+		var side := 2. * i - 1.
+		var heel := Vector3(side * .62 * width, 0., .022 * side * bias - foot * ANKLE_OFFSET)
+		var ankle := heel + foot * Vector3(0., ANKLE_HEIGHT, ANKLE_OFFSET)
+		var hip := pelvis + RIGHT * side * width * .5
+		var limb := {
+			"hip": hip, "knee": hinge(hip, ankle, FORWARD, thigh, shin), "ankle": ankle,
+			"heel": heel, "ball": heel + FORWARD * foot * BALL_OFFSET, "toe": heel + FORWARD * foot
+		}
+		place_shoulder(body, limb, side, 0.)
+		var gap: float = (limb.shoulder.x - hip.x) * side
+		var slope := maxf(.09, (height * profile.hand_clearance - gap) / arm + .022)
+		var upper := Vector3((slope + .042 + .14 * arm_clearance) * side, -1., -.1).normalized()
+		var lower := Vector3((slope - .048 - .105 * arm_clearance) * side, -1., .16).normalized()
+		limb.elbow = limb.shoulder + upper * arm * .535
+		limb.wrist = limb.elbow + lower * arm * .465
+		limb.hand = limb.wrist + lower * height * .081 * profile.fingers
+		body.sides.append(limb)
 	return body
 
 
 func place_shoulder(body: Dictionary, limb: Dictionary, side: float, turn: float) -> void:
 	var u := height / 1.74
 	var width_ratio := span * 500. / (u * Girdle.HALF_SPAN)
-	var bones := Girdle.solve(turn, 0., width_ratio)
+	limb.hand_span = profile.palm
+	limb.finger_length = profile.fingers
+	limb.finger_taper = profile.values.finger_taper
+	limb.foot_breadth = profile.foot_breadth
+	limb.toe_taper = profile.values.toe_taper
+	var bones := Girdle.solve(turn, 0., width_ratio, profile.shoulder_drop)
 	var frame: Basis = body.chest.scaled_local(Vector3(side, 1., 1.))
 	var rest: Vector3 = body.collar + frame.x * span * .5
 	# Map the two rigid pieces into pose space. Meshes use metres.
@@ -251,7 +306,7 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 		)
 		pos += b.y * trunk * .2
 		back.append(pos)
-	var neck := pos + Vector3(0., cos(lean + .18), sin(lean + .18)) * height * .046
+	var neck := pos + Vector3(0., cos(lean + head_lean), sin(lean + head_lean)) * height * .046
 	var skull := neck + Vector3(0., .061, .016) * height
 	# The chest drives the shoulder girdle independently of either socket.
 	var axis := (Basis(UP, twist) * Basis(FORWARD, roll)).x
@@ -260,6 +315,8 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 	return {
 		"chest": Basis(up.cross(front), up, front),
 		"span": span,
+		"neck_scale": profile.neck,
+		"rib_depth": profile.ribs.y,
 		"pelvis": pelvis,
 		"back": back,
 		"collar": pos,
@@ -285,7 +342,7 @@ func lift(cycle: float) -> Dictionary:
 	var case_pos := Vector3(0., .43 + .535 * rise, .445 - .141 * extension) * size
 	body.box = case_pos
 	body.neck = body.collar + Vector3(0, cos(.5 * lean), sin(.5 * lean)) * height * .046
-	body.skull = body.neck + Vector3(0, .060, .025) * height
+	body.skull = body.neck + Vector3(0, .060, .025 + .035 * (head_lean - .18)) * height
 	# Both grips share a height and depth in the leaning chest frame.
 	var reach: Vector3 = (
 		body.chest.transposed() * (case_pos + UP * Grip.CENTER.y * .001 * size - body.collar)
@@ -311,7 +368,7 @@ func lift(cycle: float) -> Dictionary:
 		place_shoulder(body, limb, side, turn)
 		# The bar fixes the palm. Solve the arm to the wrist so the elbow
 		# can swing out without rolling the fingers off the handle.
-		limb.wrist = grip + Grip.wrist(side, size)
+		limb.wrist = grip + profile.wrist_offset() * Vector3(side, 1., 1.) * (.001 * size)
 		var pole := Vector3(side * lerpf(1.32, .91, extension), 0., -.8)
 		limb.elbow = hinge(limb.shoulder, limb.wrist, pole, arm * .535, arm * .465)
 		body.sides.append(limb)

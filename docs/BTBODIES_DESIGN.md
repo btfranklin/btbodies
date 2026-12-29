@@ -1,8 +1,9 @@
 # BTBodies design and implementation plan
 
-**Status — in progress.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface)
-and [runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) are implemented.
-Tranches 3–6 remain open. This is the implementation
+**Status — in progress.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface),
+[runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) and
+[physical profiles](../spec/BEHAVIOR.md#physical-profiles) are implemented.
+Tranches 4–6 remain open. This is the implementation
 brief for a Goal loop. The [generation contract](../spec/BEHAVIOR.md) and
 [add-on guide](../addons/btbodies/README.md) describe what ships today.
 

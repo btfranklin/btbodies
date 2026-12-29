@@ -47,7 +47,7 @@ func inspect(model: Body, pose: Dictionary, side: int, description: String):
 	var opening := BTBodies.HeadAttachment.collar(pose)
 	for j in Body.CHEST:
 		var rim := (opening.inverse() * (model.points[j] * .001)) / model.unit
-		var reach := Vector2(rim.x, rim.z) / BTBodies.HeadAttachment.RADII
+		var reach := Vector2(rim.x, rim.z) / (BTBodies.HeadAttachment.RADII * model.rig.profile.neck)
 		# The fitted neck covers this edge all the way around the collar.
 		assert(reach.length() > .92 and reach.length() < .97 and absf(rim.y) < .0001)
 	var rear := 3 * Body.CHEST / 4

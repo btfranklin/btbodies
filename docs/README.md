@@ -2,6 +2,9 @@
 
 - [Run the project](../README.md)
 - [Install the add-on and animate a body](../addons/btbodies/README.md)
+- [Set individual body and gait traits](../addons/btbodies/README.md#physical-profiles)
+- [Edit proportions in the workshop](workshop.md#proportions)
+- [Measure and compare profiles](development.md#individual-variation)
 - [Prepare a human and choose detail](../addons/btbodies/README.md#human-bodies)
 - [Measure runtime deformation, memory and crowds](development.md#runtime-skinning)
 - [Workshop controls, head motion, skin studies and pelvic proportions](workshop.md)

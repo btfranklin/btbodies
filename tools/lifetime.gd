@@ -10,7 +10,7 @@ func _initialize():
 	run.call_deferred()
 
 
-func memory() -> Dictionary:
+static func memory() -> Dictionary:
 	return {
 		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),

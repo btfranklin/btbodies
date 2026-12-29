@@ -2,7 +2,7 @@
 
 ## Body motion
 
-The two figures in **Compare** share identity, build and phase. Enter a
+The two figures in **Compare** share identity, build, profile and phase. Enter a
 person ID and press Enter, or click **Next** to advance through port IDs.
 The six named builds fix proportions while allowing seeded variation.
 Use **From seed** to generate the build too. The **Pelvis** selector
@@ -31,7 +31,7 @@ The copied example starts each head's own clock for live playback.
 - Drag the slider or tap an arrow key to pause and inspect a pose.
 - Choose **Lift case** to inspect hand contact and knee flexion.
 - **Copy example** copies statements to paste inside a Node3D method.
-  They recreate the identity, build, pelvis, form, head and motion.
+  They recreate the identity, build, pelvis, traits, form, head and motion.
   The human, robot and skeleton examples use BTFaces. Supply a camera,
   lighting, world translation and any case or floor in your scene.
 
@@ -43,10 +43,25 @@ see both shoulders reach forward together as the case lowers.
 
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
 
+## Proportions
+
+Choose **Proportions** in Body motion. Select a trait, read its seeded
+value and drag the slider or type a number. **Apply to body** rebuilds
+both figures. Use **Reset trait** or **Reset all** to return to the seed.
+Cancel discards the pending edits. Explicit age also applies to the portrait.
+
+To compare walks, pause partway through a step and change **Pelvis**.
+Look at the distance between the knees and the angle of the hips. Then
+try changing just **Shoulder breadth** or **Thigh fullness**. Each
+setting is independent of the pelvis selection. The [profile guide](../addons/btbodies/README.md#physical-profiles)
+lists all controls and the units for the resolved measurements.
+
+![Workshop editor for seeded traits](images/proportions.jpg)
+
 ## Elbow lab
 
-The lab uses the same balanced reference arm for both sides, independently
-of the workshop selection. Keys 1, 2 and 3 select flexion, a rotating
+Both panes use the chosen rig. Opening the scene directly uses the
+Balanced reference. Keys 1, 2 and 3 select flexion, a rotating
 view with forearm roll, or the elbow angle sampled from the lift.
 Drag the scale to set an angle. Tap an arrow to move one degree.
 Drag over the arms to orbit. G shows a grid attached to the skin.
@@ -64,7 +79,7 @@ surface on the CPU for this diagnostic view.
 
 ## Shoulder lab
 
-Both panes use the same balanced reference body. Press a number to
+Both panes use the chosen rig. Press a number to
 restart the raise in one of three views.
 
 1. **Lateral raise** shows the front. Watch the top of the shoulder as

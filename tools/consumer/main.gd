@@ -5,12 +5,18 @@ const Surveyor := preload("res://examples/heads/surveyor.tscn")
 func _ready():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	var bodies := BTBodies.new()
-	if not bodies.prepare_human(person):
+	var traits := {"hand_span": .82, "cadence": -.34, "shoulder_breadth": .24}
+	var build := BTBodies.Build.GENERATED
+	var pelvis := BTBodies.Pelvis.GENERATED
+	if not bodies.prepare_human(person, build, pelvis, traits):
 		get_tree().quit(1)
 		return
 	var data := PackedVector3Array()
 	for form in BTBodies.Form.values():
-		var body := bodies.generate(person, form)
+		var body := bodies.generate(person, form, build, pelvis, traits)
+		if not body or body.rig.profile.values.cadence != traits.cadence:
+			get_tree().quit(1)
+			return
 		add_child(body)
 		body.walk()
 		body.seek(.34)
@@ -42,7 +48,7 @@ func _ready():
 			get_tree().quit(1)
 			return
 		if form == BTBodies.Form.HUMAN:
-			var walker := bodies.generate(person, BTBodies.Form.HUMAN)
+			var walker := bodies.generate(person, BTBodies.Form.HUMAN, build, pelvis, traits)
 			add_child(walker)
 			walker.skin_color = Color.SIENNA
 			walker.walk()

@@ -3,7 +3,7 @@
 Pass the same person node to BTBodies and [BTFaces](https://github.com/btfranklin/btfaces).
 The workshop uses world `2857927792` and starts at `port/00`. Its Balanced
 selection fixes the build. Choose **From seed** for the library default.
-A person's identity, build and pelvis selections reproduce the body.
+A person's identity, build, pelvis selection and overrides reproduce the body.
 
 The runtime samples the person's `body` child. Separate keys select the
 build, femur fraction, pelvis width, arm length, stride, tempo and arm swing.
@@ -11,6 +11,30 @@ Each key uses its own stream. Drawing facial traits, sampling a different
 person or changing the body form leaves the motion unchanged.
 There are six proportional presets. The height and shoulder span fields
 are rig dimensions, so a robot antenna can extend beyond the nominal height.
+
+## Physical profiles
+
+[Profile](../addons/btbodies/profile.gd) resolves one set of
+[controls](../addons/btbodies/README.md#physical-profiles) per rig.
+New traits draw from individual children of `body/profile`. The pelvis,
+stride, cadence and arm swing retain the original body streams. Age
+uses `face/age/years`, the same seeded adult range as BTFaces. No head
+or face library is required. Overriding one draw leaves the other draws
+intact. Related *measurements* can change. For example, longer feet move
+the ankle and limit the allowable stride on short legs.
+
+Muscle and soft tissue influence the arms, neck, ribs, waist and legs
+in different amounts. The independent controls refine local girths.
+Shoulder breadth shifts both sockets. Slope rotates each collarbone
+about its sternum attachment. The jersey curves from the waist around the lower ribs. Chest fullness
+displaces the surface sideways and forward. It has a longer slope above
+the fullest point and a shorter return underneath. Fabric spans the center.
+The upper arm angles out when a narrow frame needs room for a wider arm.
+The waist widens gradually over the hips.
+The calf keeps a bony core as the muscle narrows toward the Achilles.
+Age biases the abdomen, shoulders, head carriage, step length and timing.
+These artistic ranges allow overlap and make no assumption about ability
+or gender. The standing pose shifts weight and staggers the feet.
 
 ## Pelvic proportions and gait
 
@@ -22,15 +46,17 @@ values with overlapping ranges. They do not determine gender or predict
 an individual's gait.
 
 The distance between heel tracks starts at 6.7% of height and takes up
-a quarter of the change in hip span from the default center. The angle
+a quarter of the change in hip span from the default center. The
+step width control adds up to one percentage point in either direction. The angle
 from half the remaining difference and thigh length drives the amplitude
-of pelvic roll, scaled by 0.72. The knee solver connects each moving
+of pelvic roll, scaled by 0.62 to 0.82 with weight transfer. The knee solver connects each moving
 socket to the ankle. Changing the pelvis keeps the person's stride length,
 period and arm swing settings intact. As the weight shifts, the solver
 measures the lateral distance from each hip socket to the shoulder.
 It angles the upper arm and forearm outward together to give the relaxed
 fingers room to pass the thigh. This estimate uses a wrist clearance of
-7.7% of height from the hip socket and preserves both arm lengths.
+at least 7.8% of height plus space for fuller hips, thighs and hands.
+The solver preserves both arm lengths.
 
 ## Motion
 
@@ -72,9 +98,8 @@ Each body owns its own pose and playback clock.
 
 ## Workshop skin studies
 
-The [elbow, shoulder and reach labs](../docs/workshop.md) use the balanced
-`port/00` reference body. They run independently of the selected identity
-and build. Each compares linear blend skinning
+The [elbow, shoulder and reach labs](../docs/workshop.md) use the selected
+rig in the workshop and Balanced `port/00` when opened directly. Each compares linear blend skinning
 with and without corrective shapes.
 
 The shoulder study raises the right arm sideways from 0° to 150°. A
@@ -140,8 +165,10 @@ in the workshop and does not simulate cloth, muscle forces or collisions.
 The lift starts with both hands closed. Each bar runs along Z, 246 mm
 to either side of the case center and 60 mm above it. The reference
 bar has a 12.5 mm radius. A 400 mm wide case leaves 33.5 mm of clear
-space behind it. The wrist lies 38 mm outward, 63.78 mm up and 27 mm
-back from the grip center. Mirror the lateral offsets for the other
+space behind it. The reference wrist lies 38 mm outward, 63.78 mm up and 27 mm
+back from the grip center. Finger length changes the vertical offset
+and hand span changes the rear offset. The knuckles and tips slide
+along contact tangents while the handle stays fixed. Mirror the lateral offsets for the other
 arm. Multiply all distances by the body's height divided by 1.74 m.
 
 The four fingers use three links each. The generator locates joints
@@ -163,7 +190,8 @@ arbitrary props or resolve collisions between fingers.
 ## Foot roll
 
 Each foot follows the same stride half a cycle apart. The reference
-length is 14.8% of height. The ankle sits 24.6% of that length forward
+length is 14.8% of height with up to 6.5% relative variation.
+Breadth, arch height and lateral toe taper vary independently. The ankle sits 24.6% of that length forward
 from the heel and 32.2% above the sole. The ball divides the foot at
 75.8% of its length. The walk and the planted case lift use the same
 dimensions.
@@ -258,7 +286,8 @@ the material waits for the next visible frame. A camera change also
 updates a paused human. Attached portraits measure their own projected
 height independently.
 
-The generator caches four exact matches by body seed, build and hip span.
+The generator caches four exact matches by body seed, build, hip span
+and the full set of resolved profile values.
 Each instance keeps its own material, skin tone, head and clock. A form
 change retains the prepared mesh on the node until it is freed. See the
 [measurement procedure](../docs/development.md#runtime-skinning).

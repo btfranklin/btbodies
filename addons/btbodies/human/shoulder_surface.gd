@@ -11,9 +11,15 @@ var opening: Basis
 var cuff: Basis
 var remaining_roll: float
 var sweep: float
+var inner_bend: Vector3
+var curvature: float
+var girth: float
+var muscle: float
 
 
-func _init(boundary: PackedVector3Array, socket: Vector3, chest: Basis, arm: Basis):
+func _init(boundary: PackedVector3Array, socket: Vector3, chest: Basis, arm: Basis, size := 1., definition := 0.):
+	girth = size
+	muscle = definition
 	for p in boundary:
 		start += p
 	start /= boundary.size()
@@ -39,7 +45,14 @@ func _init(boundary: PackedVector3Array, socket: Vector3, chest: Basis, arm: Bas
 	var span := start.distance_to(end)
 	sweep = smoothstep(0., .70, -upper.dot(chest.x))
 	first_handle = start + normal * span * lerpf(.59, .92, sweep)
-	last_handle = end - upper * span * .2
+	last_handle = end - upper * span / 3.
+	# Follow the same shortest rotation as the interpolated sections. Its
+	# turning direction stays in section space as the sleeve wraps the arm.
+	var turn := (opening.transposed() * cuff).get_rotation_quaternion()
+	if turn.w < 0.:
+		turn = -turn
+	inner_bend = Vector3(turn.x, turn.y, turn.z).cross(Vector3.RIGHT).normalized()
+	curvature = normal.angle_to(upper) / span
 
 
 func section(f: float) -> PackedVector3Array:
@@ -52,10 +65,15 @@ func section(f: float) -> PackedVector3Array:
 		var a := TAU * j / aperture.size()
 		var u := cos(a)
 		var v := sin(a)
-		var profile := aperture[j].lerp(Vector3(0., u * 43., v * 49.), blend)
+		var profile := aperture[j].lerp(Vector3(0., u * 43. * girth, v * 49. * girth), blend)
 		# The deltoid swells over the socket and narrows at the insertion.
 		# The medial fold remains shallower beneath the arm.
-		profile.y += u * bulge * (8. + 2. * u)
-		profile.z += v * bulge * (8. - 4. * exp(-((u + .66) / .23) ** 2))
+		profile.y += u * bulge * (8. + 2. * u + 4. * muscle)
+		profile.z += v * bulge * (8. + 3. * muscle - 4. * exp(-((u + .66) / .23) ** 2))
+		# A contour reaching the radius of curvature would fold inside out.
+		# Ease the inner tissue toward that limit between the two fixed rims.
+		var inside := maxf(0., profile.dot(inner_bend))
+		var compressed := inside / (1. + curvature * inside)
+		profile -= inner_bend * ((inside - compressed) * bulge)
 		row.append(center + frame * profile)
 	return row

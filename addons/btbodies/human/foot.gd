@@ -41,6 +41,9 @@ const DIGITS := [
 ]
 const STEPS := 6
 
+var breadth := 1.
+var arch_height := 0.
+var taper := 0.
 var sole: Surface
 var toe: Surface
 var rest := PackedVector3Array()
@@ -51,7 +54,11 @@ var uv := PackedVector2Array()
 var indices := PackedInt32Array()
 
 
-func _init(steps := STEPS, resolution := 64, toe_rings := 35, toe_sides := 32):
+func _init(steps := STEPS, resolution := 64, toe_rings := 35, toe_sides := 32, shape: Motion.Profile = null):
+	if shape:
+		breadth = shape.foot_breadth / shape.foot_length
+		arch_height = shape.values.arch * 8.
+		taper = shape.values.toe_taper
 	sole = Surface.new((SECTIONS.size() - 1) * steps + 1, resolution)
 	toe = Surface.new(toe_rings, toe_sides)
 	indices = sole.indices.duplicate()
@@ -95,7 +102,7 @@ func cross_section(profile: PackedFloat32Array, row: float):
 		var arch := Surface.bell(z - 108., 44.) * foot
 		var pad := foot * bottom * bottom * smoothstep(20., 18., row)
 		var medial := smoothstep(-.65, .88, x)
-		h += pad * arch * (19. * medial - 6.)
+		h += pad * arch * ((19. + arch_height) * medial - 6.)
 		h -= pad * pow(x, 2.) * lerpf(17., 10., smoothstep(70., 180., z))
 		h += pad * (.80 * Surface.bell(z - 25., 40.) + .27 * Surface.bell(z - 188., 30.))
 		var lateral := x * w - arch * 6. + 2. * foot
@@ -109,7 +116,7 @@ func cross_section(profile: PackedFloat32Array, row: float):
 		var ridge := Surface.bell(row - 4., 2.2) * pow(bottom, 10.)
 		z += crease * (-.9) - ridge * 3.6
 		w -= ridge * 6.
-		var p := Vector3(lateral, h, z)
+		var p := Vector3(lateral * lerpf(1., breadth, smoothstep(4., 13., row)), h, z)
 		rest.append(p)
 		var shin := smoothstep(8.1, 3.6, row)
 		weights.append(Vector2(shin, smoothstep(BALL - 22., BALL + 23., z)))
@@ -127,7 +134,7 @@ func cross_section(profile: PackedFloat32Array, row: float):
 func make_toe(digit: Array):
 	var x: float = digit[0]
 	var width: float = digit[1]
-	var end: float = digit[2]
+	var end: float = digit[2] - taper * (35. - x) * .105
 	var rise: float = digit[3]
 	var start := BALL - 17. - 7. * maxf(0., -x / 43.)
 	for i in toe.rings:
@@ -153,6 +160,7 @@ func make_toe(digit: Array):
 				height + .05 + rise * top * radius + .4 * plate - .55 * crease,
 				z
 			)
+			pos.x *= breadth
 			rest.append(pos)
 			weights.append(Vector2(0., smoothstep(BALL - 22., BALL + 23., z)))
 			offsets.append(Vector3(side * .65 * tip, -3.1 * tip * maxf(0., -top), 0.))

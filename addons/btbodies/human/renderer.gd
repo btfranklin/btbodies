@@ -72,4 +72,5 @@ func apply(pose: Dictionary, phase: float, show_neck: bool, unit: float):
 		var base := joints[0].origin - joints[0].basis.y * .024 * unit
 		var delta: Vector3 = pose.skull - base
 		var basis := Basis(Quaternion(Vector3.UP, delta.normalized()))
-		neck.transform = Transform3D(basis.scaled_local(Vector3(unit, delta.length(), .93 * unit)), base + .5 * delta)
+		var width: float = unit * pose.neck_scale
+		neck.transform = Transform3D(basis.scaled_local(Vector3(width, delta.length(), .93 * width)), base + .5 * delta)

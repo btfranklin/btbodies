@@ -2,7 +2,7 @@ extends "../study.gd"
 const Hand := preload("res://addons/btbodies/human/hand.gd")
 const Grip := Hand.Grip
 const Stage := preload("res://examples/workshop/stage.gd")
-var patch := Hand.new()
+var patch: Hand
 var cases: Array[Stage] = []
 var far_hands: Array[MeshInstance3D] = []
 
@@ -17,6 +17,8 @@ func _init():
 
 
 func build_view(x: int):
+	if not patch:
+		patch = Hand.new(rig.profile)
 	super(x)
 	var parent := cameras.back().get_parent() as SubViewport
 	var prop := Stage.new()
@@ -74,7 +76,7 @@ func draw_pose():
 		offset = Vector3.ZERO
 		arm = Hand.PALM.normalized().rotated(Vector3.BACK, flex)
 		rotation = Basis(Vector3.BACK, -flex)
-		focus = Grip.WRIST * .001
+		focus = patch.wrist_origin * .001
 		placement = focus - rotation * focus
 		orbit = .29
 		size = .173

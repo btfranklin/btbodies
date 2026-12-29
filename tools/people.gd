@@ -14,7 +14,7 @@ const WHITE := Color("ecf4fa")
 var views: Array[View] = []
 var models: Array[BTBodies.Body] = []
 var title: Label
-var progress := ColorRect.new()
+var progress: ColorRect
 
 
 func _initialize():
@@ -71,6 +71,7 @@ func build():
 		label(x, 741, CAST[i][0], 22, TEAL)
 		var info := "%s    /    %d cm" % [BTBodies.Motion.TYPES[rig.type][0], roundi(rig.height * 100.)]
 		label(x, 777, info, 19, WHITE)
+	progress = ColorRect.new()
 	progress.color = TEAL
 	progress.position = Vector2(24, 820)
 	root.add_child(progress)

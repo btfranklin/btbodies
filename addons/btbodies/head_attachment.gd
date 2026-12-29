@@ -64,7 +64,7 @@ func apply(pose: Dictionary, unit: float) -> bool:
 		# from the axes and express the two radii in local metres instead.
 		var rim := collar(pose).rotated_local(Vector3.UP, PI)
 		var opening := node.transform.affine_inverse() * rim
-		return node.call("fit_neck", opening.orthonormalized(), RADII / _size)
+		return node.call("fit_neck", opening.orthonormalized(), RADII * float(pose.get("neck_scale", 1.)) / _size)
 	return false
 
 

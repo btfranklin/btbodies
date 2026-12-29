@@ -124,8 +124,33 @@ func check_digits(model: Body):
 	assert(widest > relaxed + 5. * model.unit)
 
 
+# Compare the same skeleton in two fitted jerseys. Sample the side and
+# front of the chest in the local frame, clear of the armhole seams.
+func check_torso(person: Seedpath.Seed):
+	var spans := []
+	for fullness in [-1., 1.]:
+		var traits := {"chest_fullness": fullness, "waist": -.65, "stance": 0.}
+		var rig := Motion.new(person, 0, 2, traits)
+		var model := Body.new(rig, Color.WHITE)
+		var pose := rig.stand()
+		model.pose(pose, true)
+		var chest := Vector2.ZERO
+		var waist := 0.
+		for i in BTBodies.Body.Human.Binding.new(model).starts[3]:
+			var p: Vector3 = pose.chest.inverse() * (model.points[i] - 1000. * pose.collar)
+			if model.uv[i].y == 16.:
+				chest = chest.max(Vector2(absf(p.x), p.z))
+			if model.uv[i].y == 21.:
+				waist = maxf(waist, absf(p.x))
+		spans.append(chest)
+		if fullness > 0.:
+			assert(waist > 0. and chest.x > waist)
+	assert(spans[1].x > spans[0].x and spans[1].y > spans[0].y)
+
+
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
+	check_torso(person)
 	for build in Motion.TYPES.size():
 		var rig := Motion.new(person, build)
 		var model := Body.new(rig, Color("ce8862"))
@@ -135,5 +160,12 @@ func _initialize():
 		if build == 0:
 			check_seams(model)
 			check_digits(model)
+	for side in [-1., 1.]:
+		var traits := preload("profile_limits.gd").sample(side)
+		var model := Body.new(Motion.new(person, 1 if side > 0. else 3, 2, traits), Color.WHITE)
+		check_pose(model, model.rig.stand())
+		check_pose(model, model.rig.walk(.61))
+		check_pose(model, model.rig.lift(.1))
+		check_seams(model)
 	print("Completed check_body")
 	quit()

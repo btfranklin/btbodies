@@ -216,7 +216,10 @@ The spread controls only affect generators that implement them.
 
 Use the [proportions review](../tools/proportions.gd) for four builds
 with the female pelvis preset and a matched male and female pelvis walk.
-The portraits use explicit BTFaces grooming and shape controls. Both
+The stills use explicit body and portrait controls. Use `upper` for
+a closer view of the waist, rib cage and shoulder transitions. The matched walk
+changes only pelvis selection. Use `paired` or `paired-rear` to compare
+two art-directed body profiles with the same speed and phase. Both
 walkers use Balanced `port/11`. The script prints shoulder span, hip
 spacing, heel track, roll amplitude and stride period. Divide 30 by that
 period for the playback frame rate of one cycle.
@@ -227,6 +230,38 @@ godot --audio-driver Dummy --script tools/proportions.gd -- "$out/proportions"
 godot --audio-driver Dummy --script tools/proportions.gd -- "$out/walk" walk
 godot --audio-driver Dummy --script tools/proportions.gd -- "$out/rear" rear
 ```
+
+## Individual variation
+
+Run the survey in each checkout using the same tools. The first argument
+is a file for the 175 readings, covering the generated cast and every
+fixed build. The comparison reports height-normalized distributions
+and nearest pairs. The gallery keeps the identity order and camera scale
+fixed across the six views. The sheet tool requires Pillow.
+
+```sh
+godot --headless --script tools/measure_profiles.gd -- "$out/profiles.json" "$revision"
+godot --headless --script tools/trait_effects.gd -- "$out/traits.json"
+godot --audio-driver Dummy --script tools/shape_views.gd -- "$out/shapes" "$revision"
+python3 tools/compare_profiles.py "$before/profiles.json" "$out/profiles.json" "$out/metrics"
+python3 tools/shape_sheets.py "$out/shapes" "$out/gallery" --before "$before/shapes"
+godot --audio-driver Dummy --script tools/contact_views.gd -- "$out/contacts" port/05
+godot --audio-driver Dummy --script tools/profile_memory.gd -- "$out/memory.json"
+```
+
+Pass a JSON file as the last argument to [shape views](../tools/shape_views.gd)
+to choose specific people. For example, use
+`{"pose":"rest","people":[{"id":"port/11","build":"BALANCED","overrides":{"thigh":0.5}}]}`.
+Omit `pose` for the shared comparison pose. The contact film shows both
+grips and a separate view of the feet with the case hidden at 24 fps.
+The trait survey changes one control at a time on Balanced `port/11`.
+It records endpoint pairs in millimetres or steps per minute for cadence
+and age. Use `tools/verify_skin.gd -- "$out/limits.json" 6 48 limits`
+on a display to check the [boundary cases](../tests/profile_limits.gd).
+The memory test records live copies sharing one shape and independently
+generated shapes at 1, 8, 25 and 32 actors, then releases each group.
+
+## CPU reference
 
 Run the [CPU profile](../tools/profile_body.gd) separately from capture.
 It generates a fresh body for each of three runs and measures both walk
