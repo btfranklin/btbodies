@@ -30,7 +30,7 @@ var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
-	"outfit": "base", "detail": "auto", "heads": false, "assemblies": false, "mixed": false, "cold": false,
+	"outfit": "base", "detail": "auto", "heads": false, "assemblies": false, "machines": false, "mixed": false, "cold": false,
 	"output": "", "capture": "", "gangway": false, "churn": 0, "width": 1920
 }
 
@@ -65,6 +65,7 @@ func parse_flags() -> bool:
 		and flags.width >= 320 and flags.width <= 7680 and flags.width % 16 == 0
 		and (not flags.gangway or not flags.mixed)
 		and (not flags.cold or flags.churn == 0)
+		and (not flags.machines or flags.assemblies)
 		and (not flags.assemblies or flags.outfit == "base")
 		and flags.outfit in BTBodies.Outfit.RECIPES
 		and flags.detail in ["auto", "close"] and (not flags.cold or flags.capture.is_empty())
@@ -150,6 +151,11 @@ func spawn(count: int) -> Dictionary:
 		if flags.assemblies and i % 4 != 3:
 			form = BTBodies.Form.SKELETON if i % 4 == 1 else BTBodies.Form.ROBOT
 		var body := generator.generate(person, form)
+		if flags.machines and form == BTBodies.Form.ROBOT:
+			var jobs := BTBodies.Structure.PURPOSES.keys()
+			if not body.configure_machine({"purpose": jobs[(i / 2) % jobs.size()]}):
+				fail(body.last_error)
+				return {}
 		times.generate_bodies_us += Time.get_ticks_usec() - start
 		if not body:
 			fail("Could not generate person %d" % i)
@@ -469,7 +475,7 @@ func fail(message: String) -> void:
 
 func run() -> void:
 	if not parse_flags():
-		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed|--gangway] [--assemblies] "
+		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed|--gangway] [--assemblies [--machines]] "
 			+ "[--outfit NAME] [--width PX] [--runs N] [--frames N] [--warmup N] [--cold|--churn N] [--output FILE] [--capture DIR]")
 		return
 	build_scene()

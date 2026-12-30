@@ -548,6 +548,9 @@ func prepare_motion():
 
 
 func duration() -> float:
+	var actor: BTBodies.Body = bodies[1 if form == COMPARE else 0]
+	if actor.figure.form == BTBodies.Form.ROBOT and actor.machine.has("purpose"):
+		return actor.motion_duration()
 	if on_route():
 		return bodies[0].activity.duration
 	return 4. if motion.selected == 1 else bodies[0].rig.period
@@ -578,13 +581,17 @@ func refresh():
 func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
 	var unit := body.rig.height / 1.74
-	if not on_route():
-		if not parked():
+	if not parked():
+		if body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose"):
+			body.seek_motion(phase)
+		elif on_route():
+			body.seek_time(phase * bodies[0].activity.duration)
+		else:
 			body.seek(phase)
-		var travel := (phase + cycles) * body.rig.stride if motion.selected == 0 else 0.
+	if not on_route():
+		var travel := (body.phase + cycles) * body.rig.stride if motion.selected == 0 else 0.
 		stages[i].draw_stage(body.pose, travel, unit, body.limbs)
 	else:
-		body.seek_time(phase * duration())
 		body.transform = body.displacement
 		# Track translation only. Turning the camera with the actor would hide pivots.
 		frames[i].position = stages[i].position - frames[i].basis * body.position

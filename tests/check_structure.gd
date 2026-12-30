@@ -21,6 +21,7 @@ func run():
 	body.position = Vector3(1., 0., 2.)
 	body.support_lost.connect(func(socket, prop): lost.append([socket, prop]))
 	choices(body)
+	machines(body)
 	finishes(body)
 	contacts(body)
 	damage(body)
@@ -211,3 +212,73 @@ func attachments(body: BTBodies.Body):
 			assert(head.rig.get_bone_pose(1).is_finite())
 		assert(body.detach_head() == head)
 		head.free()
+
+
+func machines(body: BTBodies.Body):
+	var seed := body.rig.seed
+	for purpose in Structure.PURPOSES:
+		var request := {"purpose": purpose}
+		assert(body.configure_machine(request))
+		var parts := body.machine
+		var limits := body.machine_limits()
+		assert(parts.is_read_only() and limits.is_read_only())
+		assert(Structure.resolve(seed, parts) == parts)
+		assert(parts.purpose == purpose and limits.capacity_kg > 0.)
+		assert(body.configure_machine({"purpose": purpose, "drive": parts.drive, "variant": 1}))
+		assert(body.machine.drive == parts.drive and body.machine.variant == 1)
+		assert(body.configure_machine(request) and body.machine == parts)
+		for key in Structure.REQUIREMENTS:
+			for bad in [-.01, 1.1, INF, NAN, "auto"]:
+				var invalid := request.duplicate()
+				invalid[key] = bad
+				assert(not body.configure_machine(invalid))
+				assert(body.machine == parts and not body.last_error.is_empty())
+		assert(not body.lift(limits.capacity_kg + .01))
+		assert(body.lift(10.))
+		var duration := body.motion_duration()
+		for i in 25:
+			var t := i / 25.
+			assert(body.seek_motion(t))
+			var pose := body.pose
+			for g in body.figure.actuators:
+				assert(rad_to_deg(g.angle) <= limits.travel_deg)
+				assert(g.has("secondary") == parts.redundant)
+			for j in 2:
+				var grip: Vector3 = pose.box + BTBodies.Motion.Grip.center(j * 2. - 1., body.rig.height / 1.74)
+				assert(grip.distance_to(pose.sides[j].hand) < .00001)
+			assert(body.seek(body.phase) and body.pose == pose)
+		assert(body.seek_motion(.2))
+		var phase := body.phase
+		assert(body.seek_motion(0.))
+		for i in 12:
+			body._process(duration / 60.)
+		assert(absf(body.phase - phase) < .00001)
+		assert(body.walk())
+		var plan := Route.build(body.rig, "Carry case")
+		assert(body.follow(plan, 8.))
+		body.advance(body.motion_duration() * .24)
+		var transfer := body.elapsed
+		assert(body.seek_motion(.24) and absf(body.elapsed - transfer) < .00001)
+		assert(not body.follow(plan, 2. * limits.capacity_kg) and body.activity == plan)
+		assert(body.lift(10.) and is_equal_approx(body.motion_duration(), duration))
+		assert(body.walk())
+	assert(body.configure_machine({"purpose":"precision"}))
+	assert(body.machine.frame == "rotary" and body.machine.hand == "digits")
+	var kept := body.machine
+	assert(not body.configure_machine({"purpose":"precision", "load":1.}))
+	assert(body.machine == kept and "moment" in body.last_error)
+	assert(body.configure_machine({"purpose":"heavy_labor","drive":"piston"}))
+	var piston := body.motion_duration()
+	assert(body.machine_limits().stroke_m > 0.)
+	assert(body.configure_machine({"purpose":"heavy_labor","drive":"long_piston"}))
+	assert(body.motion_duration() > piston)
+	for job in ["expedition", "industrial"]:
+		assert(body.configure_machine({"purpose":job}))
+		var intact := body.machine_limits()
+		assert(body.set_limb("right_arm", "native", "damaged"))
+		var fraction: float = body.machine_limits().capacity_kg / intact.capacity_kg
+		assert(fraction < 1. and (fraction > .5) == (job == "expedition"))
+		assert(body.set_limb("right_arm", "native"))
+		assert(body.machine_limits() == intact)
+	assert(body.configure_machine({}) and body.walk())
+	body.playing = false

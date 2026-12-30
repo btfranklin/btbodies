@@ -245,6 +245,44 @@ produced 199 hydraulic, 213 rotary and 203 linkage configurations.
 This count uses the structural dictionaries alone. Some differences,
 such as pin placement, are easier to see in motion than in silhouette.
 
+With a [purpose](../addons/btbodies/README.md#build-a-robot-for-a-job),
+the resolver adds the job and variant below `body/machine`. Each of five
+normalized requirements has a named stream with a spread of ±0.09 around
+its job center. Edits apply before selection. The section grows with
+load and reach. High moments require hydraulics. The largest bores need
+open booms, and peak loads require rams, a yoke and a through axle.
+Tight placement tolerances require a rotary drive and fingers. Long
+field-serviceable arms require a linkage. Exposure at or above 0.84
+requires guarded dual feeds, which exclude a return crank or peak-load
+yoke. Each family has independent choices after these intersections.
+The resolver draws only among the survivors.
+
+Industrial frames carry paired reservoirs. Precision machines have a
+cartridge bank, agricultural ones carry outboard service booms and use
+broad foot pads. Expedition packs protect their supply lines. Salvage
+frames adapt one side to a replacement casing. Heavy lifters carry
+a stack of counterweights. Sole expansion extends outboard. In a
+standalone lift the stance widens with load. Route contacts retain
+the authored footprint. Longer mechanical arms solve the elbow again
+while holding the wrist at the target.
+
+The [machine plan](../addons/btbodies/machine_plan.gd) estimates working
+moment from the drive rating, section squared and body scale cubed.
+Two-arm capacity divides twice that moment by gravity and extended arm
+length. The salvage transmission derates both sides. A damaged limb
+retains 32% of capacity and 46% of speed, or 65% and 76% with a reserve
+feed. An overload or unreachable case transfer is refused before
+starting the requested plan. A fault under an excessive load parks the
+body and signals loss of support. These are animation estimates.
+They do not predict real equipment safety.
+
+The playback clock slows with the payload fraction. During a lift or
+a pick or place clip, a monotonic curve takes up drive play, accelerates
+and settles at each stroke boundary. Both hands and the case sample
+the same time. The event clock crosses the corresponding interval in
+plan seconds. A direct seek is silent. The planning estimates describe
+elbow travel and sweep, not collision tests against arbitrary scenery.
+
 The person seed supplies `robot/enamel`, `robot/metal` and `robot/signal`
 independently of the frame. These choices match the BTFaces robot
 palette. BTBodies reads the streams directly, including for individual
@@ -275,7 +313,9 @@ cranks drives a tie parallel to the two bearings on the upper rail.
 A hose joins two fittings beyond the moving drive. The chord changes
 as the hinge folds. A bisection solve sets the angle of a 182 mm arc
 from the ratio of chord to arc length. The loop bows away from the
-hardware. The nominal 5 mm tube radius, offsets and length scale with
+hardware. A reserve feed uses ports 28 mm farther along each segment,
+a guide 44 mm farther out and a 228 mm arc. The 5.5 mm tube radius,
+offsets and length scale with
 height relative to 1.74 m. Close detail uses twelve segments, medium
 uses six and far omits the line. The plate and contact motion remains
 the same. The [form sweep](../tests/forms_check.gd) samples 93,312
@@ -289,7 +329,7 @@ lowers the minima to 26.28 mm overlap, 16.55 mm reserve and 4.37 mm
 lever arm. At reference scale the minimum bend radius on the route
 and lift was 62.57 mm.
 The close polyline lost at most 0.45 mm of length. Its outer surface
-cleared the moving drive's outboard plane by at least 10 mm within
+cleared the moving drive's outboard plane by at least 9.5 mm within
 rounding. This local clearance check does not cover contact with
 the other limb, gear or scenery. No forces are simulated.
 

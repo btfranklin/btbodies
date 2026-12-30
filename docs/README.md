@@ -28,6 +28,7 @@ and limits of the current implementation.
   [source geometry](development.md#source-geometry) and [workshop dependencies](development.md#btfaces-and-the-workshop).
 - [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
   and [profile loading and crowds](development.md#runtime-skinning).
+- [Compare machine purposes](development.md#compare-machine-purposes) across the cast.
 - [Measure moving garments](development.md#measure-moving-garments) in isolation.
 - Run the [movement](development.md#movement-review), [clothing](development.md#clothing-review),
   [mechanical](development.md#mechanical-review) or [gangway](development.md#gangway-review) comparisons.
@@ -35,7 +36,7 @@ and limits of the current implementation.
 ## Plans and history
 
 - **In progress** · [Evolution design](BTBODIES_EVOLUTION.md) records the
-  [environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction)
-  and [procedural garment](BTBODIES_EVOLUTION.md#2-procedural-garments) trials.
-  [Future work](future.md) lists the three remaining tranches.
+  [environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction), [procedural garment](BTBODIES_EVOLUTION.md#2-procedural-garments)
+  and [mechanical construction](BTBODIES_EVOLUTION.md#3-mechanical-construction-grammar)
+  trials. [Future work](future.md) lists the two remaining tranches.
 - **Completed** · [Original six-tranche design](BTBODIES_DESIGN.md) preserves the initial goals and acceptance criteria.

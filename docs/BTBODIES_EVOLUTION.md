@@ -1,16 +1,16 @@
 # BTBodies design for movement, environment and physical change
 
 **In progress.** The [original six tranches](BTBODIES_DESIGN.md) and
-the environmental interaction and garment systems are implemented. The first two trials record
-the original targets. See [the contract](../spec/BEHAVIOR.md#moving-supports)
-for the supported inputs and limits, [Gangway](workshop.md#gangway) for
-the scene and [the review procedure](development.md#gangway-review) for measurements.
-Machine construction, physical condition and movement
-personalities remain [proposals](future.md), in that order.
+the first three evolution tranches are implemented. See the current
+[moving supports](../spec/BEHAVIOR.md#moving-supports),
+[garment](../spec/BEHAVIOR.md#clothing-and-equipment) and
+[machine](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) contracts.
+Physical condition and movement personalities remain [proposals](future.md),
+in that order.
 
 ## Goal prompt
 
-> Implement tranches 3 through 5 of BTBodies `docs/BTBODIES_EVOLUTION.md` in
+> Implement tranches 4 and 5 of BTBodies `docs/BTBODIES_EVOLUTION.md` in
 > order. Work directly on main. Begin each tranche at the preceding accepted
 > commit. Own runtime changes, workshop controls, examples, tests, current
 > documentation and actual Godot comparisons for all 25 identities. Inspect
@@ -25,7 +25,7 @@ personalities remain [proposals](future.md), in that order.
 | --- | --- | --- |
 | 1 · Implemented | [Environmental interaction](#1-environmental-interaction) | Loaded gangway crossing onto a stationary and a moving deck |
 | 2 · Implemented | [Procedural garments](#2-procedural-garments) | Same cut across bodies, fabrics and actions |
-| 3 | [Mechanical construction grammar](#3-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
+| 3 · Implemented | [Mechanical construction grammar](#3-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
 | 4 | [Physical condition and aging](#4-physical-condition-and-aging) | One person over time, including setbacks and recovery |
 | 5 | [Movement personalities](#5-movement-personalities) | One body and outfit, 25 movement signatures |
 

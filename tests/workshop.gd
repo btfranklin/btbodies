@@ -522,11 +522,47 @@ func check_structure(app):
 	for body in app.bodies:
 		assert(body.limbs == BTBodies.Structure.STANDARD and body.supports("route"))
 	assert(editor.reset.disabled and not editor.motion.is_item_disabled(carry))
+	check_design(app)
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_ESCAPE
 	app._input(key)
 	assert(app.settings.visible and not editor.visible)
+
+
+func check_design(app):
+	var editor = app.structure
+	editor.forms.item_selected.emit(BTBodies.Form.ROBOT)
+	editor.motion.item_selected.emit(0)
+	editor.tabs[1].pressed.emit()
+	assert(editor.design.visible)
+	editor.purpose.item_selected.emit(1 + editor.purposes.find("industrial"))
+	var robot: BTBodies.Body = app.bodies[0]
+	var initial := robot.machine
+	assert(initial.purpose == "industrial" and editor.sliders.load.editable)
+	var target := .79 if is_equal_approx(editor.sliders.load.value, .78) else .78
+	editor.sliders.load.value = target
+	assert(is_equal_approx(robot.machine.load, target) and not editor.resets.load.disabled)
+	editor.resets.load.pressed.emit()
+	assert(robot.machine == initial)
+	editor.lock.item_selected.emit(1 + editor.LOCKS.find("drive"))
+	editor.reroll.pressed.emit()
+	assert(editor.frame.variant == 1 and editor.frame.drive == initial.drive)
+	for body in app.bodies:
+		assert(body.machine == robot.machine and body.machine.drive == initial.drive)
+	editor.tabs[2].pressed.emit()
+	assert(editor.inspection.visible and robot.machine_limits().path in editor.inspection.text)
+	assert(app.duration() == robot.motion_duration())
+	var script := GDScript.new()
+	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	assert(script.reload() == OK)
+	var scene: Node3D = script.new()
+	root.add_child(scene)
+	assert(scene.get_child(0).machine == robot.machine)
+	scene.free()
+	editor.reset.pressed.emit()
+	editor.tabs[0].pressed.emit()
+	assert(editor.sockets.visible and editor.purpose.selected == 0 and editor.lock.selected == 0)
 
 
 func check_gangway(app):

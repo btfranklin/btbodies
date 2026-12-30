@@ -86,6 +86,47 @@ a rotary frame returns `false`, sets `last_error` and keeps the previous
 configuration. Read `machine` for the resolved frame, spine, chest,
 shoulder, hip, arm, leg, drive, hand and foot.
 
+### Build a robot for a job
+
+```gdscript
+var person := Seedpath.create(2857927792).child("person", "port/11")
+var loader := BTBodies.new().generate(person, BTBodies.Form.ROBOT)
+add_child(loader)
+if loader.configure_machine({"purpose": "heavy_labor", "load": .93}):
+    print(loader.machine_limits().path)
+    if not loader.lift(10.):
+        print(loader.last_error)
+```
+
+Choose `industrial`, `precision`, `agricultural`, `expedition`, `salvage` or
+`heavy_labor`. Each has a seeded range for `load`, `reach`, `precision`,
+`exposure` and `serviceability`. Override any of these with a value from
+0 to 1. The load control sizes the frame. The optional argument to
+`lift(payload_kg)` or `follow(plan, payload_kg)` specifies the actual
+payload in kilograms. An impossible request leaves the current motion
+or construction intact. Read `last_error` for the conflict.
+
+Keep a part across a reroll by including it in the next request, for
+example `{"purpose": "industrial", "variant": 3, "drive": "piston"}`.
+Variants range from 0 to 999 and leave the person's seed and finish
+alone. Save the inputs to repeat an edit. A resolved part list includes
+dependent dimensions that cannot be changed independently.
+
+`machine_limits()` returns an empty dictionary without a purpose.
+Otherwise it describes estimated mass, two-arm capacity, reach, travel,
+stroke, joint clearance, speed, load path and the reasons for exclusions.
+Use these estimates for animation only. An impaired drive reduces capacity
+and speed. A second feed allows more of each to remain available.
+
+On robots, `motion_duration()` gives the playback duration in seconds.
+`seek_motion(fraction)` samples that clock. A powered lift takes up play,
+accelerates and brakes at each reversal. Route events remain in authored
+plan seconds. Use `seek(phase)` or `seek_time(seconds)` for direct comparisons
+at the same pose or plan time. For a shared moving platform, sample the
+platform and actor at the same plan time.
+
+### Replace a limb
+
 Call `set_limb(socket, kind, state)`. The sockets are `right_arm`,
 `left_arm`, `right_leg` and `left_leg`, in that order, from the
 character's perspective. Use `human`, `skeletal`, `mechanical` or

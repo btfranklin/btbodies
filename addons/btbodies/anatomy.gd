@@ -79,7 +79,7 @@ func segment(l: Dictionary, index: int, arm: bool):
 		link(a.lerp(b, .15), a.lerp(b, .19), .116 if arm else .16, STEEL, "rod")
 	if state == "missing":
 		return
-	var g := Mechanism.geometry(a, b, c, arm, s, u, machine.get("drive", "piston"))
+	var g := Mechanism.geometry(a, b, c, arm, s, u, machine.get("drive", "piston"), machine)
 	if kind == "mechanical":
 		drive_limb(a, b, c, arm, s, g, state)
 	elif kind == "skeletal":
@@ -106,7 +106,7 @@ func segment(l: Dictionary, index: int, arm: bool):
 		if arm:
 			palm(l, s, gripping)
 		else:
-			foot(l)
+			foot(l, s)
 	elif kind == "skeletal":
 		if arm:
 			Extremities.hand(self, l, s)

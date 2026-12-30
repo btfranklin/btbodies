@@ -49,9 +49,21 @@ see both shoulders reach forward together as the case lowers.
 
 Choose **Structure** in Body settings. Select **Robot** and switch
 **Machine frame** between **Hydraulic**, **Rotary** and **Linkage**
-while paused partway through a lift. The green text shows the frame,
-drive, chest and spine. Hover over it to inspect the full set of parts.
-Choose **From seed** to let the identity choose the frame.
+while paused partway through a lift. Choose **From seed** to let the
+job and identity choose the frame.
+
+In **Design**, keep `port/11` and change the purpose. Compare the exposed
+field linkages with the guarded expedition pack and the rear weights on
+the heavy lifter. Set a requirement with its slider or press **Auto** to
+return to its seeded value. Lock one part and press **Reroll** to find
+another compatible variant. An explicit frame stays selected when you
+change jobs. If the requirements conflict, the panel explains why and
+keeps the last working assembly.
+
+**Inspect** shows the load path, drive estimates, cable guide offset,
+parts and exclusions. Use **Limbs** to damage a drive, then compare the
+speed and capacity with an intact assembly. **Copy example** includes
+the purpose, overrides and locked part.
 
 Zoom in on a shoulder or knee. The enamel, trim and signal lights match
 the generated head and stay consistent when you switch frames. Try

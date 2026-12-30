@@ -3,6 +3,9 @@ extends Node3D
 const Figure := preload("anatomy.gd")
 const HeadAttachment := preload("head_attachment.gd")
 const Activity := preload("activity.gd")
+const MachinePlan := preload("machine_plan.gd")
+var _machine_plan: MachinePlan
+var _payload := 0.
 const Structure := preload("structure.gd")
 signal support_lost(socket: String, released_prop: Variant)
 signal contact(kind: StringName, side: int, time: float)
@@ -82,13 +85,64 @@ func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
 
 
 func configure_machine(parts: Dictionary) -> bool:
-	var result := Structure.resolve(rig.seed, parts)
-	if result.is_empty():
-		last_error = "No frame accepts that combination of machine parts."
+	var design := Structure.design(rig.seed, parts)
+	if design.parts.is_empty():
+		last_error = design.error
+		return false
+	var plan := MachinePlan.new(rig, design) if design.parts.has("purpose") else null
+	if plan and figure.form == Figure.Form.ROBOT and activity:
+		last_error = plan.transfer_error(activity, limbs)
+		if not last_error.is_empty():
+			return false
+	if plan and _payload > plan.available(limbs).capacity_kg:
+		last_error = "The new drive cannot support the current payload."
 		return false
 	last_error = ""
-	figure.machine = result
-	_refresh()
+	_machine_plan = plan
+	figure.machine = design.parts
+	if activity:
+		seek_time(elapsed)
+	elif pose.has("action"):
+		park()
+	else:
+		seek(phase)
+	return true
+
+
+func machine_limits() -> Dictionary:
+	return _machine_plan.available(limbs) if _machine_plan else {}
+
+
+func _powered() -> bool:
+	return _machine_plan != null and figure.form == Figure.Form.ROBOT
+
+
+func _rate() -> float:
+	if not _powered():
+		return 1.
+	var limits := machine_limits()
+	return limits.speed / (1. + .35 * _payload / limits.capacity_kg)
+
+
+func motion_duration() -> float:
+	var seconds := activity.duration if activity else (4. if lifting else rig.period)
+	return seconds / _rate()
+
+
+func seek_motion(progress: float) -> bool:
+	if not is_finite(progress):
+		return false
+	if activity:
+		var time := progress * activity.duration
+		seek_time(_machine_plan.route_time(activity, time) if _powered() else time)
+		return activity != null
+	return seek(_machine_plan.progress(progress, lifting) if _powered() else progress)
+
+
+func _can_take(kg: float) -> bool:
+	if not is_finite(kg) or kg < 0. or (_powered() and kg > machine_limits().capacity_kg):
+		last_error = "Payload is outside the available drive capacity."
+		return false
 	return true
 
 
@@ -106,7 +160,7 @@ func set_limb(socket: String, kind: String, state := "intact") -> bool:
 	var blocked := not Structure.accepts(limbs, activity) if activity else (
 		not pose.has("action") and not supports("lift" if lifting else "walk")
 	)
-	if blocked:
+	if blocked or (_powered() and _payload > machine_limits().capacity_kg):
 		var released: Variant = null
 		if pose.get("held", lifting):
 			released = prop_transform
@@ -143,6 +197,7 @@ func limb_frame(socket: String, site := "mount") -> Variant:
 
 
 func park() -> void:
+	_payload = 0.
 	activity = null
 	playing = false
 	lifting = false
@@ -158,6 +213,8 @@ func park() -> void:
 
 
 func _apply_locks():
+	if _powered():
+		_machine_plan.fit(pose, rig, limbs)
 	for i in 2:
 		if limbs[Structure.SOCKETS[i]].state != "locked":
 			continue
@@ -213,9 +270,15 @@ func equipment_frame(slot: String) -> Variant:
 func set_form(form: Figure.Form) -> void:
 	if form not in Figure.Form.values():
 		return
+	var reapply := _machine_plan and (figure.form == Figure.Form.ROBOT or form == Figure.Form.ROBOT)
 	figure.form = form
 	_history = false
-	_refresh()
+	if reapply and activity:
+		seek_time(elapsed)
+	elif reapply and not pose.has("action"):
+		seek(phase)
+	else:
+		_refresh()
 
 
 ## The body owns the node until detach_head returns it to the caller.
@@ -247,14 +310,18 @@ func walk() -> bool:
 	return _start_cycle(false)
 
 
-func lift() -> bool:
-	return _start_cycle(true)
+func lift(payload_kg := 0.) -> bool:
+	return _start_cycle(true, payload_kg)
 
 
-func _start_cycle(load_case: bool) -> bool:
+func _start_cycle(load_case: bool, payload_kg := 0.) -> bool:
+	if not _can_take(payload_kg):
+		return false
 	if not supports("lift" if load_case else "walk"):
 		last_error = "This cycle needs working limbs at each contact."
 		return false
+	activity = null
+	_payload = payload_kg
 	lifting = load_case
 	playing = true
 	return seek(0.)
@@ -265,6 +332,8 @@ func seek(cycle: float) -> bool:
 		last_error = "This cycle is unavailable."
 		return false
 	last_error = ""
+	if not lifting or activity:
+		_payload = 0.
 	activity = null
 	displacement = Transform3D.IDENTITY
 	prop_transform = Transform3D.IDENTITY
@@ -278,11 +347,18 @@ func seek(cycle: float) -> bool:
 	return true
 
 
-func follow(plan: Activity) -> bool:
+func follow(plan: Activity, payload_kg := 0.) -> bool:
+	if not _can_take(payload_kg):
+		return false
 	if not plan or plan.rig != rig or plan.clips.is_empty() or not Structure.accepts(limbs, plan):
 		last_error = "This plan needs a matching rig and working contact points."
 		return false
+	if _powered():
+		last_error = _machine_plan.transfer_error(plan, limbs)
+		if not last_error.is_empty():
+			return false
 	last_error = ""
+	_payload = payload_kg
 	activity = plan
 	playing = true
 	lifting = false
@@ -316,7 +392,11 @@ func advance(seconds: float) -> void:
 		return
 	var start := elapsed
 	var plan := activity
-	seek_time(start + seconds)
+	if _powered():
+		var time := _machine_plan.route_time(plan, start, true)
+		seek_time(_machine_plan.route_time(plan, time + seconds * _rate()))
+	else:
+		seek_time(start + seconds)
 	if not activity:
 		return
 	if elapsed >= plan.duration:
@@ -430,6 +510,7 @@ func _process(delta: float) -> void:
 	if playing and activity:
 		advance(delta)
 	elif playing:
-		seek(phase + delta / (4. if lifting else rig.period))
+		var t := _machine_plan.clock_at(phase, lifting) if _powered() else phase
+		seek_motion(t + delta / motion_duration())
 	else:
 		_refresh_visibility()

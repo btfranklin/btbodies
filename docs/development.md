@@ -451,6 +451,37 @@ and capture out of the timed runs.
 
 ## Mechanical review
 
+### Compare machine purposes
+
+Use a fresh output directory outside the project. Copy
+[the capture driver](../tools/machine_cast.gd) into the baseline checkout
+and run the first capture there. Run the remaining commands in the current
+checkout with the same dependencies, Godot binary and renderer.
+
+```sh
+godot --audio-driver Dummy --disable-vsync --script tools/machine_cast.gd -- "$out" baseline
+godot --audio-driver Dummy --disable-vsync --script tools/machine_cast.gd -- "$out" industrial precision agricultural expedition salvage heavy_labor
+godot --audio-driver Dummy --disable-vsync --script tools/machine_motion.gd -- "$out/motion"
+godot --headless --script tools/measure_machines.gd -- "$out/measure.json"
+```
+
+Each folder contains the same 25 IDs, bare mounts, assembled robots,
+lifts and construction records. Compare `11.png` across jobs and use its
+joint views to check both ends of the lift. Body enamel and framing stay
+fixed. The BTFaces layout is the identity index modulo ten. The
+[motion study](../tools/machine_motion.gd) records a matched walk,
+a timed 10 kg lift and a deck transfer at 24 fps. The
+[sweep](../tools/measure_machines.gd) checks 256 constructions per job.
+It reports distances between construction choices separately from the
+sampled geometry. Head clearance measures distance to shoulder pivots.
+Inspect the housing and head together in the renders.
+
+For a mixed crowd, add `--machines` to `--assemblies` in the
+[crowd trial](#runtime-skinning). This rotates the robot slots through
+the six jobs. Keep the flags, hardware and camera identical between runs.
+
+### Compare drive families
+
 The aggregate check runs [form sweeps](../tests/forms_check.gd),
 [bone contact checks](../tests/check_extremities.gd) and
 [assembly tests](../tests/check_structure.gd). Run the scripts individually

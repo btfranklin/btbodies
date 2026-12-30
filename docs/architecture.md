@@ -84,7 +84,10 @@ has no scene queries, traffic reservations or game-specific tilt thresholds.
   follow the same wrist, finger, ankle and toe landmarks. The skull is a
   separate attachment.
 - **Robot.** The [resolver](../addons/btbodies/structure.gd) filters three
-  families by the requested parts before drawing compatible choices.
+  families by the requested parts and operating requirements. A
+  [machine plan](../addons/btbodies/machine_plan.gd) owns the estimated
+  limits, timing and reach adjustment for a purpose-built robot. It
+  works on the sampled pose and leaves the shared rig and activity intact.
   Hydraulic rods slide, rotary outputs turn against their stators and
   four-bar linkages follow the hinge. The [renderer](../addons/btbodies/machine.gd)
   shares rigid meshes at each detail level. The [drive solver](../addons/btbodies/mechanism.gd)
