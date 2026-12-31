@@ -19,6 +19,15 @@ const Motion := preload("motion.gd")
 const Cache := preload("human/cache.gd")
 const Human := Cache.Renderer
 const Detail := Human.Detail
+const Condition := preload("condition.gd")
+const ConditionPose := preload("condition_pose.gd")
+var _base_rig: Motion
+var _base_limbs := Structure.STANDARD
+var _condition := {}
+var _limits: Dictionary
+var condition: Dictionary:
+	get:
+		return _condition.duplicate(true)
 var rig: Motion
 var human: Human
 var _cache: WeakRef
@@ -75,6 +84,8 @@ var cutaway := false:
 func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
 	_cache = weakref(cache)
 	rig = motion
+	_base_rig = motion
+	_limits = Condition.resolve(_base_limbs, {})
 	outfit = Outfit.recipe("base", rig.identity)
 	figure.rotation.y = PI
 	add_child(figure)
@@ -94,7 +105,7 @@ func configure_machine(parts: Dictionary) -> bool:
 		last_error = plan.transfer_error(activity, limbs)
 		if not last_error.is_empty():
 			return false
-	if plan and _payload > plan.available(limbs).capacity_kg:
+	if plan and _payload > plan.available(limbs).capacity_kg * _limits.capacity:
 		last_error = "The new drive cannot support the current payload."
 		return false
 	last_error = ""
@@ -110,7 +121,16 @@ func configure_machine(parts: Dictionary) -> bool:
 
 
 func machine_limits() -> Dictionary:
-	return _machine_plan.available(limbs) if _machine_plan else {}
+	if not _machine_plan:
+		return {}
+	var limits := _machine_plan.available(limbs)
+	if _condition.is_empty():
+		return limits
+	var current := limits.duplicate()
+	current.speed *= _limits.speed
+	current.capacity_kg *= _limits.capacity
+	current.make_read_only()
+	return current
 
 
 func _powered() -> bool:
@@ -119,7 +139,7 @@ func _powered() -> bool:
 
 func _rate() -> float:
 	if not _powered():
-		return 1.
+		return _limits.speed
 	var limits := machine_limits()
 	return limits.speed / (1. + .35 * _payload / limits.capacity_kg)
 
@@ -140,8 +160,8 @@ func seek_motion(progress: float) -> bool:
 
 
 func _can_take(kg: float) -> bool:
-	if not is_finite(kg) or kg < 0. or (_powered() and kg > machine_limits().capacity_kg):
-		last_error = "Payload is outside the available drive capacity."
+	if not is_finite(kg) or kg < 0. or (kg > 0. and kg > condition_limits().capacity_kg):
+		last_error = "Payload is outside the available capacity."
 		return false
 	return true
 
@@ -151,21 +171,165 @@ func supports(action: String) -> bool:
 
 
 func set_limb(socket: String, kind: String, state := "intact") -> bool:
-	var result := Structure.change(limbs, socket, kind, state)
+	var result := Structure.change(_base_limbs, socket, kind, state)
 	if result.is_empty():
 		last_error = "Invalid socket, material or condition for " + socket
 		return false
-	last_error = ""
-	figure.limbs = result
+	var previous := _base_limbs
+	_base_limbs = result
+	if not _resolve_condition(socket):
+		_base_limbs = previous
+		return false
+	return true
+
+
+## Shape changes are built off-tree. An abandoned fitting owns its nodes
+## until it is released. A successful swap transfers ownership to Figure.
+class Fitting:
+	var source: WeakRef
+	var original: Motion
+	var state: Dictionary
+	var base: Dictionary
+	var sockets: Dictionary
+	var next: Motion
+	var skin: Human
+	var clothes: Wardrobe
+	var items: Dictionary
+	var options: Dictionary
+
+	func _notification(what: int):
+		if what == NOTIFICATION_PREDELETE:
+			if is_instance_valid(skin):
+				skin.free()
+			if is_instance_valid(clothes):
+				clothes.free()
+
+
+func _condition_state(state: Dictionary) -> Dictionary:
+	var track := Condition.new(state)
+	last_error = track.error
+	if not last_error.is_empty():
+		return {}
+	var values := track.sample(0.)
+	var result := Condition.resolve(_base_limbs, values)
+	last_error = result.get("error", "")
+	return values
+
+
+func validate_condition(state: Dictionary) -> bool:
+	_condition_state(state)
+	return last_error.is_empty()
+
+
+func prepare_condition(state: Dictionary) -> Dictionary:
+	var fit := Fitting.new()
+	fit.state = _condition_state(state)
+	if not last_error.is_empty():
+		return {}
+	fit.source = weakref(self)
+	fit.original = rig
+	fit.base = _base_limbs
+	fit.sockets = limbs
+	fit.next = rig
+	if Condition.shape(fit.state) != Condition.shape(_condition):
+		fit.next = Condition.refit(_base_rig, fit.state)
+		if human:
+			fit.skin = _make_skin(fit.next)
+		if wardrobe:
+			fit.items = outfit
+			fit.options = tailoring
+			fit.clothes = Wardrobe.new(fit.next, fit.skin.data.sections)
+			if not fit.clothes.fit(outfit, {}, true) or not fit.clothes.fit(outfit, tailoring):
+				last_error = "The current garment cannot be fitted to this shape."
+				return {}
+	var result := {"fitting": fit}
+	result.make_read_only()
+	return result
+
+
+func apply_condition(prepared: Dictionary) -> bool:
+	var fit: Fitting = prepared.get("fitting") as Fitting
+	# A new injury can disable a grip while the next shape is being fitted.
+	if (not fit or not fit.source or fit.source.get_ref() != self or fit.original != rig
+			or fit.base != _base_limbs or fit.sockets != limbs):
+		last_error = "Prepare a fitting for this body and its current sockets."
+		return false
+	if fit.next != rig:
+		if activity or playing or lifting:
+			last_error = "Park before changing body shape."
+			return false
+		if is_instance_valid(fit.skin) != is_instance_valid(human) or fit.items != (outfit if wardrobe else {}) or fit.options != tailoring:
+			last_error = "Prepare the fitting again after changing the outfit or form."
+			return false
+		rig = fit.next
+		if wardrobe:
+			wardrobe.free()
+			wardrobe = fit.clothes
+			fit.clothes = null
+			figure.add_child(wardrobe)
+			wardrobe.configure(fit.skin.material, outfit, cutaway)
+		if human:
+			human.free()
+			human = fit.skin
+			fit.skin = null
+			human.set_tone(skin_color)
+			figure.add_child(human)
+	fit.source = null
+	_condition = fit.state
+	return _resolve_condition()
+
+
+func set_condition(state: Dictionary) -> bool:
+	# A short-term edit needs neither a skin nor an off-tree wardrobe.
+	if Condition.shape(state) == Condition.shape(_condition):
+		var current := _condition_state(state)
+		if not last_error.is_empty():
+			return false
+		_condition = current
+		return _resolve_condition()
+	if activity or playing or lifting:
+		last_error = "Park before changing body shape."
+		return false
+	var prepared := prepare_condition(state)
+	return not prepared.is_empty() and apply_condition(prepared)
+
+
+func condition_limits() -> Dictionary:
+	var result := _limits.duplicate(true)
+	var p := rig.profile
+	result.age_years = p.values.age_years
+	var power := machine_limits() if _powered() else {}
+	result.capacity_kg = power.get("capacity_kg", (24. + 9. * p.muscle - 3. * p.age) * _limits.capacity)
+	if not supports("lift"):
+		result.capacity_kg = 0.
+	result.speed = _rate()
+	if _powered() and result.limiting == "":
+		for socket in limbs:
+			if limbs[socket].state == "damaged":
+				result.limiting = socket.capitalize() + " • drive"
+				break
+	return result
+
+
+func _resolve_condition(changed := "") -> bool:
+	var next := Condition.resolve(_base_limbs, _condition)
+	last_error = next.get("error", "")
+	if not last_error.is_empty():
+		return false
+	_limits = next
+	var limbs_changed: bool = limbs != next.limbs
+	figure.limbs = next.limbs
+	figure.service = _condition.get("limbs", {})
 	var blocked := not Structure.accepts(limbs, activity) if activity else (
 		not pose.has("action") and not supports("lift" if lifting else "walk")
 	)
-	if blocked or (_powered() and _payload > machine_limits().capacity_kg):
-		var released: Variant = null
-		if pose.get("held", lifting):
-			released = prop_transform
+	if not blocked and _powered() and activity and limbs_changed:
+		blocked = not _machine_plan.transfer_error(activity, limbs).is_empty()
+	if blocked or (_payload > 0. and _payload > condition_limits().capacity_kg):
+		var released: Variant = prop_transform if pose.get("held", lifting) else null
+		var socket: String = changed if changed else next.socket
 		park()
-		support_lost.emit(socket, released)
+		support_lost.emit(socket if socket else "capacity", released)
 	elif activity:
 		seek_time(elapsed)
 	elif pose.has("action"):
@@ -173,6 +337,13 @@ func set_limb(socket: String, kind: String, state := "intact") -> bool:
 	else:
 		seek(phase)
 	return true
+
+
+func _make_skin(model: Motion) -> Human:
+	var cache: Cache = _cache.get_ref()
+	if not cache:
+		cache = Cache.new()
+	return Human.new(cache.acquire(model), model.height / 1.74)
 
 
 ## Body-local socket, hinge or end-effector frame. The socket remains
@@ -213,6 +384,9 @@ func park() -> void:
 
 
 func _apply_locks():
+	if not _condition.is_empty():
+		var seconds := elapsed if activity else phase * (4. if lifting else rig.period)
+		ConditionPose.apply(pose, rig, _limits, phase, seconds)
 	if _powered():
 		_machine_plan.fit(pose, rig, limbs)
 	for i in 2:
@@ -396,7 +570,7 @@ func advance(seconds: float) -> void:
 		var time := _machine_plan.route_time(plan, start, true)
 		seek_time(_machine_plan.route_time(plan, time + seconds * _rate()))
 	else:
-		seek_time(start + seconds)
+		seek_time(start + seconds * _rate())
 	if not activity:
 		return
 	if elapsed >= plan.duration:
@@ -475,10 +649,7 @@ func _refresh():
 	var coverage := figure.human_coverage()
 	var skin := torso or coverage != Vector4.ZERO
 	if skin and not human:
-		var cache: Cache = _cache.get_ref()
-		if not cache:
-			cache = Cache.new()
-		human = Human.new(cache.acquire(rig), unit)
+		human = _make_skin(rig)
 		figure.add_child(human)
 		human.set_tone(skin_color)
 	if human:

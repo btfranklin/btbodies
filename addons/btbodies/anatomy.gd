@@ -81,7 +81,7 @@ func segment(l: Dictionary, index: int, arm: bool):
 		return
 	var g := Mechanism.geometry(a, b, c, arm, s, u, machine.get("drive", "piston"), machine)
 	if kind == "mechanical":
-		drive_limb(a, b, c, arm, s, g, state)
+		drive_limb(a, b, c, arm, s, g, state, service_finish(socket))
 	elif kind == "skeletal":
 		part("humerus" if arm else "femur", a, g.top, Vector3(u * s, g.prox / (.30 if arm else .42), u))
 		part("forearm" if arm else "shin", b, g.bottom, Vector3(u * s, g.dist / (.26 if arm else .42), u))

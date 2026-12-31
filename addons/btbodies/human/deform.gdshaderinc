@@ -4,6 +4,7 @@ uniform ivec4 keys;
 uniform vec4 weights;
 uniform vec4 frames[57];
 uniform int rows;
+uniform float cycle_breath;
 uniform int action_row = 0;
 uniform vec4 controls[5];
 uniform vec3 sole_normals[2];
@@ -110,7 +111,14 @@ void deform(vec2 slot, out vec3 point, out vec3 normal) {
 	vec4 b = frames[base + 1];
 	vec4 c = frames[base + 2];
 	mat3 rotation = mat3(a.xyz, b.xyz, c.xyz);
-	point = rotation * field(address) + vec3(a.w, b.w, c.w);
+	vec3 local = field(address);
+	if (bone == 1 && cycle_breath != 0.0) {
+		// Chest-local metres from the collar. Keep the neck and waist fixed.
+		float rib = smoothstep(0.025, 0.12, -local.y) * (1.0 - smoothstep(0.12, 0.22, -local.y));
+		float sides = 1.0 - smoothstep(0.07, 0.13, abs(local.x));
+		local.xz *= 1.0 + vec2(0.015, 0.024) * cycle_breath * rib * sides;
+	}
+	point = rotation * local + vec3(a.w, b.w, c.w);
 	int section = (bone - 3) % 8;
 	if (bone >= 3 && section >= 2 && section <= 4) {
 		point.y = max(0.0, point.y);

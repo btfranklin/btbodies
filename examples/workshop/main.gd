@@ -4,6 +4,7 @@ const Character := preload("character.gd")
 const Presets := preload("presets.gd")
 const Heads := preload("heads.gd")
 const HeadEditor := preload("head_editor.gd")
+const ConditionEditor := preload("condition_editor.gd")
 const Outfits := preload("outfits.gd")
 const ProfileEditor := preload("profile_editor.gd")
 const Structure := preload("structure.gd")
@@ -54,6 +55,15 @@ var settings := Control.new()
 var editor := ProfileEditor.new()
 var head_editor := HeadEditor.new()
 var head_edits := {}
+var condition_editor := ConditionEditor.new()
+var condition_timeline := BTBodies.Condition.new()
+var condition_initial := {}
+var condition_changes: Array = []
+var condition_sample := {}
+var condition_seconds := 0.
+var condition_running := false
+# Keep the selected task available when the timeline restores support.
+var condition_task := -1
 var presets := Presets.new()
 var world_seed := WORLD
 var seed_field := LineEdit.new()
@@ -234,10 +244,11 @@ func create_stage():
 		stages.append(stage)
 		names.append(label(ui, 0, 642, 260, 36, "", 18, AMBER if i == 0 else GREEN, true))
 	var hint := label(ui, 30, 14, 560, 32, "Drag to orbit     /     Scroll to zoom", 15, MUTED)
-	action = label(ui, 310, 14, 330, 32, "", 16, GREEN, true)
+	action = label(ui, 298, 14, 220, 32, "", 16, GREEN, true)
 	for caption in [hint, action] + names:
 		caption.add_theme_color_override("font_outline_color", env.background_color)
 		caption.add_theme_constant_override("outline_size", 5)
+	button(ui, 533, 13, 110, 38, "Condition", open_condition)
 	button(ui, 653, 13, 104, 38, "Head", open_head)
 	button(ui, 768, 13, 124, 38, "Presets", open_presets)
 	button(ui, 903, 13, 120, 38, "Reset view", reset_view)
@@ -329,7 +340,7 @@ func create_controls():
 		stats.append(value)
 	button(settings, 32, 735, 156, 48, "Proportions", open_editor)
 	button(settings, 198, 735, 156, 48, "Copy example", copy_example, copy)
-	for page in [presets, head_editor]:
+	for page in [presets, head_editor, condition_editor]:
 		put(ui, page, 1052, 0, 388, 824)
 		page.build(self)
 		page.closed.connect(close_editor)
@@ -363,6 +374,97 @@ func create_controls():
 	time.value_changed.connect(scrub)
 	put(ui, time, 275, 746, 633, 36)
 	progress = label(ui, 924, 742, 100, 44, "", 17, BRIGHT, true)
+
+
+func open_condition():
+	close_editor()
+	settings.hide()
+	condition_editor.open()
+
+
+func condition_actor() -> BTBodies.Body:
+	return bodies[1 if form == COMPARE else 0]
+
+
+func condition_end() -> float:
+	return Character.condition_end(condition_changes)
+
+
+func set_condition_timeline(initial: Dictionary, changes: Array, seconds: float) -> String:
+	if not is_finite(seconds):
+		return "Invalid condition playhead."
+	var timeline := BTBodies.Condition.new(initial, changes)
+	var limbs := BTBodies.Structure.STANDARD
+	for socket in structure.edits:
+		var part: Dictionary = structure.edits[socket]
+		limbs = BTBodies.Structure.change(limbs, socket, part.kind, part.state)
+	var error := Character.condition_error(timeline, changes, limbs)
+	if not error.is_empty():
+		return error
+	var time := clampf(seconds, 0., Character.condition_end(changes))
+	error = apply_condition_sample(timeline.sample(time))
+	if not error.is_empty():
+		return error
+	condition_timeline = timeline
+	condition_initial = initial.duplicate(true)
+	condition_changes = changes.duplicate(true)
+	condition_seconds = time
+	condition_running = false
+	return ""
+
+
+func seek_condition(seconds: float) -> String:
+	if not is_finite(seconds):
+		return "Invalid condition playhead."
+	var time := clampf(seconds, 0., condition_end())
+	var error := apply_condition_sample(condition_timeline.sample(time))
+	if error.is_empty():
+		condition_seconds = time
+	return error
+
+
+func apply_condition_sample(sample: Dictionary) -> String:
+	if sample == condition_sample:
+		return ""
+	for body: BTBodies.Body in bodies:
+		if not body.validate_condition(sample):
+			return body.last_error
+	var requested := motion.selected if condition_task < 0 else condition_task
+	var shape_changed := BTBodies.Condition.shape(sample) != BTBodies.Condition.shape(condition_sample)
+	var previous := condition_sample
+	var previous_task := condition_task
+	condition_task = requested if requested < motion.item_count - 1 else -1
+	condition_sample = sample
+	if shape_changed:
+		motion.select(requested)
+		rebuild()
+	else:
+		for body: BTBodies.Body in bodies:
+			if not body.set_condition(sample):
+				condition_sample = previous
+				condition_task = previous_task
+				for actor: BTBodies.Body in bodies:
+					if actor == body:
+						break
+					actor.set_condition(previous)
+				return body.last_error
+		update_motion_choices()
+		if motion.is_item_disabled(motion.selected) or (on_route() and not all_routes_active()):
+			prepare_motion()
+		elif motion.selected != requested and not motion.is_item_disabled(requested):
+			motion.select(requested)
+			prepare_motion()
+		else:
+			refresh()
+	condition_task = requested if motion.selected != requested else -1
+	return ""
+
+
+func all_routes_active() -> bool:
+	for body: BTBodies.Body in bodies:
+		if body.visible and body.activity == null:
+			return false
+	return true
 
 
 func open_presets():
@@ -424,6 +526,8 @@ func compare_outfits(other_build: int):
 		)
 		frames[1].add_child(other)
 		structure.fit(other)
+		if not condition_sample.is_empty():
+			other.set_condition(condition_sample)
 		bodies[1] = other
 		prepare_motion()
 	set_form(BTBodies.Form.HUMAN)
@@ -436,6 +540,8 @@ func open_structure():
 
 
 func close_editor():
+	condition_running = false
+	condition_editor.hide()
 	presets.hide()
 	head_editor.hide()
 	structure.hide()
@@ -452,7 +558,8 @@ func apply_overrides(proposed: Dictionary):
 
 
 func age_controls(profile: BTBodies.Profile) -> BTFaces.Controls:
-	return Heads.controls(head_edits, profile.values.age_years if overrides.has("age_years") else null)
+	var age_edited := overrides.has("age_years") or condition_sample.has("age_years")
+	return Heads.controls(head_edits, profile.values.age_years if age_edited else null)
 
 
 func change_world(value: String):
@@ -491,6 +598,8 @@ func rebuild():
 		)
 		frames[i].add_child(body)
 		structure.fit(body)
+		if not condition_sample.is_empty():
+			body.set_condition(condition_sample)
 		bodies.append(body)
 	var rig: BTBodies.Motion = bodies[0].rig
 	stats[0].text = "%d cm" % roundi(rig.height * 100.)
@@ -498,11 +607,11 @@ func rebuild():
 	stats[2].text = "%.2f m" % rig.stride
 	stats[3].text = "%.2f s" % rig.period
 	stats[4].text = "%.1f cm" % (rig.width * 100.)
+	set_form(form, false)
 	prepare_motion()
-	set_form(form)
 
 
-func set_form(index: int):
+func set_form(index: int, update := true):
 	form = index
 	select(form_buttons, form)
 	detail.disabled = form != BTBodies.Form.HUMAN
@@ -518,9 +627,13 @@ func set_form(index: int):
 			dress(bodies[i], VIEWS[variant])
 			if i == 1 and outfits.comparing():
 				outfits.fit_other(bodies[i])
-	if structure.visible:
-		structure.refresh()
-	refresh()
+	if update:
+		if condition_sample.is_empty():
+			if structure.visible:
+				structure.refresh()
+			refresh()
+		else:
+			prepare_motion()
 
 
 func dress(body: BTBodies.Body, variant: BTBodies.Form):
@@ -560,6 +673,7 @@ func on_route() -> bool:
 
 
 func choose_motion(index: int):
+	condition_task = -1
 	motion.select(index)
 	cycles = 0
 	if not orbited:
@@ -569,13 +683,21 @@ func choose_motion(index: int):
 	prepare_motion()
 
 
-func prepare_motion():
-	var subject: BTBodies.Body = bodies[0]
+func update_motion_choices():
 	for i in motion.item_count - 1:
-		motion.set_item_disabled(i, not subject.supports(ACTIONS[motion.get_item_text(i)]))
+		var action_name: String = ACTIONS[motion.get_item_text(i)]
+		var available := true
+		for actor: BTBodies.Body in bodies:
+			if actor.visible and not actor.supports(action_name):
+				available = false
+		motion.set_item_disabled(i, not available)
+
+
+func prepare_motion():
+	update_motion_choices()
 	if motion.is_item_disabled(motion.selected):
 		motion.select(motion.item_count - 1)
-	if parked():
+	if parked() and condition_task < 0:
 		phase = 0.
 		cycles = 0
 	play.disabled = parked()
@@ -597,7 +719,8 @@ func prepare_motion():
 				frames[i].add_child(props)
 				supports.append(props)
 			if not body.follow(Route.build(body.rig, motion.text, targets.values)):
-				choose_motion(motion.item_count - 1)
+				motion.select(motion.item_count - 1)
+				prepare_motion()
 				return
 			supports[i].setup(body.activity)
 		elif parked():
@@ -613,8 +736,8 @@ func prepare_motion():
 
 
 func duration() -> float:
-	var actor: BTBodies.Body = bodies[1 if form == COMPARE else 0]
-	if actor.figure.form == BTBodies.Form.ROBOT and actor.machine.has("purpose"):
+	var actor := condition_actor()
+	if not condition_sample.is_empty() or (actor.figure.form == BTBodies.Form.ROBOT and actor.machine.has("purpose")):
 		return actor.motion_duration()
 	if on_route():
 		return bodies[0].activity.duration
@@ -647,7 +770,7 @@ func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
 	var unit := body.rig.height / 1.74
 	if not parked():
-		if body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose"):
+		if not condition_sample.is_empty() or (body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose")):
 			body.seek_motion(phase)
 		elif on_route():
 			body.seek_time(phase * bodies[0].activity.duration)
@@ -688,6 +811,14 @@ func advance():
 
 
 func _process(dt: float):
+	if condition_running and condition_editor.visible and ui.visible:
+		var time_next := minf(condition_seconds + dt, condition_end())
+		var error := seek_condition(time_next)
+		if not error.is_empty():
+			condition_editor.status.text = error
+		if not error.is_empty() or time_next >= condition_end():
+			condition_running = false
+		condition_editor.refresh_clock()
 	if not ui.visible or paused or parked() or presets.visible:
 		return
 	phase += dt * (.25 if slow else 1.) / duration()
@@ -773,6 +904,13 @@ func example() -> String:
 	if not overrides.is_empty():
 		code += "var proportions := %s\n" % JSON.stringify(overrides, "", true, true)
 		extra = ", proportions"
+	var has_condition := not condition_initial.is_empty() or not condition_changes.is_empty()
+	if has_condition:
+		code += "var timeline := BTBodies.Condition.new(%s, %s)\n" % [
+			JSON.stringify(condition_initial, "", false, true),
+			JSON.stringify(condition_changes, "", false, true),
+		]
+		code += "var condition := timeline.sample(%s)\n" % JSON.stringify(condition_seconds, "", false, true)
 	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
 	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
 	for i in 2 if paired else 1:
@@ -786,13 +924,16 @@ func example() -> String:
 			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s%s)\n"
 			% [variable, key, build_name, profile, extra]
 		)
+		code += structure.example(variable)
+		if has_condition:
+			code += "%s.set_condition(condition)\n" % variable
 		if variant in HEAD_TYPES:
-			code += Heads.example(variable, variant, head_edits, overrides.has("age_years"), not parked())
+			var age_edited := overrides.has("age_years") or condition_sample.has("age_years")
+			code += Heads.example(variable, variant, head_edits, age_edited, not parked())
 		if variant == BTBodies.Form.HUMAN:
 			code += '%s.skin_color = %s.get_head().get("skin_color")\n' % [variable, variable]
 			code += "%s.set_detail(BTBodies.Detail.%s)\n" % [variable, BTBodies.Detail.find_key(detail.selected)]
 			code += outfits.example(variable, i == 1)
-		code += structure.example(variable)
 		if not on_route():
 			code += "add_child(%s)\n" % variable
 			if paired:
@@ -816,6 +957,7 @@ func copy_example():
 	copy.text = "Copied"
 	outfits.copy.text = "Copied"
 	structure.copy.text = "Copied"
+	condition_editor.copy.text = "Copied"
 
 
 func _input(event):

@@ -1,23 +1,23 @@
 # BTBodies design for movement, environment and physical change
 
 **In progress.** The [original six tranches](BTBODIES_DESIGN.md) and
-the first three evolution tranches are implemented. See the current
+the first four evolution tranches are implemented. See the current
 [moving supports](../spec/BEHAVIOR.md#moving-supports),
-[garment](../spec/BEHAVIOR.md#clothing-and-equipment) and
-[machine](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) contracts.
-Physical condition and movement personalities remain [proposals](future.md),
-in that order.
+[garment](../spec/BEHAVIOR.md#clothing-and-equipment),
+[machine](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) and
+[physical condition](../spec/BEHAVIOR.md#physical-condition) contracts.
+Movement personalities remain a [proposal](future.md).
 
 ## Goal prompt
 
-> Implement tranches 4 and 5 of BTBodies `docs/BTBODIES_EVOLUTION.md` in
-> order. Work directly on main. Begin each tranche at the preceding accepted
-> commit. Own runtime changes, workshop controls, examples, tests, current
+> Implement tranche 5 of BTBodies `docs/BTBODIES_EVOLUTION.md`. Work directly
+> on main from the accepted condition and aging implementation. Own runtime
+> changes, workshop controls, examples, tests, current
 > documentation and actual Godot comparisons for all 25 identities. Inspect
 > the results, fix failures and repeat the affected checks and captures.
-> Commit and push each completed tranche separately. Verify the remote
-> revision and applicable GitHub workflows and share its evidence before
-> starting the next row. Finish with an offline review of all five stages.
+> Commit and push the completed tranche. Verify the remote revision and
+> applicable GitHub workflows. Share the evidence and finish with an offline
+> review of all five stages.
 > Keep Seedpath as the only runtime dependency. Do not publish a release
 > or change a downstream game.
 
@@ -26,7 +26,7 @@ in that order.
 | 1 · Implemented | [Environmental interaction](#1-environmental-interaction) | Loaded gangway crossing onto a stationary and a moving deck |
 | 2 · Implemented | [Procedural garments](#2-procedural-garments) | Same cut across bodies, fabrics and actions |
 | 3 · Implemented | [Mechanical construction grammar](#3-mechanical-construction-grammar) | Same constraints across seeds, then one seed across six jobs |
-| 4 | [Physical condition and aging](#4-physical-condition-and-aging) | One person over time, including setbacks and recovery |
+| 4 · Implemented | [Physical condition and aging](#4-physical-condition-and-aging) | One person over time, including setbacks and recovery |
 | 5 | [Movement personalities](#5-movement-personalities) | One body and outfit, 25 movement signatures |
 
 ## Shared design

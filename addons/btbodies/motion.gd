@@ -44,6 +44,8 @@ var foot: float
 var identity: Seedpath.Seed
 var seed: Seedpath.Seed
 var type: int
+var inputs: Dictionary
+var pelvis_choice: Pelvis
 
 
 func variation(key: String) -> float:
@@ -52,6 +54,9 @@ func variation(key: String) -> float:
 
 func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overrides := {}) -> void:
 	type = index
+	inputs = overrides.duplicate()
+	inputs.make_read_only()
+	pelvis_choice = pelvis
 	var shape: Array = TYPES[index]
 	identity = person
 	seed = person.child("body")

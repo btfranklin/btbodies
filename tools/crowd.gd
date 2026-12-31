@@ -3,6 +3,8 @@ extends SceneTree
 ## godot --audio-driver Dummy --script tools/crowd.gd -- --count 32 --output report.json
 ## Add --heads for BTFaces, --detail close to force high detail, or --cold for first use.
 ## --gangway samples independently timed loaded crossings in place.
+## --shared rotates four cached identities across independently animated actors.
+## --condition applies a different absolute workload to each actor at spawn.
 ## --churn N repeats generation and release after measuring frames.
 ## --width PX sets the 16:9 viewport width (1920 by default).
 ## --capture PATH replays the first pan after timing and saves one PNG per sample.
@@ -30,7 +32,7 @@ var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
-	"outfit": "base", "detail": "auto", "heads": false, "assemblies": false, "machines": false, "mixed": false, "cold": false,
+	"outfit": "base", "detail": "auto", "heads": false, "assemblies": false, "machines": false, "mixed": false, "condition": false, "shared": false, "cold": false,
 	"output": "", "capture": "", "gangway": false, "churn": 0, "width": 1920
 }
 
@@ -145,7 +147,7 @@ func spawn(count: int) -> Dictionary:
 		"prewarm_heads_us": 0, "attach_heads_us": 0, "select_action_us": 0, "dress_us": 0
 	}
 	for i in count:
-		var person := world.child("person", "port/%02d" % i)
+		var person := world.child("person", "port/%02d" % (i % 4 if flags.shared else i))
 		var start := Time.get_ticks_usec()
 		var form := BTBodies.Form.HUMAN
 		if flags.assemblies and i % 4 != 3:
@@ -154,6 +156,12 @@ func spawn(count: int) -> Dictionary:
 		if flags.machines and form == BTBodies.Form.ROBOT:
 			var jobs := BTBodies.Structure.PURPOSES.keys()
 			if not body.configure_machine({"purpose": jobs[(i / 2) % jobs.size()]}):
+				fail(body.last_error)
+				return {}
+		if flags.condition and body:
+			var amount := float((i * 7 + 4) % 10) / 10.
+			var state := {"limbs": {"left_arm": {"wear": amount}}} if form == BTBodies.Form.ROBOT else {"fatigue": amount, "effort": .52}
+			if not body.call("set_condition", state):
 				fail(body.last_error)
 				return {}
 		times.generate_bodies_us += Time.get_ticks_usec() - start
@@ -476,7 +484,7 @@ func fail(message: String) -> void:
 func run() -> void:
 	if not parse_flags():
 		fail("Usage: crowd.gd -- [--count 0|1|8|32|64] [--detail auto|close] [--heads] [--mixed|--gangway] [--assemblies [--machines]] "
-			+ "[--outfit NAME] [--width PX] [--runs N] [--frames N] [--warmup N] [--cold|--churn N] [--output FILE] [--capture DIR]")
+			+ "[--shared] [--condition] [--outfit NAME] [--width PX] [--runs N] [--frames N] [--warmup N] [--cold|--churn N] [--output FILE] [--capture DIR]")
 		return
 	build_scene()
 	if headless and not flags.capture.is_empty():

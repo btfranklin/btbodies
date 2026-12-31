@@ -24,6 +24,8 @@ var form := Form.GUIDES
 var actuators := []
 var identity: Seedpath.Seed
 var finish: ShaderMaterial
+var service := {}
+var _beam_finishes := {}
 
 
 # BTFaces reads these same independent paths on the person, outside body/machine.
@@ -62,10 +64,38 @@ func part(key: String, p: Vector3, frame: Basis, stretch := Vector3.ONE):
 	place(assembly(key), p, frame.scaled_local(stretch))
 
 
-func hardware(key: String, p: Vector3, frame: Basis, stretch: Vector3):
+# Both castings use the same finish. Keep at most one material per socket,
+# even when a caller scrubs through many different replacement parts.
+func service_finish(socket: String) -> ShaderMaterial:
+	if not service.has(socket):
+		return null
+	var item: Dictionary = service[socket]
+	var serial: String = item.get("replacement", "")
+	var wear: float = item.get("wear", 0.)
+	if serial.is_empty() and wear == 0.:
+		return null
+	var entry: Dictionary = _beam_finishes.get(socket, {})
+	if entry.get("serial") != serial:
+		if not finish:
+			finish = coating()
+		var mat := finish.duplicate() as ShaderMaterial
+		if not serial.is_empty():
+			var seed := identity.child("robot", "replacement", socket, serial)
+			var paint := Color(PAINTS[seed.child("enamel").random().below(PAINTS.size())])
+			mat.set_shader_parameter("enamel", Vector3(paint.r, paint.g, paint.b))
+			mat.set_shader_parameter("band_width", 9. + 5. * seed.child("band").random().below(4))
+		entry = {"serial": serial, "material": mat}
+		_beam_finishes[socket] = entry
+	if entry.get("wear") != wear:
+		entry.material.set_shader_parameter("oxidation", wear)
+		entry.wear = wear
+	return entry.material
+
+
+func hardware(key: String, p: Vector3, frame: Basis, stretch: Vector3, coating_override: ShaderMaterial = null):
 	if not finish:
 		finish = coating()
-	place(assembly(key + SUFFIX[level]), p, frame.scaled_local(stretch), finish)
+	place(assembly(key + SUFFIX[level]), p, frame.scaled_local(stretch), coating_override if coating_override else finish)
 
 
 func piston(g: Dictionary, arm: bool):
@@ -258,7 +288,8 @@ func carrier(body: Dictionary, w: float, length: float):
 				beam_between("sleeve", bulkhead + x * .07 + z * .032, piston_end, frame.x, .89 * u)
 
 
-func drive_limb(a: Vector3, b: Vector3, c: Vector3, arm: bool, s: float, g: Dictionary, state: String):
+func drive_limb(a: Vector3, b: Vector3, c: Vector3, arm: bool, s: float, g: Dictionary,
+		state: String, casing: ShaderMaterial):
 	var u := scale_unit
 	var style: String = machine.arm if arm else machine.leg
 	var beam: String = "boom" if style == "pylon" else style
@@ -271,8 +302,8 @@ func drive_limb(a: Vector3, b: Vector3, c: Vector3, arm: bool, s: float, g: Dict
 		# A ridge on each shin shelters the service cover from impacts.
 		var ridge: Vector3 = g.bottom.z * .049 * span
 		beam_between("boom", b.lerp(c, .17) + ridge, b.lerp(c, .83) + ridge, g.bottom.x, .87 * span)
-	hardware(beam, a, g.top, Vector3(span*s, g.prox/.30, span))
-	hardware(beam, b, g.bottom, Vector3(span*s, g.dist/.30, span))
+	hardware(beam, a, g.top, Vector3(span*s, g.prox/.30, span), casing)
+	hardware(beam, b, g.bottom, Vector3(span*s, g.dist/.30, span), casing)
 	joint(a, .082 if arm else .104, IRON)
 	joint(c, .06 if arm else .079, IRON)
 	if g.frame != "rotary":

@@ -35,6 +35,43 @@ An unreadable library blocks writes. An update or deletion requires
 confirmation. Loading or editing one entry leaves the other entries intact.
 The add-on has no dependency on the workshop or its local storage.
 
+## Physical condition
+
+The optional workshop preset entry stores initial inputs, changes,
+task seconds and the interrupted action when applicable. An absent entry
+selects the unmodified character. A preset restores the playhead paused.
+
+[Condition](../addons/btbodies/condition.gd) compiles independent tracks
+for the [supported fields](../addons/btbodies/README.md#physical-condition).
+A later edit starts at the sampled value of the preceding segment, even
+inside a ramp. The body checks socket availability against its original
+limbs. Unsupported properties, invalid times, nonfinite numbers, impossible
+joints and out-of-range normalized inputs fail before applying a pose.
+
+Training and weight modify the original seeded measurements and posture.
+Reconstruction uses the original build, pelvis and gait overrides, including
+the requested stride before its reach limit. Age enters the profile once.
+The existing adult limb lengths and foot dimensions survive a refit.
+Each instance owns its materials, wardrobe, state and motion clock.
+Only the matching cached skin geometry is shared.
+
+Effective fatigue is the input multiplied by `1.3 - 0.6 * endurance`,
+less recovery, clamped to 0–1. The greater of injury and 85% of lost
+coordination sets the affected side's strain. The greatest strain or 70%
+of wear sets the additional speed and load reduction. The human load
+estimate starts at `24 + 9 * muscle - 3 * age_response` kilograms.
+A powered machine starts from its available drive limits. These values
+are gameplay estimates. They do not predict medical or engineering limits.
+
+[Temporary pose changes](../addons/btbodies/condition_pose.gd) shift
+weight within the remaining reach, protect a free arm and alter breathing.
+The lift keeps the case and wrist targets. Grounded routes, turns,
+stairs, ladders and seats retain the solver's contact solution. The
+action clock follows the available rate. A disabled limb or excess load
+uses the same release policy as a socket change. A mechanical replacement
+derives its coating from the person's `robot/replacement` child, socket
+and ID. Repair preserves the ID unless a new one is supplied.
+
 ## Physical profiles
 
 [Profile](../addons/btbodies/profile.gd) resolves one set of

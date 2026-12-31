@@ -137,3 +137,20 @@ its own projected head height. A nearby face can therefore keep features
 that distant bodies omit. Robot and skull heads each have one level.
 See [head fitting](../spec/BEHAVIOR.md#head-and-neck) and
 [performance measurements](development.md#runtime-skinning).
+
+## Condition and refitting
+
+The [task timeline](../addons/btbodies/condition.gd) uses a separate
+track per field and socket. Reading a track starts at the latest applicable
+edit. The body retains its original rig, explicit inputs and baseline
+socket selections. A short-term sample changes only instance state,
+[pose corrections](../addons/btbodies/condition_pose.gd) and drive
+limits. The motion solver continues to own the contact targets.
+
+A [prepared fitting](../addons/btbodies/README.md#prepare-a-shape-change)
+holds the next rig, skin and fitted panels off the scene tree. It checks
+the owning body and current fit again at handoff. Discarding a fitting
+releases its unused nodes. The caller owns the next route and any new
+portrait. The [workshop editor](../examples/workshop/condition_editor.gd)
+rebuilds the preview at shape changes and stores the sequence alongside
+the original inputs so reverse scrubbing can restore them.

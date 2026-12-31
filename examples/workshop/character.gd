@@ -7,7 +7,7 @@ const Structure := BTBodies.Structure
 
 
 static func capture(app) -> Dictionary:
-	return {
+	var data := {
 		"world": app.world_seed, "person": app.identity, "form": app.FORMS[app.form],
 		"build": BTBodies.Build.find_key(app.build.selected - 1),
 		"pelvis": BTBodies.Pelvis.find_key(app.pelvis.selected), "traits": app.overrides,
@@ -19,7 +19,36 @@ static func capture(app) -> Dictionary:
 		"phase": app.phase, "cycles": app.cycles, "paused": app.paused, "slow": app.slow,
 		"detail": BTBodies.Detail.find_key(app.detail.selected),
 		"yaw": app.yaw, "zoom": app.zoom, "orbited": app.orbited,
-	}.duplicate(true)
+	}
+	if not app.condition_initial.is_empty() or not app.condition_changes.is_empty():
+		data.condition = {
+			"initial": app.condition_initial, "changes": app.condition_changes,
+			"seconds": app.condition_seconds,
+		}
+		if app.condition_task >= 0:
+			data.condition.resume = app.motion.get_item_text(app.condition_task)
+	return data.duplicate(true)
+
+
+static func condition_end(changes: Array) -> float:
+	var end := 0.
+	for change: Dictionary in changes:
+		end = maxf(end, change.time + change.get("duration", 0.))
+	return end
+
+
+static func condition_error(timeline: BTBodies.Condition, changes: Array, limbs: Dictionary) -> String:
+	if not timeline.error.is_empty():
+		return timeline.error
+	var times := [0.]
+	for change: Dictionary in changes:
+		times.append(change.time)
+		times.append(change.time + change.get("duration", 0.))
+	for seconds in times:
+		var error: String = BTBodies.Condition.resolve(limbs, timeline.sample(seconds)).get("error", "")
+		if not error.is_empty():
+			return error
+	return ""
 
 
 static func number(value: Variant, low := -INF, high := INF) -> bool:
@@ -74,7 +103,20 @@ static func validate(app, data: Dictionary) -> String:
 		limbs = Structure.change(limbs, key, limb.kind, limb.state)
 		if limbs.is_empty():
 			return "Unknown limb construction or state."
-	if data.get("motion") != "Park" and (not app.ACTIONS.has(data.get("motion")) or not Structure.supports(limbs, app.ACTIONS[data.motion])):
+	var state: Variant = data.get("condition", {"initial": {}, "changes": [], "seconds": 0.})
+	if state is not Dictionary or state.get("initial") is not Dictionary or state.get("changes") is not Array:
+		return "Invalid condition settings."
+	var timeline := BTBodies.Condition.new(state.initial, state.changes)
+	var error := condition_error(timeline, state.changes, limbs)
+	if not error.is_empty():
+		return error
+	if not number(state.get("seconds"), 0., condition_end(state.changes)):
+		return "Invalid condition playhead."
+	if state.has("resume") and not app.ACTIONS.has(state.resume):
+		return "Unknown action to resume."
+	data.condition = state
+	var effective := BTBodies.Condition.resolve(limbs, timeline.sample(state.seconds))
+	if data.get("motion") != "Park" and (not app.ACTIONS.has(data.get("motion")) or not Structure.supports(effective.limbs, app.ACTIONS[data.motion])):
 		return "The selected action needs working limbs."
 	if data.get("recipe") not in BTBodies.Outfit.RECIPES:
 		return "Unknown outfit."
@@ -103,6 +145,13 @@ static func restore(app, saved: Dictionary) -> String:
 	app.pelvis.select(BTBodies.Pelvis[data.pelvis])
 	app.overrides = data.traits
 	app.head_edits = data.head
+	app.condition_initial = data.condition.initial
+	app.condition_changes = data.condition.changes
+	app.condition_timeline = BTBodies.Condition.new(data.condition.initial, data.condition.changes)
+	app.condition_seconds = data.condition.seconds
+	app.condition_sample = app.condition_timeline.sample(app.condition_seconds)
+	app.condition_running = false
+	app.condition_task = -1
 	app.structure.frame = data.machine
 	app.structure.edits = data.limbs
 	app.outfits.recipe.select(BTBodies.Outfit.RECIPES.find(data.recipe))
@@ -113,6 +162,8 @@ static func restore(app, saved: Dictionary) -> String:
 	for i in app.motion.item_count:
 		if app.motion.get_item_text(i) == data.motion:
 			app.motion.select(i)
+		if app.motion.get_item_text(i) == data.condition.get("resume", ""):
+			app.condition_task = i
 	app.phase = data.phase
 	app.cycles = data.cycles
 	app.paused = data.paused

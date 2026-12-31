@@ -67,6 +67,7 @@ func apply(pose: Dictionary, phase: float, show_neck: bool, unit: float):
 		data.action.apply(material, joints, pose)
 	else:
 		material.set_shader_parameter("action_row", 0)
+		material.set_shader_parameter("cycle_breath", pose.get("breath", 0.))
 		var at := Binding.coordinates(phase, pose.has("box"))
 		material.set_shader_parameter("keys", Binding.keys(at))
 		material.set_shader_parameter("weights", Binding.weights(at))

@@ -566,3 +566,32 @@ and release. The optional `--width 960` reduces the 16:9 viewport
 for software trials. Keep dimensions, warm-up and frame counts matched.
 The crowd stays in place and samples independently timed poses, props
 and optional portraits. The timing excludes capture and support meshes.
+
+## Condition review
+
+Run the [cast driver](../tools/condition_cast.gd) in a graphical session.
+Use the same script and dependency revisions in an isolated checkout of
+`6321faa` for the first command. Run the other commands on the current
+checkout. Set `OUT` to an absolute path outside the project.
+
+```sh
+godot --audio-driver Dummy --script tools/condition_cast.gd -- "$OUT" baseline
+godot --audio-driver Dummy --script tools/condition_cast.gd -- "$OUT" age task service
+godot --audio-driver Dummy --script tools/condition_film.gd -- "$OUT/frames"
+ffmpeg -framerate 24 -i "$OUT/frames/cycle-%03d.png" -pix_fmt yuv420p "$OUT/cycles.mp4"
+ffmpeg -framerate 24 -i "$OUT/frames/deck-%03d.png" -pix_fmt yuv420p "$OUT/deck.mp4"
+```
+
+Each directory has 25 JSON records and matched walk and lift frames.
+Compare the baseline with rest before judging changes. Keep grooming
+fixed at 23, 48 and 77, then compare the training and weight samples with
+age 48. Check the wrists of port/11 at full scale. The [film](../tools/condition_film.gd)
+shows the same elapsed seconds in both views. The boots and contact
+frames sample the same instant in the recorded deck motion.
+
+Repeat [crowd measurements](#runtime-skinning) with `--condition` for
+per-instance fatigue and drive wear. Use `--shared` on both sides to
+repeat four identities with shared skin geometry, separate portraits and
+independent animation times. Use distinct identities for cold generation measurements.
+The package check covers [state and refits](../tests/check_condition.gd),
+[contacts](../tests/check_condition_pose.gd) and [preset replay](../tests/check_condition_workshop.gd).

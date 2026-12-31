@@ -28,7 +28,7 @@ func label(x: int, y: int, words: String, color: Color) -> Label:
 	return l
 
 
-func build():
+func build(titles := ["01    Stationary deck", "02    Moving deck"]):
 	root.content_scale_size = Vector2i(880, 570)
 	root.size = root.content_scale_size
 	var bg := ColorRect.new()
@@ -38,7 +38,7 @@ func build():
 	caption = label(12, 535, "", Color("e4ecef"))
 	for i in 2:
 		var x := 12 + i * (PANEL.x + 8)
-		label(x, 12, ["01    Stationary deck", "02    Moving deck"][i], Color("81dfcc") if i else Color("f5c481"))
+		label(x, 12, titles[i], Color("81dfcc") if i else Color("f5c481"))
 		var panel := SubViewportContainer.new()
 		panel.position = Vector2(x, 46)
 		root.add_child(panel)

@@ -1,5 +1,29 @@
 # Workshop
 
+## Physical condition
+
+Select **Condition** above the preview. Choose **Load a demo** to try
+aging, training and weight, exertion and recovery, injury and prosthetic
+fitting, or machine service. Use **Human** for age and clothing changes.
+Choose a robot with a purpose to see drive limits during service.
+
+1. Select **Baseline** to edit the starting state, or **Add change** to
+   insert a change. Set the time and ramp length in seconds and press
+   **Set time**. Changes at the same instant follow their list order.
+2. Select **Whole Body** or a limb, then a field. Use **Set** to record
+   the value and **Clear** to remove just that edit. Removing a change
+   leaves the other times intact.
+3. Drag the timeline or use **Start**, **Play** and **End**. Pause the
+   action separately to inspect one pose through the changes. Watch the
+   stride, available actions, capacity and limiting side under the editor.
+   Shape changes can pause the preview while the new skin and outfit load.
+4. Use **Copy example** for the sequence and current sample. A
+   [character preset](#character-presets) records both clocks and the
+   original profile. **Reset timeline** restores the unmodified character.
+
+See the [condition controls](../addons/btbodies/README.md#physical-condition)
+for ranges and the distinction between task seconds and age.
+
 ## Body motion
 
 The two figures in **Compare** share identity, build, profile and phase. Enter a

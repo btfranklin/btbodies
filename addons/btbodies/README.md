@@ -399,6 +399,71 @@ age, set `controls.age_years = body.rig.profile.values.age_years` on a
 `BTFaces.Controls` instance before generating the portrait. A custom
 head remains under the caller's control.
 
+## Physical condition
+
+Use `body.set_condition(state)` for an absolute snapshot. Use
+`BTBodies.Condition` when several changes share a task clock. The game
+owns that clock and decides when a person ages, rests or receives care.
+
+```gdscript
+var task := BTBodies.Condition.new({"age_years": 48., "endurance": .7}, [
+    {"time": 2., "duration": 4., "effort": .9, "fatigue": .8},
+    {"time": 5., "limbs": {"left_arm": {"joint": "elbow", "injury": .55}}},
+    {"time": 9., "duration": 3., "recovery": .8,
+        "limbs": {"left_arm": {"injury": .1}}},
+])
+if task.error.is_empty() and body.set_condition(task.sample(6.)):
+    print(body.condition_limits())
+    body.walk()
+```
+
+Supply changes in ascending order of nonnegative seconds. Ties use input
+order. Each change edits only the named properties, including individual
+properties on a socket. A positive `duration` interpolates numeric task
+values from the value at that instant. Age, training, weight and strings
+switch at the start. Sample again at any time, including an earlier time.
+Check `task.error` before sampling. Invalid or negative times yield `{}`,
+which resets the body to its original profile and socket choices.
+
+| Field | Meaning |
+| --- | --- |
+| `age_years` | Absolute age clamped to 18–85. Omit for the original age. Pass `body.condition_limits().age_years` to the portrait generator when rebuilding a head. |
+| `training`, `weight` | Offsets from −1 to 1 for disuse through training and weight loss through gain. Neutral is zero. |
+| `effort`, `fatigue`, `endurance`, `recovery` | Values from 0 to 1. Effort affects breathing. Endurance moderates fatigue. Recovery subtracts from it. Endurance defaults to 0.5 and the others to zero. |
+| `limbs` | Map each affected socket to a partial edit. Use `left_arm`, `right_arm`, `left_leg` or `right_leg`. |
+| `joint`, `injury` | Shoulder, elbow, wrist or hand for an arm. Hip, knee, ankle or foot for a leg. Use lowercase names. Injury runs from 0 to 1. At 1 the joint loses function. |
+| `kind`, `state` | The same values as [set_limb](#replace-a-limb). Specify both when restoring a missing limb. |
+| `replacement`, `coordination`, `wear` | A nonempty component ID, coordination from 0 to 1 (default 1) and wear from 0 to 1 (default 0). Choose `mechanical` for a prosthesis. Keep the ID stable through rehabilitation or repair. |
+
+Read `body.condition` for a copy of the current input. Check
+`body.condition_limits()` for effective age, fatigue, speed, capacity in
+kilograms and the limiting factor. Check `body.supports(action)` before
+starting an action. A required contact or payload failure parks the actor
+and emits `support_lost` with the last held prop frame. Let the game take
+over the case. Scrubbing the condition alone cannot resume an interrupted
+activity. Restore the plan and its time explicitly.
+
+Use `body.motion_duration()` and `body.seek_motion(fraction)` to play a
+cycle or route at the current rate. `seek_time` takes authored plan seconds.
+A direct sample changes the condition at the current pose. It does not
+integrate historical speed changes. Save the action clock separately if
+the game changes the rate during a task.
+
+### Prepare a shape change
+
+Build a new shape between activities. To spread work across loading and
+handoff, call `var fit := body.prepare_condition(state)` on the main thread
+while the old outfit is visible. Check for an empty result and read
+`body.last_error` on failure. Finish the current task, park the body and
+call `body.apply_condition(fit)`. The fitting belongs to one body and can
+be applied once. Discard and prepare again after changing the rig, sockets
+or outfit. Create the next activity with the new `body.rig`.
+
+For a loss of grip during loading, apply the injury immediately with
+the current shape values. Prepare the later fitting with any lasting
+injury included. Keep the attached head or replace it with a matching
+portrait at the handoff. BTBodies has no dependency on a head generator.
+
 ## Human bodies
 
 Use the same generator for preparation and creation. This example
