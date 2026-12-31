@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/39b4b2b18454759a489d85714b796b95c63290c9.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c48773aed583a8094650f057e7b5cdc33c0155c8.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with articulated skulls and machined robot heads](https://github.com/btfranklin/btfaces/commit/39b4b2b18454759a489d85714b796b95c63290c9)
+[revision with child and adolescent portraits](https://github.com/btfranklin/btfaces/commit/c48773aed583a8094650f057e7b5cdc33c0155c8)
 by hashing the extracted add-on files. It preserves installed copies.
-An existing BTFaces installation needs `BTFaces.Articulated`, `skin_color` and
-`fit_neck`. If setup reports an older copy, move `addons/btfaces` outside
+An existing BTFaces installation needs portraits from age 6,
+`BTFaces.Articulated`, `skin_color` and `fit_neck`. If setup reports an older copy, move `addons/btfaces` outside
 the project and rerun `python3 tools/setup.py`. This keeps any edits
 in the old copy safe.
 Keep the MIT licenses and ICT credits in `addons/btfaces` when sharing

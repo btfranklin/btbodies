@@ -415,8 +415,7 @@ speeds can cover different distances as the duration of each step changes.
 ## Physical profiles
 
 Pass an optional dictionary to change individual traits. Unknown names,
-non-numeric values and non-finite numbers reject the request. Adult age
-accepts 18 to 85 years. For other controls use −1 to +1. Zero selects
+non-numeric values and non-finite numbers reject the request. Age accepts 6 to 85 years, including fractions. For other controls use −1 to +1. Zero selects
 the reference value. Omit a key to keep that person's seeded choice.
 
 ```gdscript
@@ -454,6 +453,35 @@ age, set `controls.age_years = body.rig.profile.values.age_years` on a
 `BTFaces.Controls` instance before generating the portrait. A custom
 head remains under the caller's control.
 
+### Childhood and adolescence
+
+Set `age_years` explicitly for ages 6–17. Omitting it generates an adult.
+Keep the seed and build fixed to grow the same character. A balanced
+build stands about 116 cm at 6 and reaches 174 cm at 18. Younger
+characters have shorter legs relative to the torso, shorter strides
+and quicker steps. The pelvis choices share the same geometry and gait
+through 13. Adult traits emerge gradually between 13 and 18.
+
+```gdscript
+var person := Seedpath.create(2857927792).child("person", "port/11")
+var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN,
+    BTBodies.Build.BALANCED, BTBodies.Pelvis.GENERATED, {"age_years": 9})
+body.dress("fitted")
+var controls := BTFaces.Controls.new()
+controls.age_years = body.rig.profile.values.age_years
+var head := BTFaces.new().generate_portrait(person, controls)
+body.skin_color = head.skin_color
+body.attach_head(head)
+add_child(body)
+body.walk()
+```
+
+The portrait lines are optional. Use a BTFaces build with a minimum age
+of 6. BTBodies sizes the head and fits the collar. BTFaces shapes the
+features and selects grooming. Apply age changes while parked and
+regenerate the portrait at the new age. Detach the previous head before
+attaching its replacement. The outfit refits with the body.
+
 ## Physical condition
 
 Use `body.set_condition(state)` for an absolute snapshot. Use
@@ -482,7 +510,7 @@ which resets the body to its original profile and socket choices.
 
 | Field | Meaning |
 | --- | --- |
-| `age_years` | Absolute age clamped to 18–85. Omit for the original age. Pass `body.condition_limits().age_years` to the portrait generator when rebuilding a head. |
+| `age_years` | Absolute age clamped to 6–85. Omit for the original age. Pass `body.condition_limits().age_years` to the portrait generator when rebuilding a head. |
 | `training`, `weight` | Offsets from −1 to 1 for disuse through training and weight loss through gain. Neutral is zero. |
 | `effort`, `fatigue`, `endurance`, `recovery` | Values from 0 to 1. Effort affects breathing. Endurance moderates fatigue. Recovery subtracts from it. Endurance defaults to 0.5 and the others to zero. |
 | `limbs` | Map each affected socket to a partial edit. Use `left_arm`, `right_arm`, `left_leg` or `right_leg`. |
@@ -657,7 +685,7 @@ Animate its children for expressions or moving parts.
    at attachment. Keep **Top Level** off for the root and marker.
 3. Pass the unparented root to the body. The optional positive size
    multiplier scales the head about the eyes. The body already scales
-   it by `body.rig.height / 1.74`.
+   it by `body.rig.height / 1.74 * body.rig.profile.head_scale`.
 
 ```gdscript
 var head := preload("res://my_head.tscn").instantiate() as Node3D
@@ -717,7 +745,9 @@ Human portraits from BTFaces implement this interface. The full-body
 workshop uses this identity and head size.
 
 ```gdscript
-var portrait := BTFaces.new().generate_portrait(body.rig.identity)
+var controls := BTFaces.Controls.new()
+controls.age_years = body.rig.profile.values.age_years
+var portrait := BTFaces.new().generate_portrait(body.rig.identity, controls)
 # Optional during loading, when the camera will change distances.
 portrait.prewarm_levels()
 body.skin_color = portrait.skin_color

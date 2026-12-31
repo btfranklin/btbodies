@@ -29,6 +29,11 @@ func _initialize():
 		check_attachment(extreme)
 		check_portrait(extreme)
 		extreme.free()
+	for years in [6., 13., 15.5, 17.]:
+		var child := generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
+			BTBodies.Pelvis.GENERATED, {"age_years": years})
+		check_portrait(child)
+		child.free()
 	var body := generator.generate(person)
 	check_ownership(body)
 	check_rigid_heads(body)
@@ -128,13 +133,25 @@ func check_rigid_heads(body: BTBodies.Body):
 
 
 func check_portrait(body: BTBodies.Body):
-	var face := BTFaces.new().generate_portrait(body.rig.identity)
+	var traits := BTFaces.Controls.new()
+	traits.age_years = body.rig.profile.values.age_years
+	var faces := BTFaces.new()
+	assert(faces.get_traits(body.rig.identity, traits).age_years == traits.age_years)
+	var face := faces.generate_portrait(body.rig.identity, traits)
 	assert(body.attach_head(face, .91))
 	body.lift()
 	body.seek(.47)
 	var material: ShaderMaterial = face.get_active_material(0)
 	var rim: Transform3D = face.transform * material.get_shader_parameter("collar")
 	assert(rim.origin.is_equal_approx(Attachment.collar(body.pose).origin))
+	var radii: Vector2 = material.get_shader_parameter("collar_radii")
+	assert((radii * face.scale.x).is_equal_approx(body.rig.profile.measurements.collar_radii))
+	assert(body.walk() and body.seek(.29))
+	for level in 4:
+		face.set_detail(level)
+		material = face.get_active_material(0)
+		rim = face.transform * material.get_shader_parameter("collar")
+		assert(rim.origin.is_equal_approx(Attachment.collar(body.pose).origin))
 	assert(body.detach_head() == face)
 	assert(material.get_shader_parameter("collar_radii") == Vector2.ZERO)
 	face.free()

@@ -292,7 +292,14 @@ use the [support API](../addons/btbodies/README.md#moving-supports).
 Choose **Proportions** in Body motion. Select a trait, read its seeded
 value and drag the slider or type a number. **Apply to body** rebuilds
 both figures. Use **Reset trait** or **Reset all** to return to the seed.
-Cancel discards the pending edits. Explicit age also applies to the portrait.
+Cancel discards the pending edits.
+
+Choose **Human** and set **Age** to a value from 6 to 85 years. Read the
+nominal height beside the seeded age. Try 6, 9, 13, 15 and 18 on one ID.
+The workshop passes the same age to BTFaces. Use a copy that accepts
+ages from 6 for child portraits. The pelvis choices share one stance
+through 13 and diverge gradually through 18. Individual movement
+preferences still apply at every age.
 
 To compare walks, pause partway through a step and change **Pelvis**.
 Look at the distance between the knees and the angle of the hips. Then

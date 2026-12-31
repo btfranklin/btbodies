@@ -46,7 +46,8 @@ static func collar(pose: Dictionary) -> Transform3D:
 static func eyes(pose: Dictionary, unit: float) -> Transform3D:
 	var pitch: float = .16 + pose.chest.y.z * .37 if pose.has("box") else 0.
 	var look: Basis = pose.get("look", Basis(Vector3.RIGHT, pitch))
-	return Transform3D(look * Basis(Vector3.UP, PI), pose.skull + look * EYES * unit)
+	var scale := unit * float(pose.get("head_scale", 1.))
+	return Transform3D(look * Basis(Vector3.UP, PI), pose.skull + look * EYES * scale)
 
 
 func skin_color(fallback: Color) -> Color:
@@ -56,7 +57,8 @@ func skin_color(fallback: Color) -> Color:
 
 ## Returns true when the head supplies the upper neck for this pose.
 func apply(pose: Dictionary, unit: float) -> bool:
-	var scale := _size * unit
+	var size := _size * float(pose.get("head_scale", 1.))
+	var scale := size * unit
 	var target := eyes(pose, unit).scaled_local(Vector3.ONE * scale)
 	node.transform = target * _from_anchor
 	if node.has_method("fit_neck"):
@@ -64,7 +66,7 @@ func apply(pose: Dictionary, unit: float) -> bool:
 		# from the axes and express the two radii in local metres instead.
 		var rim := collar(pose).rotated_local(Vector3.UP, PI)
 		var opening := node.transform.affine_inverse() * rim
-		return node.call("fit_neck", opening.orthonormalized(), RADII * float(pose.get("neck_scale", 1.)) / _size)
+		return node.call("fit_neck", opening.orthonormalized(), RADII * float(pose.get("neck_scale", 1.)) / size)
 	return false
 
 

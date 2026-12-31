@@ -71,7 +71,7 @@ func _record(patch: Dictionary, time: float, duration: float, socket := ""):
 			return
 		else:
 			if key == "age_years":
-				value = clampf(value, 18., 85.)
+				value = clampf(value, Motion.Profile.MIN_AGE, Motion.Profile.MAX_AGE)
 			var track: Array = _tracks.get_or_add([socket, key], [])
 			var span := 0. if key in SHAPE or value is String else duration
 			var start = _at(track.back(), time) if track else DEFAULTS.get(key, 0.)

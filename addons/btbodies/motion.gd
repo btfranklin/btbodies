@@ -65,30 +65,32 @@ func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overri
 	seed = person.child("body")
 	profile = Profile.new(person, overrides)
 	var v := profile.values
-	height = shape[1]
-	legs = height * shape[2]
+	height = profile.stature(shape[1])
+	var youth := profile.youth
+	legs = height * lerpf(shape[2], .436, .82 * youth)
 	thigh = legs * (.505 + variation("femur") * .012)
 	shin = legs - thigh
-	span = height * shape[3] * (1. + .105 * v.shoulder_breadth)
+	var breadth := lerpf(.26, 1., profile.maturity)
+	span = height * lerpf(.192, shape[3], breadth) * (1. + .105 * breadth * v.shoulder_breadth)
 	# Let a larger upper arm pass the side of the chest on narrow builds.
 	# Bring the forearm back in to keep the hand near its usual track.
 	var half_span := span * 870. / height
 	arm_clearance = smoothstep(1.10, 1.30, profile.upper_arm) * smoothstep(190., 156., half_span)
 	# Overlapping proportions, with the same individual variation in each preset.
 	var bias: float = [0., -.005, .005][pelvis]
-	width = height * (.105 + bias + .008 * v.pelvis)
+	width = height * (.105 - .006 * youth + (bias + .008 * v.pelvis) * profile.maturity)
 	# Feet fall closer to the midline than the sockets. Let the femur
 	# take up most of a change in span while the stance foot stays planted.
-	track = height * (.067 + .010 * v.step_width) + .25 * (width - height * .105)
+	track = height * (.067 + .010 * v.step_width + .008 * youth) + .25 * (width - height * .105)
 	transfer = .167 + .039 * v.weight_transfer
 	roll_amplitude = atan2(.5 * (width - track), thigh) * (.72 + .10 * v.weight_transfer)
 	forward_lean = .042 + .042 * v.posture + .043 * profile.age
 	head_lean = .18 + .126 * v.head_carriage + .07 * profile.age
-	arm = height * (.34 + .012 * variation("arm"))
+	arm = height * (.34 - .012 * youth + .012 * variation("arm"))
 	foot = height * FOOT_LENGTH * profile.foot_length
-	trunk = height * .775 - legs
+	trunk = height * (.775 - .014 * youth) - legs
 	stride = profile.resolve_stride(legs, foot * ANKLE_OFFSET)
-	period = 1.08 * sqrt(legs / .83) * (1. - .11 * v.cadence + .045 * profile.age)
+	period = 1.08 * sqrt(legs / .83) * (1. - .11 * v.cadence + .045 * profile.age - .045 * youth)
 	swing = 1. + .23 * v.arm_swing - .10 * profile.age
 	profile.measurements = {
 		"height": height, "shoulder_span": span, "hip_span": width,
@@ -328,7 +330,7 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 		pos += b.y * trunk * .2
 		back.append(pos)
 	var neck := pos + Vector3(0., cos(lean + head_lean), sin(lean + head_lean)) * height * .046
-	var skull := neck + Vector3(0., .061, .016) * height
+	var skull := neck + Vector3(0., .061, .016) * height * profile.head_scale
 	# The chest drives the shoulder girdle independently of either socket.
 	var axis := (Basis(UP, twist) * Basis(FORWARD, roll)).x
 	var up: Vector3 = (pos - back[2]).normalized()
@@ -337,6 +339,7 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 		"chest": Basis(up.cross(front), up, front),
 		"span": span,
 		"neck_scale": profile.neck,
+		"head_scale": profile.head_scale,
 		"rib_depth": profile.ribs.y,
 		"pelvis": pelvis,
 		"back": back,
@@ -391,7 +394,7 @@ func lift(cycle: float) -> Dictionary:
 	var case_pos := Vector3(0., .43 + .535 * rise, .445 - .141 * extension) * size
 	body.box = case_pos
 	body.neck = body.collar + Vector3(0, cos(.5 * lean), sin(.5 * lean)) * height * .046
-	body.skull = body.neck + Vector3(0, .060, .025 + .035 * (head_lean - .18)) * height
+	body.skull = body.neck + Vector3(0, .060, .025 + .035 * (head_lean - .18)) * height * profile.head_scale
 	# Both grips share a height and depth in the leaning chest frame.
 	var reach: Vector3 = (
 		body.chest.transposed() * (case_pos + UP * Grip.CENTER.y * .001 * size - body.collar)

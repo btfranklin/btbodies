@@ -31,7 +31,8 @@ func check_timeline():
 	assert(is_equal_approx(result.fatigue, .3) and is_equal_approx(result.effort, .6))
 	assert(result.limbs.left_arm == {"joint": "hand", "injury": .45})
 	assert(track.sample(3.).age_years == 71. and track.sample(2.).age_years == 85.)
-	assert(track.sample(0.).age_years == 18.)
+	assert(track.sample(0.).age_years == 15.)
+	assert(Condition.new({"age_years": 4.}).sample(0.).age_years == 6.)
 	for hz in [30, 60, 120]:
 		for i in 4 * hz:
 			track.sample(float(i) / hz)
@@ -163,5 +164,19 @@ func check_refit():
 	assert(a.wardrobe.rig == a.rig and a.tailoring.pattern == 12 and a.outfit.scarf)
 	assert(a.wardrobe.measurements.collar_radii == a.rig.profile.measurements.collar_radii)
 	assert(a.set_condition({}) and a.rig == original and a.human.data == b.human.data)
+	var head := Node3D.new()
+	assert(a.attach_head(head))
+	var adult_size := head.scale.x
+	var capacity: float = a.condition_limits().capacity_kg
+	assert(a.set_condition({"age_years": 6.}))
+	assert(a.rig.height < original.height and a.wardrobe.measurements.height == a.rig.height)
+	assert(a.human.data != b.human.data and a.outfit.scarf and a.tailoring.pattern == 12)
+	assert(head.scale.x < adult_size and head.scale.x / a.rig.height > adult_size / original.height)
+	assert(a.condition_limits().capacity_kg < capacity)
+	for level in [BTBodies.Detail.CLOSE, BTBodies.Detail.MEDIUM, BTBodies.Detail.FAR]:
+		assert(a.set_detail(level) and a.lift(1.) and a.seek(.32))
+		assert(a.active_detail == level and head.transform.is_finite())
+	a.park()
+	assert(a.set_condition({}) and a.rig == original and is_equal_approx(head.scale.x, adult_size))
 	a.free()
 	b.free()

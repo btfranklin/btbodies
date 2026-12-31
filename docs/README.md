@@ -11,6 +11,7 @@ and limits of the current implementation.
 | Task | Game code | Workshop | How it works |
 | --- | --- | --- | --- |
 | Save and edit a complete character | [Identity and motion](../spec/BEHAVIOR.md#identity-and-motion) | [Character presets](workshop.md#character-presets) and [head settings](workshop.md#head-settings) | [Preset storage](../spec/BEHAVIOR.md#workshop-presets) |
+| Generate a child or teenager | [Childhood and adolescence](../addons/btbodies/README.md#childhood-and-adolescence) | [Age and height](workshop.md#proportions) | [Growth](../spec/BEHAVIOR.md#physical-profiles) |
 | Age a character, recover or repair a limb | [Condition samples](../addons/btbodies/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
 | Direct timing and carriage | [Movement personalities](../addons/btbodies/README.md#movement-personalities) | [Personality](workshop.md#movement-personalities) | [Movement and contact rules](../spec/BEHAVIOR.md#movement-personalities) |
 | Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |

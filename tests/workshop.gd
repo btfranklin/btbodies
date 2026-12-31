@@ -210,6 +210,9 @@ func check_profile_editor(app):
 	assert(editor.draft == {"shoulder_breadth": .76})
 	assert(editor.readout.text.contains("Shoulder span"))
 	editor.traits.item_selected.emit(age)
+	editor.slider.value = 6.5
+	assert(editor.draft.age_years == 6.5)
+	assert(preload("res://examples/workshop/heads.gd").controls({}, editor.draft.age_years).age_years == 6.5)
 	editor.number.value = 95.
 	assert(editor.readout.text.contains("Limited to 85"))
 	assert(app.bodies[0] == source and not editor.apply.disabled)

@@ -302,7 +302,8 @@ func condition_limits() -> Dictionary:
 	var p := rig.profile
 	result.age_years = p.values.age_years
 	var power := machine_limits() if _powered() else {}
-	result.capacity_kg = power.get("capacity_kg", (24. + 9. * p.muscle - 3. * p.age) * _limits.capacity)
+	var capacity := (24. + 9. * p.muscle - 3. * p.age) * (1. - .78 * p.youth)
+	result.capacity_kg = power.get("capacity_kg", capacity * _limits.capacity)
 	if not supports("lift"):
 		result.capacity_kg = 0.
 	result.speed = _rate()

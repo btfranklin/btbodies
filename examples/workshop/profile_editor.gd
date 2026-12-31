@@ -90,9 +90,9 @@ func refresh():
 	var profile: BTBodies.Profile = resolve.call(draft)
 	var years := key == "age_years"
 	for field: Range in [slider, number]:
-		field.min_value = 18. if years else -1.
-		field.max_value = 85. if years else 1.
-		field.step = 1. if years else .01
+		field.min_value = BTBodies.Profile.MIN_AGE if years else -1.
+		field.max_value = BTBodies.Profile.MAX_AGE if years else 1.
+		field.step = .1 if years else .01
 	slider.set_value_no_signal(profile.values[key])
 	number.value = draft.get(key, profile.values[key])
 	title.text = trait_label(key)
@@ -101,6 +101,8 @@ func refresh():
 		readout.text += "\nRequested %s  ·  Limited to %s" % [
 			display_value(key, profile.limited[key]), display_value(key, profile.values[key])
 		]
+	elif years:
+		readout.text += "\nHeight   %.1f cm" % (profile.measurements.height * 100.)
 	elif MEASURES.has(key):
 		var measure: Array = MEASURES[key]
 		var value: float = profile.measurements[measure[0]]

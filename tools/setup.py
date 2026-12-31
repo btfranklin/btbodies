@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import io
+import re
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
 # The head generators are in BTFaces source ahead of its first release.
-REVISION = "39b4b2b18454759a489d85714b796b95c63290c9"
+REVISION = "c48773aed583a8094650f057e7b5cdc33c0155c8"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "6be12dac6ca4543e66733642cb5d78f05eab8c404df257ed233e5b8a0465f49e"
+FACES_SHA256 = "036429e630d23ded2b8fb3f7046f41ebe260f426b58af3407d783c78daed1627"
 
 
 def addon_digest(folder):
@@ -31,11 +32,14 @@ def addon_digest(folder):
 def install(name, script, url, archive):
     target = ROOT / "addons" / name
     if (target / script).is_file():
-        if name == "btfaces" and "const Articulated " not in (target / script).read_text():
-            raise SystemExit(
-                "The workshop needs BTFaces with articulated skulls and robot heads. "
-                "Move addons/btfaces outside the project and rerun setup to install it."
-            )
+        if name == "btfaces":
+            source = (target / script).read_text()
+            age = re.search(r'"age_years"\s*:\s*\[\s*(\d+(?:\.\d+)?)', source)
+            if "const Articulated " not in source or not age or float(age[1]) > 6:
+                raise SystemExit(
+                    "The workshop needs BTFaces with portraits from age 6 and articulated heads. "
+                    "Move addons/btfaces outside the project and rerun setup to install it."
+                )
         print(f"Using existing {name}.")
         return
     if target.exists():

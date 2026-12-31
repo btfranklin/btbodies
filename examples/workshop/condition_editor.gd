@@ -333,8 +333,8 @@ func refresh_field():
 	if identifier.visible:
 		identifier.text = "" if value == null else value
 	elif amount.visible:
-		amount.min_value = 18. if key == "age_years" else (-1. if key in ["training", "weight"] else 0.)
-		amount.max_value = 85. if key == "age_years" else 1.
+		amount.min_value = BTBodies.Profile.MIN_AGE if key == "age_years" else (-1. if key in ["training", "weight"] else 0.)
+		amount.max_value = BTBodies.Profile.MAX_AGE if key == "age_years" else 1.
 		amount.step = .1 if key == "age_years" else .01
 		var default := 0.
 		if key == "age_years" and not workshop.bodies.is_empty():

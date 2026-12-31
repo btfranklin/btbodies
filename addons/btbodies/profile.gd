@@ -1,6 +1,8 @@
 extends RefCounted
 ## Independent artist controls. Resolve the anatomical relationships once,
 ## before posing either the rig or its surface.
+const MIN_AGE := 6.
+const MAX_AGE := 85.
 const KEYS := [
 	"age_years", "muscle", "body_fat", "shoulder_breadth", "shoulder_slope",
 	"rib_depth", "rib_width", "chest_fullness", "waist", "abdomen", "pelvis",
@@ -12,6 +14,9 @@ const KEYS := [
 var values := {}
 var limited := {}
 var age: float
+var youth: float
+var maturity: float
+var head_scale: float
 var muscle: float
 var fat: float
 var ribs: Vector2
@@ -61,12 +66,15 @@ func _init(person: Seedpath.Seed, overrides: Dictionary):
 		elif key == "cadence":
 			initial = -initial
 		var value: float = overrides.get(key, initial)
-		var resolved := clampf(value, 18., 85.) if years else clampf(value, -1., 1.)
+		var resolved := clampf(value, MIN_AGE, MAX_AGE) if years else clampf(value, -1., 1.)
 		if value != resolved:
 			limited[key] = value
 		values[key] = resolved
 
-	age = smoothstep(37., 85., values.age_years)
+	age = smoothstep(37., MAX_AGE, values.age_years)
+	youth = smoothstep(18., MIN_AGE, values.age_years)
+	maturity = smoothstep(13., 18., values.age_years)
+	head_scale = 1. + .10 * youth
 	muscle = values.muscle * .91 - age * .09
 	fat = values.body_fat
 	ribs = Vector2(1. + .08 * values.rib_width + .038 * muscle + .045 * fat,
@@ -86,13 +94,36 @@ func _init(person: Seedpath.Seed, overrides: Dictionary):
 	foot_length = 1. + .065 * values.foot_length
 	foot_breadth = 1. + .09 * values.foot_breadth
 	shoulder_drop = 13. * values.shoulder_slope + 4. * age
+	# Adult build traits emerge gradually. Keep the original seeded
+	# controls intact so a refit can grow into the same adult shape.
+	if youth > 0.:
+		muscle *= .28 + .72 * maturity
+		ribs = ribs.lerp(Vector2(.98, .95), .55 * (1. - maturity))
+		waist = lerpf(waist, 1.04, .66 * (1. - maturity))
+		abdomen *= 1. - .62 * youth
+		hips *= maturity
+		chest *= maturity
+		upper_arm = lerpf(upper_arm, .86, .65 * youth)
+		forearm = lerpf(forearm, .91, .60 * youth)
+		thigh = lerpf(thigh, .87, .64 * youth)
+		calf = lerpf(calf, .91, .55 * youth)
+		neck = lerpf(neck, .94, .50 * youth)
+		foot_length *= 1. + .035 * youth
 	# Reserve space on the outer thigh for the widest descending knuckles.
 	hand_clearance = .078 + maxf(0., .05 * (thigh - 1.) + .055 * hips + .012 * (palm - 1.))
 
 
+func stature(adult: float) -> float:
+	# The shorter and taller builds start closer together. Growth slows
+	# toward the adult endpoint, including for fractional ages.
+	var remaining := maxf(0., (18. - values.age_years) / (18. - MIN_AGE))
+	var at_six := 1.16 + .42 * (adult - 1.74)
+	return lerpf(adult, at_six, pow(remaining, 1.25))
+
+
 func resolve_stride(legs: float, ankle_offset: float) -> float:
 	# At the longest step the rear ankle still needs to be in reach.
-	var base: float = 1.53 - .087 * age + .02 * values.foot_length
+	var base: float = 1.53 - .087 * age - .10 * youth + .02 * values.foot_length
 	var maximum := (legs * .72 - ankle_offset) / .384
 	var limit := (maximum / legs - base) / .115
 	if values.stride > limit:

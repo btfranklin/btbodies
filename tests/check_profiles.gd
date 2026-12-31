@@ -82,7 +82,38 @@ func overrides():
 	varied.free()
 
 
+func growth():
+	var world := Seedpath.create(WORLD)
+	for build in Motion.TYPES.size():
+		for pelvis in [Pelvis.MALE, Pelvis.FEMALE]:
+			var person := world.child("person", "growth/%d/%d" % [build, pelvis])
+			var adult := Motion.new(person, build, pelvis, {"age_years": 18.})
+			var previous := 0.
+			for years in [6., 9., 12., 13., 15., 17., 17.99]:
+				var child := Motion.new(person, build, pelvis, {"age_years": years})
+				assert(child.profile.values.age_years == years)
+				assert(previous < child.height and child.height < adult.height)
+				assert(child.stride < adult.stride and child.period < adult.period)
+				assert(child.profile.values.muscle == adult.profile.values.muscle)
+				assert(child.profile.head_scale > 1.)
+				if years == 6.:
+					assert(child.height > 1. and child.height < 1.3)
+					assert(child.legs / child.height < adult.legs / adult.height)
+				if years <= 13.:
+					var neutral := Motion.new(person, build, Pelvis.GENERATED, {"age_years": years})
+					assert(child.profile.chest == 0. and child.profile.hips == 0.)
+					assert(child.walk(.32) == neutral.walk(.32))
+				if years == 17.99:
+					assert(adult.height - child.height < .001)
+				for j in 12:
+					measure(child, j / 12.)
+				previous = child.height
+			assert(BTBodies.Condition.refit(adult, {"age_years": 6.}).walk(.25)
+				== Motion.new(person, build, pelvis, {"age_years": 6.}).walk(.25))
+
+
 func _initialize():
+	growth()
 	replay()
 	overrides()
 	var world := Seedpath.create(WORLD)
@@ -96,7 +127,7 @@ func _initialize():
 		var rig := Motion.new(person, i % 6, (i / 6) % 3, traits)
 		for j in 24:
 			measure(rig, j / 24.)
-	print("360 profiles. Worst segment error %.5f mm. Minimum normalized wrist gap %.5f" % [worst * 1000., smallest_gap])
+	print("Worst segment error %.5f mm. Minimum normalized wrist gap %.5f" % [worst * 1000., smallest_gap])
 	if worst > .00001 or smallest_gap < .073:
 		printerr(sample)
 		quit(1)

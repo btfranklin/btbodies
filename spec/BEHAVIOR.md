@@ -62,6 +62,7 @@ less recovery, clamped to 0–1. The greater of injury and 85% of lost
 coordination sets the affected side's strain. The greatest strain or 70%
 of wear sets the additional speed and load reduction. The human load
 estimate starts at `24 + 9 * muscle - 3 * age_response` kilograms.
+Multiply by `1 - 0.78 * youth` to reduce the limit for smaller bodies.
 A powered machine starts from its available drive limits. These values
 are gameplay estimates. They do not predict medical or engineering limits.
 
@@ -85,6 +86,21 @@ or face library is required. Pass an edited age to both generators to keep
 them aligned. Overriding one draw leaves the other draws
 intact. Related *measurements* can change. For example, longer feet move
 the ankle and limit the allowable stride on short legs.
+
+Explicit ages clamp to 6–85 years. The profile uses two continuous
+curves. `youth` falls from one at 6 to zero at 18. `maturity` rises from
+zero at 13 to one at 18. Both use smoothstep. The first changes relative
+leg length, foot length, stance, shoulder height, head fit and cadence.
+The second introduces adult shoulder breadth, hip shape, chest volume
+and pelvic differences. With the same build, identity and edits, both
+pelvis choices give identical poses through 13.
+
+For adult build height H in metres the starting height is
+`1.16 + 0.42 * (H - 1.74)`. The fraction of growth remaining is
+`max(0, (18 - years) / 12) ^ 1.25`. Height reaches H at 18 and stays
+there. These are artistic proportions. Age changes refit clothing, bones
+and contact targets from the original seed. The caller regenerates any
+attached portrait with the resolved age.
 
 Muscle and soft tissue influence the arms, neck, ribs, waist and legs
 in different amounts. The independent controls refine local girths.
@@ -786,8 +802,8 @@ therefore apply to both heads. The runtime leaves the attachment's
 own animation clock under the caller's control.
 
 The eye midpoint lies 18 mm above and 65 mm forward of the skull
-landmark at 1.74 m height. Both distances scale with body height and
-rotate with head pitch. The optional head size changes the geometry
+landmark at 1.74 m height. Both distances and head geometry scale with
+`height / 1.74 * (1 + 0.10 * youth)`. The offsets rotate with head pitch. The optional head size changes the geometry
 around that midpoint. A static `HeadAnchor` marker maps a model's own
 pivot and facing to this frame. A rigid head uses the body's neck.
 When `fit_neck` succeeds the head supplies the upper neck. The collar
