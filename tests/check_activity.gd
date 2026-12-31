@@ -177,6 +177,22 @@ func check_turn(rig: Motion, angle: float, loaded: bool):
 		assert(i == 0 or event.time > path.events[i - 1].time)
 	var looking := plan.sample(start + .22 * path.duration / pairs)
 	assert(looking.look.z.x * angle > 0. and looking.chest.z.x * angle > 0.)
+	# The pelvis opens over the standing leg while the lead foot swings.
+	for pair in pairs:
+		var frame := path.anchors[pair]
+		var opening := plan.sample(start + path.duration * (pair + .25) / pairs)
+		var arc: Transform3D = frame.inverse() * opening.root
+		var rear: Dictionary = opening.sides[1 - lead]
+		var front: Dictionary = opening.sides[lead]
+		assert(rear.planted and not front.planted)
+		assert(arc.basis.z.x * angle > 0. and arc.origin.z < 0.)
+		var initial := plan.sample(start + path.duration * pair / pairs)
+		var rear_travel: Vector3 = arc * rear.hip - initial.sides[1 - lead].hip
+		var front_travel: Vector3 = arc * front.hip - initial.sides[lead].hip
+		assert(rear_travel.slide(Vector3.UP).length() < front_travel.slide(Vector3.UP).length())
+		for key in ["heel", "toe"]:
+			var anchor: Vector3 = initial.root * initial.sides[1 - lead][key]
+			assert(anchor.distance_to(opening.root * rear[key]) < .00002)
 	var anchors := [{}, {}]
 	var previous := 0.
 	for j in 121 * pairs:

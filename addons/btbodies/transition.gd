@@ -65,3 +65,7 @@ func shape(state: Dictionary, seconds: float, strength: float) -> void:
 		# hands have secured the load (or let go of the handles).
 		var rise := smoothstep(-before, -.22 * before, seconds)
 		state.flex = .17 * rise * smoothstep(.80 * after, -.22 * before, seconds) * strength
+	# Keep the hips over the planted leg as the knees straighten
+	# into a turn. A straight lift or approach can sit back.
+	if approach or (rising and not turn):
+		state.setback = .14 * state.flex

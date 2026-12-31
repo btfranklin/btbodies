@@ -358,17 +358,22 @@ func pivot_on_deck(rig: BTBodies.Motion):
 	var start := plan.sample(0.)
 	var end := plan.sample(plan.duration)
 	var toe: Vector3 = start.displacement * (Activity.FLIP * start.sides[0].toe)
+	var rear_heel: Vector3 = start.displacement * (Activity.FLIP * start.sides[0].heel)
 	var last: Transform3D = deck.call(plan.duration)[0].frame
 	var heel: Vector3 = last.inverse() * (end.displacement * (Activity.FLIP * end.sides[1].heel))
+	var front_toe: Vector3 = last.inverse() * (end.displacement * (Activity.FLIP * end.sides[1].toe))
 	for j in 121:
 		var t := plan.duration * j / 120.
 		var p := plan.sample(t)
 		var frame: Transform3D = deck.call(t)[0].frame
 		var local: Transform3D = frame.inverse() * p.displacement * Transform3D(Activity.FLIP, Vector3.ZERO)
+		if t <= plan.duration * .25:
+			assert(rear_heel.distance_to(local * p.sides[0].heel) < .001)
 		if t < path.swings[0][0].start:
 			assert(p.sides[0].support == "deck" and toe.distance_to(local * p.sides[0].toe) < .001)
 		if t >= path.swings[1][0].end:
 			assert(p.sides[1].support == "deck" and heel.distance_to(local * p.sides[1].heel) < .001)
+			assert(front_toe.distance_to(local * p.sides[1].toe) < .001)
 		assert(p.sides[0].planted or p.sides[1].planted)
 
 

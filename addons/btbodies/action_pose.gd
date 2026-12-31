@@ -227,7 +227,7 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	yaw += .43 * rotation
 	twist += rotation
 	pelvis.x += unit * state.get("shift", 0.)
-	pelvis.z += unit * (.047 * drive - .14 * flex)
+	pelvis.z += unit * (.047 * drive - state.get("setback", 0.) * (1. - crouch))
 	pelvis.y -= unit * (.017 * drive + .34 * flex)
 	lean += .108 * drive + .61 * flex
 	crouch += flex
@@ -242,7 +242,10 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		var limb: Dictionary = state.feet[i]
 		var side := i * 2. - 1.
 		limb.hip = pelvis + limb.offset
-		var forward := Basis(Y, limb.foot_yaw * .56).z
+		# Let the thigh turn in the hip socket so the knee tracks
+		# the boot as the pelvis rotates over the standing leg.
+		var alignment := lerpf(.56, .84, state.bob) if kind == &"turn" else .56
+		var forward := Basis(Y, limb.foot_yaw * alignment).z
 		var pole := forward + side * X * (.06 + .20 * crouch)
 		if kind == &"ladder":
 			# Open the knee outward on high steps to pass between the rails.

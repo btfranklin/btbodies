@@ -100,7 +100,7 @@ func _plan_turn(loaded: bool):
 		for j in 2:
 			var side := first if j == 0 else 1 - first
 			var start := period * (k + .13 + .41 * j)
-			var end := period * (k + .46 + .41 * j)
+			var end := period * (k + .48 + .39 * j)
 			swings[side].append({"start": start, "end": end, "a": k, "b": k + 1})
 			events.append({"time": start, "kind": &"toe_off", "side": side})
 			events.append({"time": end, "kind": &"plant", "side": side})
@@ -110,35 +110,40 @@ func _turn_pose(t: float) -> Dictionary:
 	var k := clampi(times.bsearch(t) - 1, 0, times.size() - 2)
 	var angle := turn / (times.size() - 1)
 	var u := clampf((t - times[k]) / (times[k + 1] - times[k]), 0., 1.)
-	var yaw := angle * smoothstep(.07, .93, u)
-	var root := Transform3D(Basis(UP, angle * k + yaw), Vector3.ZERO)
-	# Continue the walk's root curve backwards into the pivot. Rotate
-	# its translation into the destination heading, then express both
-	# feet in that moving frame to keep the loaded heel fixed.
-	var advance := Transform3D.IDENTITY
+	# Open from the loaded hip. As the other leg takes the weight,
+	# rotate into the final stance around that hip instead.
+	var wide := smoothstep(PI * .5, PI, absf(angle))
+	var yaw := angle * smoothstep(.055, .91 - .14 * wide, u)
+	var hip := X * signf(angle) * rig.width * .5
+	var basis := Basis(UP, yaw)
+	var end := Basis(UP, angle)
+	var from_rear := basis * hip - hip
+	var over_lead := end * hip - basis * hip
+	var arc := from_rear.lerp(over_lead, smoothstep(.20, .76, u))
+	var local := Transform3D(basis, arc)
+	# Continue the walk's root curve backwards into the last pivot.
 	if exit_walk and k == times.size() - 2:
-		advance = exit_walk._curve(0, t - duration).root
-		root.origin = anchors[-1].basis * advance.origin
-		root.basis *= advance.basis
+		var advance: Transform3D = exit_walk._curve(0, t - duration).root
+		local.origin += end * advance.origin
+		local.basis *= advance.basis
+	var root := anchors[k] * local
 	var feet := []
 	for i in 2:
-		feet.append(_turn_foot(k, i, t, u, angle, yaw, advance))
+		feet.append(_turn_foot(k, i, t, u, angle, local))
 	var effort := sqrt(absf(angle) / PI)
 	var weight := smoothstep(0., .23, u) * smoothstep(1., .77, u) * effort
 	var shift := signf(angle) * weight * (2. * smoothstep(.32, .68, u) - 1.)
 	# Look into the turn before the trunk follows. Decelerate into
 	# the requested heading without looking past it.
-	var lead := angle * smoothstep(0., .76 - .105 * rig.movement.values.assurance, u) - yaw
+	var lead := angle * smoothstep(0., .76 - .14 * wide - .105 * rig.movement.values.assurance, u) - yaw
 	var follow := smoothstep(.50, .79, u) * smoothstep(1., .79, u)
 	var swing := -1.4 * lead + .55 * signf(angle) * effort * follow
 	return {"root": root, "feet": feet, "swing": swing, "lateral": shift,
 		"run": 0., "speed": 0., "weight": 0., "bob": weight, "lead": lead}
 
 
-func _turn_foot(k: int, i: int, t: float, u: float, angle: float, yaw: float,
-		advance: Transform3D) -> Dictionary:
+func _turn_foot(k: int, i: int, t: float, u: float, angle: float, root: Transform3D) -> Dictionary:
 	var side := i * 2. - 1.
-	var inside := i == first
 	var s: Dictionary = swings[i][k]
 	var phase := clampf((t - s.start) / (s.end - s.start), 0., 1.)
 	var blend := smoothstep(0., 1., phase)
@@ -148,32 +153,27 @@ func _turn_foot(k: int, i: int, t: float, u: float, angle: float, yaw: float,
 	var effort := sqrt(absf(angle) / PI)
 	var a := width
 	var b := end * width
-	var heading: float
-	var pitch: float
-	if inside:
-		# Land on the heel, then let the forefoot turn down into place.
-		var swivel := angle * .36 * smoothstep(.79, .46, u)
-		heading = (angle - swivel) * blend
-		b += (Basis(UP, angle - swivel).z - end.z) * rig.foot * Motion.ANKLE_OFFSET
-		pitch = .16 * effort * blend * smoothstep(.88, .76, u)
-	else:
-		# Keep the toe fixed as the heel lifts and swings outwards.
-		var swivel := angle * .36 * smoothstep(.12, .48, u)
+	var heading := angle * smoothstep(.20, 1., phase)
+	var pitch := 0.
+	if i != first:
+		# Leave the whole rear boot down while the hip opens. Tight
+		# reversals need a late forefoot release to clear the landing.
+		var release := signf(angle) * maxf(0., absf(angle) - PI / 4.) * .58
+		var roll := lerpf(.32, .26, smoothstep(0., PI * .4, absf(release)))
+		var swivel := release * smoothstep(roll + .01, .53, u)
+		pitch = -.36 * effort * smoothstep(roll, .48, u) * (1. - blend)
+		a += (F - Basis(UP, swivel).z) * rig.foot * (1. - Motion.ANKLE_OFFSET)
 		var finish := angle
 		if exit_walk and k == times.size() - 2:
-			# Aim the moving foot at the first stride before solving the
-			# leg. Include the heading change when the route curves.
 			b = end * exit_walk.footprint(1, side).origin
 			finish += exit_walk.turn / (exit_walk.times.size() - 1)
 		heading = lerpf(swivel, finish, blend)
-		a += (F - Basis(UP, swivel).z) * rig.foot * (1. - Motion.ANKLE_OFFSET)
-		pitch = -.32 * effort * (1. - blend) * smoothstep(.02, .12, u)
-	var point := Basis(UP, -yaw) * a.lerp(b, blend)
-	point += (X * side * .056 + UP * .037) * rig.height * effort * arc
-	if exit_walk:
-		point = advance.basis.inverse() * (point - Basis(UP, angle - yaw) * advance.origin)
-		heading -= atan2(advance.basis.z.x, advance.basis.z.z)
-	return sole(rig, point, heading - yaw, pitch, -minf(0., pitch) * .55, t < s.start or t >= s.end)
+	# Steer while airborne. Once the boot lands the whole sole stays
+	# fixed in the ground frame as the other leg comes through.
+	var point := root.inverse() * a.lerp(b, blend)
+	point += (X * side * (.056 if i == first else .071) + UP * .037) * rig.height * effort * arc
+	heading = angle_difference(atan2(root.basis.z.x, root.basis.z.z), heading)
+	return sole(rig, point, heading, pitch, -pitch * .55, t < s.start or t >= s.end)
 
 
 func tangent(k: int) -> Vector3:

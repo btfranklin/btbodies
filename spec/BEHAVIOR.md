@@ -175,12 +175,18 @@ drop. The public trajectory follows the route surface. Pelvis bob and
 balance shifts stay in the pose.
 
 In-place turns use a pair of steps for up to 180° in either direction.
-The head leads the chest. The inside foot steps toward the new heading
-while the outside foot pivots on its toe. The inside heel then bears the
-weight as the trailing foot comes through. A standalone turn finishes with both feet flat around
-the original center. A longer rotation uses two equal pairs. Turn time
-depends on angle and cadence. Carrying a case adds 20% to the duration.
-On a moving surface the toe and heel pivots stay in support coordinates.
+The head leads the chest. The pelvis arcs around the supporting hip
+while the inside foot lifts and turns toward the new heading. The
+rear sole stays flat for the opening quarter of the turn. The heel
+then lifts as the legs exchange weight. Above 45° the rear boot also
+turns around its planted toe to give the landing foot room. The lead
+foot lands facing the exit and keeps its whole sole planted while the
+other leg swings through. The knees follow the boot headings.
+
+A standalone turn finishes with both feet flat around the original
+center. A longer rotation uses two equal pairs. Turn time depends on
+angle and cadence. Carrying a case adds 20% to the duration. On a
+moving surface each planted contact stays fixed relative to its support.
 
 [Transitions](../addons/btbodies/transition.gd) connect turns to travel,
 pickup and placement in either order. They also connect travel directly
