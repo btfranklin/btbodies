@@ -123,7 +123,9 @@ func refresh():
 	reset.disabled = not draft.has(key)
 	apply.disabled = draft == initial
 	hint.text = "Age is shared with Proportions.\nEdits stay with this character preset."
-	if group.text == "Robot":
+	if group.text == "Aging":
+		hint.text = "Onset and duration use years.\nStrength sets the final effect from 0 to 1."
+	elif group.text == "Robot":
 		hint.text = "Editing an actuator holds the optics.\nReset all four to resume animation."
 	elif group.text == "Skull":
 		hint.text = "Reset the jaw to resume animation."

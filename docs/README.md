@@ -41,6 +41,8 @@ and limits of the current implementation.
 
 ## Plans and history
 
+- [Individual aging, hair and headwear](future.md#individual-aging-hair-and-headwear)
+  is a proposed joint plan with BTFaces for head fitting, garments, motion and condition.
 - [Future work](future.md) tracks outstanding proposals.
 
 - **Completed** · [Evolution design](BTBODIES_EVOLUTION.md) records the

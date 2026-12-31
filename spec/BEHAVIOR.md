@@ -20,7 +20,9 @@ are rig dimensions, so a robot antenna can extend beyond the nominal height.
 [Character presets](../docs/workshop.md#character-presets) store the
 world seed, person ID, form (including Compare), build, pelvis and explicit
 body, gait, movement and [head edits](../docs/workshop.md#head-settings). Age is
-shared. The preset keeps a zero override distinct from a seeded choice.
+shared. The head's four regional aging curves follow this age.
+Presets store explicit onset, duration and strength edits. The other
+values come from the same identity on load. The preset keeps a zero override distinct from a seeded choice.
 The same identity drives skin tone, head generation and machine finish.
 
 The workshop can pin the body, outfit and movement to independent identities.

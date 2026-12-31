@@ -10,9 +10,15 @@ const GROOM := ["hair_style", "beard_style", "hair_color", "gray_amount", "thinn
 
 
 static func fields() -> Dictionary:
-	var features := BTFaces.TRAITS.keys().filter(func(key): return key != "age_years" and key not in GROOM)
+	var aging := []
+	for region in BTFaces.AGING_REGIONS:
+		for field in ["onset", "duration", "strength"]:
+			aging.append(region + "_" + field)
+	var features := BTFaces.TRAITS.keys().filter(func(key):
+		return key != "age_years" and key not in GROOM and key not in aging)
 	return {
 		"Face": BTFaces.CONTROLS + features,
+		"Aging": aging,
 		"Grooming": GROOM + LAYERS,
 		"Expression": ["expression", "idle"] + Portrait.CHANNELS.keys(),
 		"Portrait detail": ["face_detail"],

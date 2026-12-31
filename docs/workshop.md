@@ -130,7 +130,10 @@ edits for every form. **Apply to head** commits the draft to the preview.
 
 - For **Human**, edit face shape, features, hair, facial hair, grooming
   layers and portrait detail. Edit age once in **Proportions** for both
-  body and face. Expression channels override the selected expression.
+  body and face. In **Aging**, set onset and duration in years, then
+  adjust strength from 0 to 1 for eyes, midface, lower face or skin.
+  A strength of zero disables that region's extra late-life changes.
+  Expression channels override the selected expression.
   Turn off idle motion to hold a directed expression still.
 - For **Robot**, choose a generated optical layout or any of the ten
   designs. Editing aim, focus or signal holds the mechanism in a directed
