@@ -1,6 +1,6 @@
 # BTBodies
 
-![BTBodies skeleton and hydraulic robot](.github/social%20preview/btbodies_social_preview.jpg)
+![BTBodies — A person in a blue coat, a skeleton and a copper robot walk in step](.github/social%20preview/btbodies_social_preview.jpg)
 
 BTBodies generates humanoids and animates them in Godot 4.8 or later.
 Give a skeleton and a robot the same [Seedpath](https://github.com/btfranklin/seedpath)
