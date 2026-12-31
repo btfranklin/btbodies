@@ -117,6 +117,7 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		_ladder(c, t, state)
 	if supports:
 		supports.ground(c, index, t, state, hands)
+	var style := r.movement
 	var run: float = state.run
 	var weight: float = state.weight
 	var swing: float = state.swing
@@ -126,11 +127,11 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	var stand := r.legs * .976 + Motion.ANKLE_HEIGHT * r.foot
 	var pelvis := Vector3(shift, stand, 0.)
 	var yaw := -.145 * swing * pace
-	var twist := .13 * swing * pace
+	var twist := .13 * swing * pace * style.twist
 	if kind == &"turn":
 		twist = state.lead * .35
 	var roll := -.024 * w
-	var lean := r.forward_lean + run * .16
+	var lean := r.forward_lean + style.lean + run * .16
 	var crouch := 0.
 	var grip := 1. if c.held else 0.
 	var curl := grip
@@ -140,13 +141,24 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	var box_basis := Basis.IDENTITY
 	var tilt := r.roll_amplitude * w
 	var breathing := 0.
+	var gesture := Vector2.ZERO
 	var look := 0.
 	pelvis.y += unit * ((.013 - .043 * run) * weight + (.098 * run - .029) * state.bob)
 	if kind == &"idle":
-		var envelope := smoothstep(0., .65, t) * smoothstep(c.seconds, c.seconds - .65, t)
+		var envelope: float = c.settle * smoothstep(0., .65, t) * smoothstep(c.seconds, c.seconds - .65, t)
 		var cycle := TAU * t / (r.period * 3.45)
 		breathing = sin(cycle) * envelope
-		var bias: float = (.33 * r.profile.values.stance + sin(cycle * .72)) * envelope
+		var shift_wave := sin(PI * t / style.idle_interval)
+		var bias: float = (.33 * r.profile.values.stance + shift_wave * (1. + .42 * style.values.restlessness)) * envelope
+		if not legs_only and not c.held and hands:
+			var i := style.dominant
+			var free := Vector2(float(hands & 1), float((hands >> 1) & 1))
+			if supports:
+				for j in 2:
+					free[j] *= 1. - state.grips[j].get("amount", 0.)
+			var effort := style.gesture(t) * envelope
+			gesture[i] = effort * free[i]
+			gesture[1-i] = effort * (1. - free[i]) * free[1-i]
 		if not brace_legs:
 			pelvis.x += .038 * unit * bias
 			pelvis.y += .004 * breathing
@@ -243,10 +255,16 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	for i in 2:
 		var limb: Dictionary = pose.sides[i]
 		var side := i * 2. - 1.
-		var a := side * swing * lerpf(.28, 1., pace)
+		var arm_wave := swing
+		if state.has("phase"):
+			arm_wave = sin(state.phase + style.arm_phase[i]) * weight
+		var a := side * arm_wave * lerpf(.28, 1., pace) * style.arm_gain[i]
+		limb.gesture = gesture[i]
 		var target := {}
 		if pose.has("box"):
-			target = {"point": pose.box + box_basis * Grip.center(side, unit), "basis": box_basis, "amount": grip, "curl": curl}
+			# Lead with the preferred hand. Both arrive before the fingers close.
+			var reach := grip - side * style.handedness * .38 * grip * (1. - grip)
+			target = {"point": pose.box + box_basis * Grip.center(side, unit), "basis": box_basis, "amount": reach, "curl": curl}
 		elif kind == &"ladder" or supports:
 			target = state.grips[i]
 		limb.rung = state.hands[i] if kind == &"ladder" else -1
@@ -260,31 +278,33 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 func _arm(pose: Dictionary, limb: Dictionary, side: float, swing: float, run: float, crouch: float,
 		target: Dictionary, reaction: Vector3):
 	var amount: float = target.get("amount", 0.)
-	var turn := .28 * r.swing * swing
+	var gesture: float = limb.gesture
+	var turn := .28 * r.swing * swing * r.movement.shoulder + .13 * gesture
 	if amount > 0.:
 		var reach: Vector3 = pose.chest.transposed() * (target.point - pose.collar)
 		turn = lerpf(turn, smoothstep(0., PI * .5, atan2(reach.z, -reach.y)), amount)
 	r.place_shoulder(pose, limb, side, turn)
 	var gap: float = (limb.shoulder.x - limb.hip.x) * side
 	var spread := maxf(.09, (r.height * r.profile.hand_clearance - gap) / r.arm + .022)
-	var angle := -.1 + swing * r.swing * (.37 + .25 * run) - .51 * run
+	spread += .12 * gesture
+	var angle := -.1 + .18 * gesture + swing * r.swing * (.37 + .25 * run) - .51 * run
 	if pose.action == &"seat":
 		angle += .12 * crouch + .29 * sin(crouch * PI)
 	var reach_out := 0.
 	if pose.has("balance") and not pose.has("box"):
 		# Open the free arm opposite the weight shift. Fade out as the
 		# hand commits to a rail so its anchor stays fixed on the deck.
-		reach_out = pose.balance * (1. - amount)
+		reach_out = pose.balance * (1. - amount) * (1. - .21 * side * r.movement.handedness)
 		spread += reach_out * (.32 + maxf(0., -side * reaction.x) * 2.)
 		angle += reach_out * (.11 - reaction.z * 1.5)
 	var upper := Vector3((spread + .042 + .14 * r.arm_clearance) * side, -cos(angle), sin(angle)).normalized()
-	angle += .26 + 1.05 * run + (.89 if pose.action == &"seat" else .35) * crouch + .53 * reach_out
+	angle += .26 + r.movement.flex * (1. - run) + .92 * gesture + 1.05 * run + (.89 if pose.action == &"seat" else .35) * crouch + .53 * reach_out
 	var lower := Vector3((spread - .048 - .105 * r.arm_clearance) * side, -cos(angle), sin(angle)).normalized()
 	var elbow: Vector3 = limb.shoulder + upper * r.arm * .535
 	var wrist: Vector3 = elbow + lower * r.arm * .465
 	var palm := Basis(Quaternion(Vector3(side * .27, 1., -.48).normalized(), -lower))
 	var offset := r.profile.wrist_offset() * Vector3(side, 1., 1.) * (.001 * unit)
-	var curl := .40 + .23 * run
+	var curl := .40 + .23 * run - .24 * gesture
 	if not target.is_empty():
 		curl = lerpf(curl, target.curl, smoothstep(0., .80, amount))
 		palm = palm.slerp(target.basis, amount)

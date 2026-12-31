@@ -44,24 +44,26 @@ func draw_support(pelvis: Vector3, u: float):
 
 
 ## Reference marks and case belong only to the workshop.
-func draw_stage(body: Dictionary, travel: float, u: float, limbs := BTBodies.Structure.STANDARD):
+func draw_stage(body: Dictionary, travel: float, u: float, limbs := BTBodies.Structure.STANDARD, guides := true):
 	cursor = 0
 	scale_unit = u
 	var p: Vector3 = body.pelvis
 	# A moving scale on the ground makes the contact intervals visible.
 	var count := 9
 	var width := .66
-	for i in count:
-		var z := fposmod(.20 * i - travel, .20 * count) - .10 * count
-		piece("line", "334861", Vector3(0, -.012, z), Vector3(width, .002, .005))
-	for i in [-1, 1]:
-		piece("line", "3d556d", Vector3(width * .5 * i, -.012, 0), Vector3(.006, .002, .20 * count))
-	piece("ball", "111d2b", Vector3(p.x, -.016, 0), Vector3(.43, .004, .84))
+	if guides:
+		for i in count:
+			var z := fposmod(.20 * i - travel, .20 * count) - .10 * count
+			piece("line", "334861", Vector3(0, -.012, z), Vector3(width, .002, .005))
+		for i in [-1, 1]:
+			piece("line", "3d556d", Vector3(width * .5 * i, -.012, 0), Vector3(.006, .002, .20 * count))
+		piece("ball", "111d2b", Vector3(p.x, -.016, 0), Vector3(.43, .004, .84))
 	if body.has("box"):
 		var b: Vector3 = body.box
-		piece("cube", "324863", Vector3(0, .135, .445) * u, Vector3(.40, .27, .26) * u)
+		if guides:
+			piece("cube", "324863", Vector3(0, .135, .445) * u, Vector3(.40, .27, .26) * u)
 		draw_case(b, u)
-	if not body.has("box"):
+	elif guides:
 		for i in 2:
 			var leg: Dictionary = limbs[BTBodies.Structure.SOCKETS[i + 2]]
 			if leg.state in ["missing", "missing_foot"]:

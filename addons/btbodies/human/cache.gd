@@ -10,7 +10,7 @@ var evictions := 0
 
 
 func acquire(rig: Motion) -> Renderer.Geometry:
-	var key := [rig.seed.hex, rig.type, rig.width, rig.profile.signature]
+	var key := [rig.seed.hex, rig.type, rig.width, rig.profile.signature, rig.movement.values]
 	var data: Renderer.Geometry = entries.get(key)
 	if data:
 		hits += 1

@@ -316,11 +316,14 @@ func _swing(c: Dictionary, side: int, time: float, tick: float, marks: Array, st
 				var dy := last.origin.y - first.origin.y
 				var rise := smoothstep(.025, .12, dy)
 				var fall := smoothstep(.025, .12, -dy)
-				var w := smoothstep(.22 * rise, 1. - .22 * fall, u)
+				# Clear the obstacle with the whole sole before advancing the toe
+				# or lowering the heel. Faster strides can land near either edge.
+				var lift: float = marks[index + 1].lift
+				var margin := .19 if lift > 0. else 0.
+				var w := smoothstep(maxf(margin, .22 * rise), 1. - maxf(margin, .22 * fall), u)
 				var foot := first.interpolate_with(last, w)
 				foot.origin.y = lerpf(first.origin.y, last.origin.y,
 					smoothstep(.55 * fall, 1. - .55 * rise, u))
-				var lift: float = marks[index + 1].lift
 				var arc := sin(PI * u) ** 2
 				var height: float = rig.height * (.042 + .048 * s.run) * arc
 				height += lift * smoothstep(0., .24, u) * smoothstep(1., .76, u)

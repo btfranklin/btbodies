@@ -1,6 +1,7 @@
 extends RefCounted
 ## Orthogonal coordinates, +Y up, +Z forward, metres. One cycle is two steps.
 ## The six envelopes are deliberate stress cases, with independent seeded traits.
+const Movement := preload("movement.gd")
 const Profile := preload("profile.gd")
 const Grip := preload("grip.gd")
 const Girdle := preload("shoulder.gd")
@@ -22,6 +23,7 @@ const ANKLE_HEIGHT := .322
 const FORWARD := Vector3.BACK
 const UP := Vector3.UP
 const RIGHT := Vector3.RIGHT
+var movement: Movement
 var profile: Profile
 var arm_clearance: float
 var transfer: float
@@ -52,7 +54,8 @@ func variation(key: String) -> float:
 	return seed.child(key).random().random() * 2.0 - 1.0
 
 
-func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overrides := {}) -> void:
+func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overrides := {}, preferences := {}) -> void:
+	movement = Movement.new(person, preferences)
 	type = index
 	inputs = overrides.duplicate()
 	inputs.make_read_only()
@@ -95,6 +98,7 @@ func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overri
 		"collar_radii": Vector2(.054, .050) * profile.neck * height / 1.74
 	}
 	profile.measurements.make_read_only()
+	period *= movement.tempo
 
 
 static func hinge(a: Vector3, b: Vector3, pole: Vector3, l1: float, l2: float) -> Vector3:
@@ -197,7 +201,7 @@ static func soft_min(a: float, b: float, margin: float) -> float:
 ## The lower-body solution can be sampled on its own for motion history.
 func walk_legs(cycle: float) -> Dictionary:
 	var t := TAU * fposmod(cycle, 1.)
-	var weight := -sin(t - .14)
+	var weight := -sin(t - .14 - movement.transfer)
 	var pelvis := Vector3(
 		width * transfer * weight,
 		legs + ANKLE_HEIGHT * foot - legs * (.022 + .018 * cos(2. * t - .62)),
@@ -226,16 +230,22 @@ func walk(cycle: float) -> Dictionary:
 	var lower_body := walk_legs(cycle)
 	var sides: Array = lower_body.sides
 	var t := TAU * fposmod(cycle, 1.)
-	var weight := -sin(t - .14)
-	var body := spine(lower_body.pelvis, .165 * cos(t), -.145 * cos(t - .30), forward_lean, -.032 * weight)
+	var weight := -sin(t - .14 - movement.transfer)
+	var body := spine(lower_body.pelvis, .165 * cos(t), -.145 * movement.twist * cos(t - .30),
+		forward_lean + movement.lean, -.032 * weight)
 	for i in 2:
 		var limb: Dictionary = sides[i]
 		var side := 2. * i - 1.
-		var a := side * cos(t - .24)
+		var timing := t + movement.arm_phase[i]
+		var a := side * cos(timing - .24) * movement.arm_gain[i]
 		var angle := -.133 + .33 * swing * a
-		var flex := .32 + .145 * side * cos(t - .73)
+		var flex := .32 + movement.flex + .145 * side * cos(timing - .73)
+		if flex < .10:
+			flex = -soft_min(-flex, -.065, .035)
 		# The shoulder leads the hand and retracts on the back swing.
-		place_shoulder(body, limb, side, .26 * swing * a)
+		# The collar still follows the stride when the arms swing very little.
+		var drive := lerpf(side * cos(t - .24), a * movement.shoulder, .42)
+		place_shoulder(body, limb, side, .26 * swing * drive)
 		# Allow the hand to pass the outer thigh during weight transfer.
 		# Share the extra reach between the upper arm and forearm, keeping
 		# both segments at their solved lengths.
@@ -290,6 +300,9 @@ func place_shoulder(body: Dictionary, limb: Dictionary, side: float, turn: float
 	limb.foot_breadth = profile.foot_breadth
 	limb.toe_taper = profile.values.toe_taper
 	limb.arch = profile.values.arch
+	# Ease out of retraction before the blade runs out of travel on a broad chest.
+	if turn < -.285:
+		turn = -soft_min(-turn, .32, .035)
 	var bones := Girdle.solve(turn, 0., width_ratio, profile.shoulder_drop)
 	var frame: Basis = body.chest.scaled_local(Vector3(side, 1., 1.))
 	var rest: Vector3 = body.collar + frame.x * span * .5
@@ -334,8 +347,13 @@ func spine(pelvis: Vector3, yaw: float, twist: float, lean: float, roll: float) 
 	}
 
 
-func lift_legs(cycle: float) -> Dictionary:
+func lift_time(cycle: float) -> float:
 	var t := fposmod(cycle, 1.)
+	return t + .017 * movement.values.assurance * sin(2. * TAU * t)
+
+
+func lift_legs(cycle: float) -> Dictionary:
+	var t := lift_time(cycle)
 	var rise := smoothstep(.06, .44, t) - smoothstep(.56, .94, t)
 	var size := height / 1.74
 	var pelvis := Vector3(
@@ -365,7 +383,7 @@ func lift_legs(cycle: float) -> Dictionary:
 func lift(cycle: float) -> Dictionary:
 	var lower_body := lift_legs(cycle)
 	var rise: float = lower_body.rise
-	var t := fposmod(cycle, 1.)
+	var t := lift_time(cycle)
 	var extension := smoothstep(.10, .46, t) - smoothstep(.54, .90, t)
 	var size := height / 1.74
 	var lean := lerpf(.83, .047, extension)

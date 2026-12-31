@@ -12,6 +12,7 @@ and limits of the current implementation.
 | --- | --- | --- | --- |
 | Save and edit a complete character | [Identity and motion](../spec/BEHAVIOR.md#identity-and-motion) | [Character presets](workshop.md#character-presets) and [head settings](workshop.md#head-settings) | [Preset storage](../spec/BEHAVIOR.md#workshop-presets) |
 | Age a character, recover or repair a limb | [Condition samples](../addons/btbodies/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
+| Direct timing and carriage | [Movement personalities](../addons/btbodies/README.md#movement-personalities) | [Personality](workshop.md#movement-personalities) | [Movement and contact rules](../spec/BEHAVIOR.md#movement-personalities) |
 | Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
 | Walk, pivot in place, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
 | Cross uneven ground or take a recovery step on deck | [Moving supports](../addons/btbodies/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |
@@ -30,6 +31,7 @@ and limits of the current implementation.
   [source geometry](development.md#source-geometry) and [workshop dependencies](development.md#btfaces-and-the-workshop).
 - [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
   and [profile loading and crowds](development.md#runtime-skinning).
+- [Review movement personalities](development.md#movement-personalities) on one fixed body and the generated cast.
 - [Compare aging, recovery and repairs](development.md#condition-review) across the cast.
 - [Compare machine purposes](development.md#compare-machine-purposes) across the cast.
 - [Measure moving garments](development.md#measure-moving-garments) in isolation.
@@ -38,9 +40,11 @@ and limits of the current implementation.
 
 ## Plans and history
 
-- **In progress** · [Evolution design](BTBODIES_EVOLUTION.md) records the
-  [environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction), [procedural garment](BTBODIES_EVOLUTION.md#2-procedural-garments)
-  [mechanical construction](BTBODIES_EVOLUTION.md#3-mechanical-construction-grammar)
-  and [physical condition](BTBODIES_EVOLUTION.md#4-physical-condition-and-aging)
-  trials. [Future work](future.md) covers movement personalities.
+- [Future work](future.md) tracks outstanding proposals.
+
+- **Completed** · [Evolution design](BTBODIES_EVOLUTION.md) records the
+  [environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction), [procedural garment](BTBODIES_EVOLUTION.md#2-procedural-garments),
+  [mechanical construction](BTBODIES_EVOLUTION.md#3-mechanical-construction-grammar),
+  [physical condition](BTBODIES_EVOLUTION.md#4-physical-condition-and-aging)
+  and [movement personality](BTBODIES_EVOLUTION.md#5-movement-personalities) trials.
 - **Completed** · [Original six-tranche design](BTBODIES_DESIGN.md) preserves the initial goals and acceptance criteria.

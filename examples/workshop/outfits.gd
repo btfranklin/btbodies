@@ -138,7 +138,7 @@ func select_tab(index: int):
 
 func fit(body: BTBodies.Body):
 	wearer = body
-	wearer.dress(RECIPES[recipe.selected])
+	wearer.dress(RECIPES[recipe.selected], workshop.person_for("outfit"))
 	original = wearer.outfit
 	defaults = wearer.tailoring
 	# A different person can have a different seeded recipe.
@@ -247,7 +247,7 @@ func select_comparison(index: int):
 
 func fit_other(other: BTBodies.Body):
 	other.set_detail(wearer.detail)
-	other.dress(RECIPES[recipe.selected])
+	other.dress(RECIPES[recipe.selected], workshop.person_for("outfit"))
 	for key in edits:
 		other.equip(key, edits[key])
 	other.tailor(options(true))
@@ -310,7 +310,7 @@ func refresh():
 
 
 func example(variable: String, second: bool) -> String:
-	var code := '%s.dress("%s")\n' % [variable, RECIPES[recipe.selected]]
+	var code := '%s.dress("%s", outfit_person)\n' % [variable, RECIPES[recipe.selected]]
 	for key in edits:
 		code += '%s.equip("%s", %s)\n' % [variable, key, JSON.stringify(edits[key])]
 	var values := options(second)

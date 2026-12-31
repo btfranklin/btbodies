@@ -111,6 +111,7 @@ func run():
 	assert(library.delete_preset("Loader").is_empty())
 	assert(app.restore_preset(library.read_preset("Mira / 船")).is_empty())
 	assert(app.capture_preset() == saved)
+	check_movement(app, saved)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string("{")
 	file.close()
@@ -119,6 +120,58 @@ func run():
 	app.free()
 	print("Completed check_presets")
 	quit()
+
+
+func check_movement(app, saved: Dictionary):
+	app.choose_motion(0)
+	app.scrub(.38)
+	app.open_movement()
+	var editor = app.movement_editor
+	var body_seed: Seedpath.Seed = app.bodies[0].rig.identity
+	var outfit_seed: Seedpath.Seed = app.bodies[0].wardrobe.identity
+	var initial: Dictionary = app.bodies[0].rig.movement.values
+	editor.locks.body.button_pressed = true
+	editor.locks.outfit.button_pressed = true
+	app.change_id("movement-only")
+	assert(app.bodies[0].rig.identity.equals(body_seed))
+	assert(app.bodies[0].wardrobe.identity.equals(outfit_seed))
+	assert(app.bodies[0].rig.movement.values != initial)
+	editor.locks.movement.button_pressed = true
+	editor.locks.body.button_pressed = false
+	app.change_id("new-body")
+	assert(not app.bodies[0].rig.identity.equals(body_seed))
+	assert(app.bodies[0].wardrobe.identity.equals(outfit_seed))
+	assert(app.bodies[0].rig.movement.values == BTBodies.Movement.new(app.person_for("movement")).values)
+	var next_motion: Dictionary = BTBodies.Movement.PRESETS.Practiced.duplicate()
+	editor.preset.item_selected.emit(BTBodies.Movement.PRESETS.keys().find("Practiced") + 1)
+	editor.edits.restlessness.value = .17
+	next_motion.restlessness = .17
+	editor.apply.pressed.emit()
+	assert(is_equal_approx(app.bodies[0].rig.movement.values.restlessness, next_motion.restlessness))
+	assert(app.bodies[0].rig.movement.preferred_hand() == "left")
+	editor.compare.item_selected.emit(BTBodies.Movement.PRESETS.keys().find("Neutral") + 1)
+	var primary: BTBodies.Body = app.bodies[0]
+	var secondary: BTBodies.Body = app.bodies[1]
+	assert(secondary.visible and primary.rig.identity.equals(secondary.rig.identity))
+	assert(primary.outfit == secondary.outfit and primary.wardrobe.identity.equals(secondary.wardrobe.identity))
+	assert(secondary.rig.movement.values == BTBodies.Movement.PRESETS.Neutral)
+	app.scrub(.38)
+	assert(is_equal_approx(primary.phase * primary.rig.period, secondary.phase * secondary.rig.period))
+	editor.timing.item_selected.emit(1)
+	assert(is_equal_approx(primary.phase, secondary.phase))
+	editor.silhouette.button_pressed = true
+	assert(app.world.transparent_bg and app.viewport_frame.material and not app.names[0].visible)
+	var trial: Dictionary = app.capture_preset()
+	app.close_editor()
+	assert(app.restore_preset(trial).is_empty() and app.capture_preset() == trial)
+	compile_example(app)
+	assert(app.restore_preset(saved).is_empty())
+	# A preset saved before movement controls uses the displayed identity.
+	var earlier := saved.duplicate(true)
+	for key in ["movement", "identity_locks", "movement_comparison", "shared_phase", "silhouette"]:
+		earlier.erase(key)
+	assert(app.restore_preset(earlier).is_empty())
+	assert(app.capture_preset() == saved)
 
 
 func compile_example(app):

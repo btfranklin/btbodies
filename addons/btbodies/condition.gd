@@ -123,7 +123,7 @@ static func refit(base: Motion, state: Dictionary) -> Motion:
 	edits.hip_fullness = v.hip_fullness + .38 * weight
 	edits.posture = v.posture + .28 * weight - .35 * training
 	edits.shoulder_slope = v.shoulder_slope - .28 * training
-	return Motion.new(base.identity, base.type, base.pelvis_choice, edits)
+	return Motion.new(base.identity, base.type, base.pelvis_choice, edits, base.movement.values)
 
 
 static func resolve(base: Dictionary, state: Dictionary) -> Dictionary:

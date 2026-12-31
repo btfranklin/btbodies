@@ -22,17 +22,25 @@ hit limits alongside the [effective measurements](../addons/btbodies/README.md#p
 | Person | The root shared by the head, body and clothing. Keep the same world, path and exact ID. |
 | Build and pelvis | The proportional starting point and hip spacing. Gait responds to the resulting dimensions. |
 | Profile overrides | Individual measurements, age, posture and gait. Changing one can affect dependent measurements. |
+| [Movement preferences](../spec/BEHAVIOR.md#movement-personalities) | Timing, carriage, arm phase, preferred hand and gestures. Copy them independently of the skeleton. |
 | Form and limb sockets | Which surfaces follow the rig and which tasks the available contacts support. |
 | Activity and time | The current pose, route displacement, contacts and case frame. |
 
 A person ID alone cannot reproduce an edited character. Keep the build,
-pelvis, overrides, machine constraints, limb choices, outfit and head edits
+pelvis, overrides, movement, machine constraints, limb choices, outfit and head edits
 with the identity. The [workshop](workshop.md#character-presets) can save
 these inputs or copy a runnable example. [Character](../examples/workshop/character.gd)
 captures and validates the inputs. [Presets](../examples/workshop/presets.gd)
 manages names and writes a temporary JSON file before replacing the library.
 [Head settings](../examples/workshop/heads.gd) translate the saved choices
 into BTFaces controls when the workshop rebuilds the body.
+
+[Movement](../addons/btbodies/movement.gd) resolves preferences once.
+The rig records the physical measurements before applying the tempo
+change. The step planner then has the effective period when it places
+feet. The pose solver can shift weight, move the shoulders or reassign a
+gesture without rewriting those contacts. A change of condition refits
+the same preferences to the new physical limits.
 
 ## From time to contacts
 

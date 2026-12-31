@@ -20,6 +20,7 @@ var pelvis := BTBodies.Pelvis.GENERATED
 var generator := BTBodies.new()
 var faces := BTFaces.new()
 var overrides := {}
+var movement := {}
 var person_id := "port/00"
 var embedded := false
 var world := SubViewport.new()
@@ -145,7 +146,7 @@ var clock := %.9f
 
 func _ready():
 	var person := Seedpath.create(%d).child("person", %s)
-	var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN, %d, %d, %s)
+	var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN, %d, %d, %s, %s)
 	body.dress("fitted")
 	body.equip("footwear", "boots")
 %s
@@ -160,7 +161,7 @@ func _ready():
 func _process(delta):
 	clock = fposmod(clock + delta * %s, stage.course.plan.duration)
 	stage.sample(clock)
-""" % [clock, world_seed, var_to_str(person_id), build, pelvis, var_to_str(overrides),
+""" % [clock, world_seed, var_to_str(person_id), build, pelvis, var_to_str(overrides), var_to_str(movement),
 		Heads.example("body", BTBodies.Form.HUMAN, head_edits, true, false, .91).indent("\t"),
 		head_edits.get("idle", true),
 		moving, rail, loaded, trial, resolution, diagnostics, ".25" if slow else "1."]
@@ -174,7 +175,7 @@ func _rebuild() -> void:
 	if stage:
 		stage.free()
 	var person := Seedpath.create(world_seed).child("person", person_id)
-	var body := generator.generate(person, BTBodies.Form.HUMAN, build, pelvis, overrides)
+	var body := generator.generate(person, BTBodies.Form.HUMAN, build, pelvis, overrides, movement)
 	body.dress("fitted")
 	body.equip("footwear", "boots")
 	var traits := Heads.controls(head_edits, body.rig.profile.values.age_years)

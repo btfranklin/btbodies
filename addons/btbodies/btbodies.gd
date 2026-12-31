@@ -8,6 +8,7 @@ const HeadAttachment := Body.HeadAttachment
 const Outfit := Body.Outfit
 const Structure := Body.Structure
 const Motion := preload("motion.gd")
+const Movement := Motion.Movement
 const Profile := Motion.Profile
 const Pelvis := Motion.Pelvis
 const Form := Body.Figure.Form
@@ -21,27 +22,31 @@ func generate(
 	form := Form.SKELETON,
 	build := Build.GENERATED,
 	pelvis := Pelvis.GENERATED,
-	overrides := {}
+	overrides := {},
+	movement := {}
 ) -> Body:
 	if form not in Form.values():
 		return null
-	var rig := _motion(person, build, pelvis, overrides)
+	var rig := _motion(person, build, pelvis, overrides, movement)
 	return Body.new(rig, form, human_cache) if rig else null
 
 
 ## Prepare both actions and all three detail levels during loading.
-func prepare_human(person: Seedpath.Seed, build := Build.GENERATED, pelvis := Pelvis.GENERATED, overrides := {}) -> bool:
-	var rig := _motion(person, build, pelvis, overrides)
+func prepare_human(person: Seedpath.Seed, build := Build.GENERATED, pelvis := Pelvis.GENERATED,
+		overrides := {}, movement := {}) -> bool:
+	var rig := _motion(person, build, pelvis, overrides, movement)
 	if not rig:
 		return false
 	human_cache.acquire(rig)
 	return true
 
 
-func _motion(person: Seedpath.Seed, build: Build, pelvis: Pelvis, overrides: Dictionary) -> Motion:
+func _motion(person: Seedpath.Seed, build: Build, pelvis: Pelvis, overrides: Dictionary, movement := {}) -> Motion:
+	if not Movement.valid(movement):
+		return null
 	if not Profile.valid(overrides) or person == null or build not in Build.values() or pelvis not in Pelvis.values():
 		return null
 	var index := int(build)
 	if build == Build.GENERATED:
 		index = person.child("body", "build").random().below(Motion.TYPES.size())
-	return Motion.new(person, index, pelvis, overrides)
+	return Motion.new(person, index, pelvis, overrides, movement)

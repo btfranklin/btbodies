@@ -238,7 +238,7 @@ func prepare_condition(state: Dictionary) -> Dictionary:
 		if wardrobe:
 			fit.items = outfit
 			fit.options = tailoring
-			fit.clothes = Wardrobe.new(fit.next, fit.skin.data.sections)
+			fit.clothes = Wardrobe.new(fit.next, fit.skin.data.sections, wardrobe.identity)
 			if not fit.clothes.fit(outfit, {}, true) or not fit.clothes.fit(outfit, tailoring):
 				last_error = "The current garment cannot be fitted to this shape."
 				return {}
@@ -260,6 +260,9 @@ func apply_condition(prepared: Dictionary) -> bool:
 			return false
 		if is_instance_valid(fit.skin) != is_instance_valid(human) or fit.items != (outfit if wardrobe else {}) or fit.options != tailoring:
 			last_error = "Prepare the fitting again after changing the outfit or form."
+			return false
+		if wardrobe and not wardrobe.identity.equals(fit.clothes.identity):
+			last_error = "Prepare the fitting again after changing the outfit identity."
 			return false
 		rig = fit.next
 		if wardrobe:
@@ -405,8 +408,9 @@ func _apply_locks():
 			l.hand_basis = rotation * l.hand_basis
 
 
-func dress(recipe: String) -> bool:
-	return _wear(Outfit.recipe(recipe, rig.identity), true)
+func dress(recipe: String, clothing_identity: Seedpath.Seed = null) -> bool:
+	var source := clothing_identity if clothing_identity else rig.identity
+	return _wear(Outfit.recipe(recipe, source), true, source)
 
 
 func tailor(edits: Dictionary) -> bool:
@@ -421,13 +425,19 @@ func equip(slot: String, value: Variant) -> bool:
 	return _wear(Outfit.change(outfit, slot, value))
 
 
-func _wear(items: Dictionary, reset := false) -> bool:
+func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null) -> bool:
 	if items.is_empty() or figure.form != Figure.Form.HUMAN:
 		return false
-	if not wardrobe:
-		wardrobe = Wardrobe.new(rig, human.data.sections)
+	if not wardrobe or (source and not wardrobe.identity.equals(source)):
+		var fitted := Wardrobe.new(rig, human.data.sections, source)
+		if not fitted.fit(items, {}, reset):
+			fitted.free()
+			return false
+		if wardrobe:
+			wardrobe.free()
+		wardrobe = fitted
 		figure.add_child(wardrobe)
-	if not wardrobe.fit(items, {}, reset):
+	elif not wardrobe.fit(items, {}, reset):
 		return false
 	outfit = items
 	wardrobe.configure(human.material, outfit, cutaway)
@@ -551,9 +561,7 @@ func seek_time(seconds: float) -> void:
 		return
 	elapsed = clampf(seconds, 0., activity.duration)
 	phase = elapsed / activity.duration
-	var hands := 3
-	if activity.supports:
-		hands = int(Structure.functional(limbs.right_arm)) + 2 * int(Structure.functional(limbs.left_arm))
+	var hands := int(Structure.functional(limbs.right_arm)) + 2 * int(Structure.functional(limbs.left_arm))
 	pose = activity.sample(elapsed, supported_only, hands)
 	_apply_locks()
 	displacement = pose.displacement

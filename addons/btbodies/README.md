@@ -20,7 +20,7 @@ func _ready():
 
 ## Controls
 
-- `generate(person, form, build, pelvis, overrides)` returns a new node owned by the caller.
+- `generate(person, form, build, pelvis, overrides, movement)` returns a new node owned by the caller.
   The default form is `Form.SKELETON`. Other choices are `Form.HUMAN`, `Form.ROBOT`
   and `Form.GUIDES`. A null person or unknown selection returns null.
 - Read `body.rig.identity` to pass the original person seed to another
@@ -357,6 +357,50 @@ with `body.figure.to_global(side.pivot)`. Transform normals with the
 figure's global basis. A free, working hand can take a reachable rail
 during idle. A held case occupies both hands.
 
+## Movement personalities
+
+The optional last argument to `generate` selects how the character moves.
+Omit it to generate individual preferences from the person seed. To direct
+the performance, start with `Neutral`, `Military`, `Practiced` or `Relaxed`.
+Duplicate the chosen preset before editing it.
+
+```gdscript
+var people := Seedpath.create(2857927792).child("person")
+var cast := BTBodies.new()
+var style := BTBodies.Movement.PRESETS.Practiced.duplicate()
+style.handedness = 1.
+var worker := cast.generate(people.child("port/11"), BTBodies.Form.HUMAN,
+    BTBodies.Build.BALANCED, BTBodies.Pelvis.GENERATED, {}, style)
+add_child(worker)
+worker.walk()
+var partner := cast.generate(people.child("port/12"), BTBodies.Form.SKELETON,
+    BTBodies.Build.TALL, BTBodies.Pelvis.GENERATED, {}, worker.rig.movement.values)
+add_child(partner)
+partner.position.x = 1.
+partner.walk()
+```
+
+Pass any subset of the following keys. Each accepts a finite number from
+−1 to +1. Unspecified controls keep their seeded values. An unknown key or
+invalid value makes generation return null.
+
+| Key | Toward −1 | Toward +1 |
+| --- | --- | --- |
+| `assurance` | Forward lean, longer preparation | Upright, earlier gaze into a turn |
+| `restlessness` | Small, infrequent shifts | Larger, quicker shifts and more elbow bend |
+| `stiffness` | More torso rotation | More of the turn at the shoulders |
+| `coordination` | Arms trail the step | Arms anticipate the step |
+| `transfer` | Weight shifts early | Weight shifts late |
+| `handedness` | Left leads | Right leads |
+| `bias` | Earlier, stronger right swing | Earlier, stronger left swing |
+
+Read `rig.movement.values` for the complete read-only selection,
+`rig.movement.preferred_hand()` for the leading side (right at zero)
+and `rig.period` for the effective walk cycle in seconds. Copying a style
+preserves the preferences. Different legs and physical condition still
+affect timing and reach. Plan each route on its own rig. The same list of
+speeds can cover different distances as the duration of each step changes.
+
 ## Physical profiles
 
 Pass an optional dictionary to change individual traits. Unknown names,
@@ -481,13 +525,13 @@ func _ready():
     body.walk()
 ```
 
-- Call `prepare_human(person, build, pelvis, overrides)` during loading. It runs
+- Call `prepare_human(person, build, pelvis, overrides, movement)` during loading. It runs
   synchronously and returns false for invalid inputs. The first use of a
   new body can take several seconds. Generating a human or switching to
   the form on a cache miss does this work immediately.
 - Each generator keeps the four most recently used sets of geometry.
   One set includes about 10.7 MiB of pose data and three meshes. Use
-  matching person, build, pelvis and resolved traits. For a larger cast, create
+  matching person, build, pelvis, physical traits and movement values. For a larger cast, create
   each body as you prepare it and keep the nodes. Eviction leaves live
   characters intact. Release the generator to drop the cache.
 - Set `body.skin_color` independently. For a BTFaces portrait, assign
@@ -530,7 +574,8 @@ func _ready():
 | `seeded` | One of fitted, gear, jacket or coat from the person's clothing seed |
 
 Read the current slots in `body.outfit`. Replace them with
-`body.dress(recipe)` or edit one with `body.equip(slot, value)`.
+`body.dress(recipe)`. Pass a second person seed to `body.dress(recipe, clothing_identity)`
+to keep the clothing choices while fitting them to another wearer. Edit one with `body.equip(slot, value)`.
 Both methods return false and leave the outfit intact on invalid input
 or another form. Switching away from Human hides the outfit. Switching
 back restores it. A new body needs its own outfit.

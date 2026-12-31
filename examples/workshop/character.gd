@@ -19,6 +19,9 @@ static func capture(app) -> Dictionary:
 		"phase": app.phase, "cycles": app.cycles, "paused": app.paused, "slow": app.slow,
 		"detail": BTBodies.Detail.find_key(app.detail.selected),
 		"yaw": app.yaw, "zoom": app.zoom, "orbited": app.orbited,
+		"movement": app.movement_edits, "identity_locks": app.identity_locks,
+		"movement_comparison": app.movement_comparison, "shared_phase": app.shared_phase,
+		"silhouette": app.silhouette,
 	}
 	if not app.condition_initial.is_empty() or not app.condition_changes.is_empty():
 		data.condition = {
@@ -64,6 +67,17 @@ static func integer(data: Dictionary, key: String, low: int, high: int) -> bool:
 	return true
 
 
+static func valid_identity(data: Dictionary, max_length: int) -> bool:
+	return integer(data, "world", -9007199254740991, 9007199254740991) and (
+		data.get("person") is String and not data.person.strip_edges().is_empty()
+		and data.person.length() <= max_length
+	)
+
+
+static func seed_for_source(source: Dictionary) -> Seedpath.Seed:
+	return Seedpath.create(source.world).child("person", source.person)
+
+
 static func validate(app, data: Dictionary) -> String:
 	for key in ["traits", "head", "machine", "limbs", "layers", "tailoring", "targets"]:
 		if data.get(key) is not Dictionary:
@@ -71,14 +85,32 @@ static func validate(app, data: Dictionary) -> String:
 	for key in ["cloth_motion", "paused", "slow", "orbited"]:
 		if data.get(key) is not bool:
 			return "Invalid %s setting." % key
-	if not integer(data, "world", -9007199254740991, 9007199254740991):
-		return "Invalid world seed."
-	if data.get("person") is not String or data.person.strip_edges().is_empty() or data.person.length() > app.id_field.max_length:
-		return "Invalid person ID."
+	if not valid_identity(data, app.id_field.max_length):
+		return "Invalid world seed or person ID."
 	if data.get("form") not in app.FORMS or not BTBodies.Build.has(data.get("build")) or not BTBodies.Pelvis.has(data.get("pelvis")):
 		return "Unknown body form or build."
 	if not BTBodies.Profile.valid(data.traits) or not Heads.valid(data.head):
 		return "Invalid body or head controls."
+	var movement: Variant = data.get("movement", {})
+	if movement is not Dictionary or not BTBodies.Movement.valid(movement):
+		return "Invalid movement personality."
+	var locks: Variant = data.get("identity_locks", {})
+	if locks is not Dictionary:
+		return "Invalid identity locks."
+	for domain in locks:
+		if domain not in ["body", "outfit", "movement"] or locks[domain] is not Dictionary or not valid_identity(locks[domain], app.id_field.max_length):
+			return "Invalid identity lock."
+	var comparison: Variant = data.get("movement_comparison", "")
+	if comparison is not String or (comparison != "" and (comparison not in BTBodies.Movement.PRESETS or data.form == "Compare")):
+		return "Invalid movement comparison."
+	data.movement = movement
+	data.identity_locks = locks
+	data.movement_comparison = comparison
+	for key in ["shared_phase", "silhouette"]:
+		var mode: Variant = data.get(key, false)
+		if mode is not bool:
+			return "Invalid movement view."
+		data[key] = mode
 	if not BTBodies.Detail.has(data.get("detail")) or not number(data.get("yaw")) or not number(data.get("zoom"), .8, 2.35):
 		return "Invalid view settings."
 	if not number(data.get("phase"), 0., 1.) or not integer(data, "cycles", 0, 9007199254740991):
@@ -89,7 +121,7 @@ static func validate(app, data: Dictionary) -> String:
 		var field: Array = Targets.FIELDS[key]
 		if not number(data.targets.get(key), field[1], field[2]):
 			return "Invalid target for %s." % field[0]
-	var person := Seedpath.create(data.world).child("person", data.person)
+	var person := seed_for_source(locks.get("body", data))
 	if data.machine.has("variant") and not integer(data.machine, "variant", 0, 999):
 		return "Invalid machine variant."
 	var design := Structure.design(person.child("body"), data.machine)
@@ -120,7 +152,7 @@ static func validate(app, data: Dictionary) -> String:
 		return "The selected action needs working limbs."
 	if data.get("recipe") not in BTBodies.Outfit.RECIPES:
 		return "Unknown outfit."
-	var outfit := BTBodies.Outfit.recipe(data.recipe, person)
+	var outfit := BTBodies.Outfit.recipe(data.recipe, seed_for_source(locks.get("outfit", data)))
 	# Apply dependencies in the order the wearer equipped them.
 	for key in data.layers:
 		outfit = BTBodies.Outfit.change(outfit, key, data.layers[key])
@@ -144,6 +176,11 @@ static func restore(app, saved: Dictionary) -> String:
 	app.build.select(BTBodies.Build[data.build] + 1)
 	app.pelvis.select(BTBodies.Pelvis[data.pelvis])
 	app.overrides = data.traits
+	app.movement_edits = data.movement
+	app.identity_locks = data.identity_locks
+	app.movement_comparison = data.movement_comparison
+	app.shared_phase = data.shared_phase
+	app.silhouette = data.silhouette
 	app.head_edits = data.head
 	app.condition_initial = data.condition.initial
 	app.condition_changes = data.condition.changes
@@ -175,4 +212,5 @@ static func restore(app, saved: Dictionary) -> String:
 	app.zoom = data.zoom
 	app.orbited = data.orbited
 	app.rebuild()
+	app.view_silhouette(data.silhouette)
 	return ""

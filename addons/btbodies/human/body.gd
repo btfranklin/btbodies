@@ -119,6 +119,12 @@ func torso(body: Dictionary):
 			depth = width * .93
 			fabric = HEM
 		elif i <= BOTTOM:
+			if i == TOP:
+				# A thick neck and forward carriage can lower the back edge
+				# of the collar. Keep the shirt at least 1 mm below that rim.
+				var nape := points[loops.back()[3 * CHEST / 4]]
+				var clearance := (nape - center).dot(chest.y) / unit
+				back_slope = maxf(back_slope, 51. - clearance)
 			var f := float(i - TOP) / 8.
 			center += chest.y * unit * (47. - 168. * f)
 			width = lerpf(breadth * .59, breadth * .87, smoothstep(-.22, .62, f))

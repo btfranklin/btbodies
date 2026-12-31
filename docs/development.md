@@ -321,6 +321,48 @@ to check that the secret exists. A public `vX.Y.Z` tag runs validation,
 prepares a draft with Scribe and attaches the verified add-on ZIP. Review
 the draft before publishing it.
 
+## Movement personalities
+
+Open [Personality](workshop.md#movement-personalities) and lock Body and
+Outfit. Use the same pose phase to compare carriage, then switch to real
+time to see when the leading foot plants. For the repeatable test, use a
+graphical display, Python with Pillow, FFmpeg and the Godot build used
+for the [cast](#review-the-cast). Set `review` to an absolute directory
+outside the checkout.
+
+```sh
+review="$(mktemp -d)"
+revision="$(git rev-parse HEAD)"
+godot --headless --script tools/measure_movement.gd -- "$review/movement-metrics.json"
+godot --audio-driver Dummy --script tools/movement_film.gd -- "$review/after" "$revision" movement stills
+for view in blind fixed cast directed side rear walk-phase
+do
+    godot --audio-driver Dummy --script tools/movement_film.gd -- "$review/frames/after" "$revision" movement "$view"
+done
+python3 tools/movement_review.py "$review" --frames "$review/frames"
+```
+
+For paired sheets, prepare a separate copy of the accepted baseline
+`c61de07` with the same dependencies. Copy only
+[movement_film.gd](../tools/movement_film.gd) and
+[movement_route.gd](../tools/movement_route.gd) into its tools directory.
+Import the project and run the stills command from there with
+`"$review/before" c61de07 baseline stills` after the argument separator.
+Rerun the Python command to assemble the pairs and open `index.html`
+locally. The walk-phase run also records elapsed time. The optional frame count and first frame after the view name
+select an excerpt at 24 frames per second.
+
+The [route](../tools/movement_route.gd) begins with seven seconds at rest,
+then changes pace, turns, picks up a case, carries it and sets it down.
+The fixed trials give Balanced `port/11` each of the 25 movement profiles
+in row order. The cast uses each person's own generated body. The
+[measurement script](../tools/measure_movement.gd) samples contacts at
+120 Hz and at event boundaries. It ranks the closest pairs using distances
+from the pelvis at equal phase within each action. Compare those pairs in
+silhouette before inspecting their timing and joint measurements.
+The markers describe the rig. Check the visible fingers and soles in
+the close-ups as well.
+
 ## Movement review
 
 The [route](../examples/route.gd) uses the [workshop controls](workshop.md#routes).

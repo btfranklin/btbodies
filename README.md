@@ -10,7 +10,9 @@ Use [Structure](docs/workshop.md#structure) to swap an arm or leg,
 fit a brace or inspect how losing a contact changes the available actions.
 Use the joint guide to inspect the motion underneath. Adjust
 [proportions](docs/workshop.md#proportions), posture and gait for each
-person, or let the seed choose them.
+person, or let the seed choose them. Try [Personality](docs/workshop.md#movement-personalities)
+to compare two ways of moving on the same body. Switch to silhouettes
+and watch the first step, arm swing and turn.
 
 The library also generates [human bodies](addons/btbodies/README.md#human-bodies)
 with three levels of detail. Prepare a person during loading, then use

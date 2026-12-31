@@ -19,11 +19,13 @@ are rig dimensions, so a robot antenna can extend beyond the nominal height.
 
 [Character presets](../docs/workshop.md#character-presets) store the
 world seed, person ID, form (including Compare), build, pelvis and explicit
-body, gait and [head edits](../docs/workshop.md#head-settings). Age is
+body, gait, movement and [head edits](../docs/workshop.md#head-settings). Age is
 shared. The preset keeps a zero override distinct from a seeded choice.
 The same identity drives skin tone, head generation and machine finish.
 
-A preset includes the machine request, variant and lock, socket replacements
+The workshop can pin the body, outfit and movement to independent identities.
+The preset records these locks, the comparison style, shared phase and
+silhouette display. A preset includes the machine request, variant and lock, socket replacements
 and damage, outfit recipe, layer changes in application order, tailoring and
 cloth motion. The preview stores body and portrait detail settings, action,
 route targets, cycle count, phase, speed, pause, orbit and zoom. Study labs,
@@ -118,6 +120,37 @@ It angles the upper arm and forearm outward together to give the relaxed
 fingers room to pass the thigh. This estimate uses a wrist clearance of
 at least 7.8% of height plus space for fuller hips, thighs and hands.
 The solver preserves both arm lengths.
+
+## Movement personalities
+
+[Movement](../addons/btbodies/movement.gd) resolves each
+[control](../addons/btbodies/README.md#movement-personalities) from
+`body/movement/<key>` unless supplied explicitly. The resolved set travels
+with the rig through changes in age, condition, equipment and form.
+The physical cadence in `profile.measurements` remains in steps per minute.
+The effective walk period multiplies the physical cycle by
+`1 − 0.068 × assurance − 0.058 × restlessness + 0.024 × stiffness`.
+The plan uses this period before limiting each step by speed, reach and
+curvature. Bias advances one arm and delays the other by up to 0.17 radians.
+The weight transfer offset is at most 0.26 radians. Neither moves a footprint.
+
+The head leads a turn while the chest follows. Arm swing and trunk rotation
+share the same step clock. Shoulder retraction eases to its travel limit.
+The four-second lift changes the timing of extension and descent together.
+For a pickup the preferred wrist leads during approach. Both wrists arrive
+before closing and both handles remain locked during transport.
+
+A sustained idle shifts between sides every 1.46 to 3.70 seconds.
+Pauses shorter than 1.8 seconds scale the shift down, so the person can
+stop briefly without transferring their full weight or swinging the coat.
+The free hand
+moves on a slower clock. Its peak time and size use an indexed
+`gesture` child of a seed derived from resolved restlessness, so copying
+the preferences or seeking to a different time reproduces the gesture.
+As the leading arm takes a rail, the other available hand takes over.
+A missing or disabled arm cannot take the gesture. Both hands stay on a
+held case. Interruptions ease the gesture down with the idle envelope.
+The pose exposes `sides[i].gesture` from zero to one during activities.
 
 ## Activities
 
@@ -612,7 +645,8 @@ updates a paused human. Attached portraits measure their own projected
 height independently.
 
 The generator caches four exact matches by body seed, build, hip span
-and the full set of resolved profile values.
+and the full set of resolved physical and movement values. Walk and
+lift corrections are baked against those specific shoulder and hip poses.
 Each instance keeps its own material, skin tone, head and clock. A form
 change retains the prepared mesh on the node until it is freed. See the
 [measurement procedure](../docs/development.md#runtime-skinning).

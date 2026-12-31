@@ -17,13 +17,15 @@ var scarf: Scarf
 var options := {}
 var pattern: Patterns
 var rig: Human.Motion
+var identity: Seedpath.Seed
 var unit: float
 var dye: Color
 var measurements: Dictionary
 
 
-func _init(model: Human.Motion, sections: Dictionary):
+func _init(model: Human.Motion, sections: Dictionary, source: Seedpath.Seed = null):
 	rig = model
+	identity = source if source else rig.identity
 	unit = rig.height / 1.74
 	measurements = rig.profile.measurements.duplicate()
 	measurements.merge(sections)
@@ -35,7 +37,7 @@ func _init(model: Human.Motion, sections: Dictionary):
 		"ankle_height": rig.foot * rig.ANKLE_HEIGHT, "sole": .016 * rig.foot / .25752
 	})
 	measurements.make_read_only()
-	var swatch := rig.identity.child("clothing", "dye").random().below(Outfit.COLORS.size())
+	var swatch := identity.child("clothing", "dye").random().below(Outfit.COLORS.size())
 	dye = Outfit.COLORS[swatch]
 	accessories = Accessories.new(rig)
 	tails = Tails.new(measurements, dye)
@@ -74,10 +76,10 @@ func mount(name: String, pose: Dictionary) -> Transform3D:
 
 func fit(items: Dictionary, edits: Dictionary, reset := false) -> bool:
 	var garment: String = "shirt" if items.outer == "none" else items.outer
-	var next := Patterns.defaults(rig.identity, garment) if reset else Patterns.change(options, edits)
+	var next := Patterns.defaults(identity, garment) if reset else Patterns.change(options, edits)
 	if next.is_empty():
 		return false
-	var draft := Patterns.new(measurements, rig.identity, garment, next)
+	var draft := Patterns.new(measurements, identity, garment, next)
 	if not draft.valid():
 		return false
 	pattern = draft

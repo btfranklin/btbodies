@@ -57,7 +57,7 @@ func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0.
 		times.append(times[i] + seconds)
 		speeds.append(speed)
 		flights.append(run)
-	var lead := (times[1] - times[0]) * .65
+	var lead := times[1] * (.65 - .14 * float(rig.movement.values.assurance))
 	for j in times.size():
 		times[j] += lead
 	duration = times[-1] + .65 * (times[-1] - times[-2])
@@ -110,7 +110,7 @@ func _turn_pose(t: float) -> Dictionary:
 	var shift := signf(angle) * weight * (2. * smoothstep(.32, .68, u) - 1.)
 	# Look into the turn before the trunk follows. Decelerate into
 	# the requested heading without looking past it.
-	var lead := angle * smoothstep(0., .76, u) - yaw
+	var lead := angle * smoothstep(0., .76 - .105 * rig.movement.values.assurance, u) - yaw
 	var follow := smoothstep(.50, .79, u) * smoothstep(1., .79, u)
 	var swing := -1.4 * lead + .55 * signf(angle) * effort * follow
 	return {"root": root, "feet": feet, "swing": swing, "lateral": shift,
@@ -199,7 +199,7 @@ func sample(t: float) -> Dictionary:
 	var envelope := smoothstep(0., times[1], t) * smoothstep(duration - pause_length, times[-2], t)
 	var phase := PI * (j + blend + u * (1. - u) * ((1. - u) * v0 - u * v1) + first)
 	var run := lerpf(flights[j], flights[j + 1], blend)
-	var lateral := cos(phase) * envelope
+	var lateral := cos(phase - rig.movement.transfer) * envelope
 	var swing := sin(phase) * envelope
 	var walk := lerpf(speeds[j], speeds[j+1], blend)
 	var feet := [foot(0, t, root), foot(1, t, root)]
@@ -209,7 +209,7 @@ func sample(t: float) -> Dictionary:
 			var f: Dictionary = feet[i]
 			feet[i] = sole(rig, f.print_origin, f.foot_yaw, f.pitch * (1. - settle), f.bend * (1. - settle), true)
 	return {"root": root, "feet": feet, "swing": swing, "lateral": lateral, "run": run,
-		"speed": walk, "weight": envelope, "bob": sin(phase) ** 2 * envelope}
+		"phase": phase, "speed": walk, "weight": envelope, "bob": sin(phase) ** 2 * envelope}
 
 
 func footprint(k: int, side: float) -> Transform3D:

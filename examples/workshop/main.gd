@@ -7,6 +7,8 @@ const HeadEditor := preload("head_editor.gd")
 const ConditionEditor := preload("condition_editor.gd")
 const Outfits := preload("outfits.gd")
 const ProfileEditor := preload("profile_editor.gd")
+const MovementEditor := preload("movement_editor.gd")
+const Silhouette := preload("silhouette.gdshader")
 const Structure := preload("structure.gd")
 const Stage := preload("stage.gd")
 const Targets := preload("targets.gd")
@@ -70,6 +72,13 @@ var seed_field := LineEdit.new()
 var outfits := Outfits.new()
 var structure := Structure.new()
 var overrides := {}
+var movement_editor := MovementEditor.new()
+var identity_locks := {}
+var movement_edits := {}
+var movement_comparison := ""
+var shared_phase := false
+var silhouette := false
+var viewport_frame: SubViewportContainer
 var world := SubViewport.new()
 var camera := Camera3D.new()
 var lab: Control
@@ -206,6 +215,7 @@ func _ready():
 
 func create_stage():
 	var container := SubViewportContainer.new()
+	viewport_frame = container
 	put(ui, container, 0, 0, AREA.x, AREA.y)
 	world.size = AREA
 	world.own_world_3d = true
@@ -340,7 +350,8 @@ func create_controls():
 		stats.append(value)
 	button(settings, 32, 735, 156, 48, "Proportions", open_editor)
 	button(settings, 198, 735, 156, 48, "Copy example", copy_example, copy)
-	for page in [presets, head_editor, condition_editor]:
+	button(settings, 198, 434, 156, 28, "Personality", open_movement)
+	for page in [presets, head_editor, condition_editor, movement_editor]:
 		put(ui, page, 1052, 0, 388, 824)
 		page.build(self)
 		page.closed.connect(close_editor)
@@ -500,6 +511,53 @@ func open_editor():
 	editor.start(overrides, resolve_profile)
 
 
+func open_movement():
+	close_editor()
+	settings.hide()
+	movement_editor.open()
+
+
+func source_for(domain: String) -> Dictionary:
+	return identity_locks.get(domain, {"world": world_seed, "person": identity})
+
+
+func person_for(domain: String) -> Seedpath.Seed:
+	return Character.seed_for_source(source_for(domain))
+
+
+func movement_for(index: int) -> Dictionary:
+	if index == 1 and not movement_comparison.is_empty():
+		return BTBodies.Movement.PRESETS[movement_comparison]
+	return BTBodies.Movement.new(person_for("movement"), movement_edits).values
+
+
+func set_identity_lock(domain: String, locked: bool):
+	if locked:
+		identity_locks[domain] = {"world": world_seed, "person": identity}
+	else:
+		identity_locks.erase(domain)
+	rebuild()
+
+
+func compare_movement(preset: String):
+	movement_comparison = preset
+	if not preset.is_empty() and form == COMPARE:
+		form = BTBodies.Form.HUMAN
+	rebuild()
+
+
+func view_silhouette(enabled: bool):
+	silhouette = enabled
+	world.transparent_bg = enabled
+	if enabled:
+		var material := ShaderMaterial.new()
+		material.shader = Silhouette
+		viewport_frame.material = material
+	else:
+		viewport_frame.material = null
+	refresh()
+
+
 func resolve_profile(proposed: Dictionary) -> BTBodies.Profile:
 	var rig: BTBodies.Motion = bodies[0].rig
 	return BTBodies.Motion.new(rig.identity, rig.type, pelvis.selected, proposed).profile
@@ -511,6 +569,8 @@ func open_targets():
 
 
 func open_outfits():
+	if not movement_comparison.is_empty():
+		compare_movement("")
 	if form != BTBodies.Form.HUMAN:
 		set_form(BTBodies.Form.HUMAN)
 	settings.hide()
@@ -522,7 +582,8 @@ func compare_outfits(other_build: int):
 	if bodies[1].rig.type != other_build:
 		bodies[1].free()
 		var other := generator.generate(
-			bodies[0].rig.identity, BTBodies.Form.SKELETON, other_build, pelvis.selected, overrides
+			bodies[0].rig.identity, BTBodies.Form.SKELETON, other_build, pelvis.selected, overrides,
+			movement_for(1)
 		)
 		frames[1].add_child(other)
 		structure.fit(other)
@@ -544,6 +605,7 @@ func close_editor():
 	condition_editor.hide()
 	presets.hide()
 	head_editor.hide()
+	movement_editor.hide()
 	structure.hide()
 	outfits.close()
 	targets.hide()
@@ -591,10 +653,10 @@ func rebuild():
 	for body in bodies:
 		body.free()
 	bodies.clear()
-	var person := Seedpath.create(world_seed).child("person", identity)
+	var person := person_for("body")
 	for i in 2:
 		var body := generator.generate(
-			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides
+			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides, movement_for(i)
 		)
 		frames[i].add_child(body)
 		structure.fit(body)
@@ -609,23 +671,28 @@ func rebuild():
 	stats[4].text = "%.1f cm" % (rig.width * 100.)
 	set_form(form, false)
 	prepare_motion()
+	if movement_editor.visible:
+		movement_editor.refresh()
 
 
 func set_form(index: int, update := true):
 	form = index
+	if form == COMPARE and not movement_comparison.is_empty():
+		compare_movement("")
+		return
 	select(form_buttons, form)
 	detail.disabled = form != BTBodies.Form.HUMAN
 	for i in 2:
-		var shown := i == 0 or form == COMPARE or outfits.comparing()
+		var shown := i == 0 or form == COMPARE or outfits.comparing() or not movement_comparison.is_empty()
 		var variant: int = i + 1 if form == COMPARE else form
 		bodies[i].visible = shown
 		frames[i].visible = shown
 		stages[i].visible = shown and not on_route()
-		names[i].visible = shown
+		names[i].visible = shown and not silhouette
 		names[i].text = FORMS[variant].to_upper()
 		if shown:
 			dress(bodies[i], VIEWS[variant])
-			if i == 1 and outfits.comparing():
+			if i == 1 and (outfits.comparing() or (variant == BTBodies.Form.HUMAN and not movement_comparison.is_empty())):
 				outfits.fit_other(bodies[i])
 	if update:
 		if condition_sample.is_empty():
@@ -748,6 +815,7 @@ func refresh():
 	copy.text = "Copy example"
 	if bodies.is_empty():
 		return
+	action.visible = not silhouette
 	var rig: BTBodies.Motion = bodies[0].rig
 	camera.size = 2.49 * rig.height / 1.74 / zoom
 	camera.position.y = (
@@ -757,6 +825,9 @@ func refresh():
 		var body: BTBodies.Body = bodies[i]
 		if not body.visible:
 			continue
+		names[i].visible = not silhouette
+		if on_route() and supports.size() > i:
+			supports[i].props.visible = not silhouette
 		var offset: float = (i - .5) * 460. if bodies[1].visible else 0.
 		stages[i].position.x = offset * camera.size / AREA.y
 		stages[i].rotation.y = yaw
@@ -770,7 +841,10 @@ func pose(i: int):
 	var body: BTBodies.Body = bodies[i]
 	var unit := body.rig.height / 1.74
 	if not parked():
-		if not condition_sample.is_empty() or (body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose")):
+		if not movement_comparison.is_empty():
+			var progress := phase if shared_phase else phase * duration() / body.motion_duration()
+			body.seek_motion(clampf(progress, 0., 1.) if on_route() else fposmod(progress, 1.))
+		elif not condition_sample.is_empty() or (body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose")):
 			body.seek_motion(phase)
 		elif on_route():
 			body.seek_time(phase * bodies[0].activity.duration)
@@ -778,7 +852,7 @@ func pose(i: int):
 			body.seek(phase)
 	if not on_route():
 		var travel := (body.phase + cycles) * body.rig.stride if motion.selected == 0 else 0.
-		stages[i].draw_stage(body.pose, travel, unit, body.limbs)
+		stages[i].draw_stage(body.pose, travel, unit, body.limbs, not silhouette)
 	else:
 		body.transform = body.displacement
 		# Track translation only. Turning the camera with the actor would hide pivots.
@@ -789,6 +863,8 @@ func pose(i: int):
 		platform.draw_support(body.pose.pelvis, unit)
 	if body.figure.form == BTBodies.Form.HUMAN:
 		names[i].text = outfits.caption(body) + "   /   " + BTBodies.Detail.find_key(body.active_detail)
+	if not movement_comparison.is_empty():
+		names[i].text = "CURRENT" if i == 0 else movement_comparison.to_upper()
 	var head := body.get_head()
 	if head and Heads.automatic(body.figure.form, head_edits):
 		head.sample_at((cycles + phase) * duration())
@@ -867,12 +943,14 @@ func open_lab(tab: Tab):
 	if tab == Tab.GANGWAY:
 		lab = Gangway.instantiate()
 		lab.embedded = true
-		lab.person_id = identity
-		lab.world_seed = world_seed
+		var source := source_for("body")
+		lab.person_id = source.person
+		lab.world_seed = source.world
 		lab.head_edits = head_edits
 		lab.build = build.selected - 1
 		lab.pelvis = pelvis.selected
 		lab.overrides = overrides
+		lab.movement = movement_edits if source_for("movement") == source else movement_for(0)
 		lab.generator = generator
 		lab.faces = faces
 		put(self, lab, 0, 76, 1440, 824)
@@ -890,20 +968,26 @@ func open_lab(tab: Tab):
 
 
 func example() -> String:
-	var paired := form == COMPARE or outfits.comparing()
+	var paired := form == COMPARE or outfits.comparing() or not movement_comparison.is_empty()
+	var source := source_for("body")
+	var outfit_source := source_for("outfit")
 	var code := (
 		'var person := Seedpath.create(%d).child("person", %s)\n'
-		% [world_seed, JSON.stringify(identity)]
+		% [source.world, JSON.stringify(source.person)]
 	)
+	if form == BTBodies.Form.HUMAN:
+		code += 'var outfit_person := Seedpath.create(%d).child("person", %s)\n' % [
+			outfit_source.world, JSON.stringify(outfit_source.person)
+		]
 	if on_route():
 		code += '# Include both scene helpers below and res://examples/workshop/stage.gd.\n'
 		code += 'const Route := preload("res://examples/route.gd")\n'
 		code += 'const Supports := preload("res://examples/supports.gd")\n'
 		code += 'var targets := %s\n' % JSON.stringify(targets.values, "", true, true)
-	var extra := ""
+	var proportions := "{}"
 	if not overrides.is_empty():
 		code += "var proportions := %s\n" % JSON.stringify(overrides, "", true, true)
-		extra = ", proportions"
+		proportions = "proportions"
 	var has_condition := not condition_initial.is_empty() or not condition_changes.is_empty()
 	if has_condition:
 		code += "var timeline := BTBodies.Condition.new(%s, %s)\n" % [
@@ -917,12 +1001,12 @@ func example() -> String:
 		var variant: BTBodies.Form = VIEWS[1 + i if form == COMPARE else form]
 		var key: String = BTBodies.Form.find_key(variant)
 		var variable := key.to_lower()
-		if i == 1 and outfits.comparing():
+		if i == 1 and (outfits.comparing() or not movement_comparison.is_empty()):
 			variable = "other"
 			build_name = BTBodies.Build.find_key(bodies[i].rig.type)
 		code += (
-			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s%s)\n"
-			% [variable, key, build_name, profile, extra]
+			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s, %s, %s)\n"
+			% [variable, key, build_name, profile, proportions, JSON.stringify(movement_for(i), "", true, true)]
 		)
 		code += structure.example(variable)
 		if has_condition:
@@ -958,6 +1042,7 @@ func copy_example():
 	outfits.copy.text = "Copied"
 	structure.copy.text = "Copied"
 	condition_editor.copy.text = "Copied"
+	movement_editor.copy.text = "Copied"
 
 
 func _input(event):

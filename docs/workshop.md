@@ -57,7 +57,7 @@ unless you choose **Park**.
 - Choose **Lift case** to inspect hand contact and knee flexion.
 - **Copy example** copies statements to paste inside a Node3D method.
   They recreate the identity, build, pelvis, traits, form, head, limb choices,
-  machine frame, outfit and motion.
+  machine frame, outfit, movement personality and action.
   The human, robot and skeleton examples use BTFaces. Supply a camera,
   lighting and, for the two cycles, world translation and any case or floor.
 
@@ -68,6 +68,34 @@ lower tip of each blade as the arms swing. Switch to **Lift case** to
 see both shoulders reach forward together as the case lowers.
 
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
+
+## Movement personalities
+
+Choose **Personality** beside **Motion**. Start with the generated traits
+or choose **Neutral**, **Military**, **Practiced** or **Relaxed**. Each
+slider can be edited independently. Use its reset button to restore the
+seeded value, then select **Apply movement**. The readout shows the
+applied walk period, preferred hand, forward and backward hand travel,
+largest torso turn and weight transfer timing shift.
+
+Lock **Body** and **Outfit** to compare gait on the same dressed figure.
+Then choose **Next identity** to advance the movement seed. Lock only
+**Movement** to carry a movement identity across different body shapes.
+An enabled lock remembers the world seed and person ID at the time you
+set it. The body identity also supplies the head and machine. The outfit
+keeps its pattern seed and colors while fitting to the current figure.
+
+Choose **vs. Neutral** or another movement preset to place a
+second copy of the body beside the current one. **Real time** shows how
+far each figure has progressed after the same time. **Shared phase**
+aligns the poses at the same fraction of their cycle or route. **Silhouettes**
+hides surface detail and figure labels while retaining the shapes of both
+characters and their cases. Use the play button and speed controls below
+the preview to inspect the differences.
+
+The [character preset](#character-presets) includes the edits, lock
+sources and view settings. **Copy example** includes the resolved movement
+values and any separate outfit identity.
 
 ## Character presets
 

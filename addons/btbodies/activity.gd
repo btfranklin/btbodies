@@ -77,7 +77,9 @@ func idle(seconds: float, look_at: Variant = null) -> bool:
 		return false
 	if not is_finite(seconds) or seconds <= 0.:
 		return false
-	var data := {}
+	# Brief pauses between tasks leave little time to settle onto one
+	# leg. Keep this scale fixed when interrupting a longer idle.
+	var data := {"settle": smoothstep(.65, 1.8, seconds)}
 	if look_at != null:
 		if not look_at is Vector3 or not look_at.is_finite():
 			return false
@@ -281,6 +283,10 @@ func interrupt(seconds: float, removed := false) -> bool:
 		c.original = c.seconds
 		c.seconds = maxf(t * 2., .01)
 		events = events.filter(func(e): return e.time <= seconds)
+	elif c.kind == &"idle":
+		# Preserve the current pose and leave room for the gaze, gesture
+		# and weight shift to settle before the next action.
+		c.seconds = minf(c.seconds, t + .72)
 	elif c.kind == &"ladder" and t < c.top:
 		# Finish the current transfer and descend on the same supports.
 		var ascent: Array[Dictionary] = []
