@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
 # The head generators are in BTFaces source ahead of its first release.
-REVISION = "c48773aed583a8094650f057e7b5cdc33c0155c8"
+REVISION = "1e3f0e8ef1c46b9d1c031e169022532b28e6fc06"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "036429e630d23ded2b8fb3f7046f41ebe260f426b58af3407d783c78daed1627"
+FACES_SHA256 = "d161ad71a6856ea3885e07e376c9db20dd68e23a300f07679fec6163676c08f1"
 
 
 def addon_digest(folder):
@@ -40,6 +40,9 @@ def install(name, script, url, archive):
                     "The workshop needs BTFaces with portraits from age 6 and articulated heads. "
                     "Move addons/btfaces outside the project and rerun setup to install it."
                 )
+            if addon_digest(target) != FACES_SHA256:
+                print("Installed BTFaces differs from the workshop revision. "
+                      "See docs/development.md to refresh it safely.")
         print(f"Using existing {name}.")
         return
     if target.exists():
