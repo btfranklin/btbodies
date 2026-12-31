@@ -372,6 +372,26 @@ func pivot_on_deck(rig: BTBodies.Motion):
 		assert(p.sides[0].planted or p.sides[1].planted)
 
 
+func step_out_on_deck(rig: BTBodies.Motion):
+	var plan := Activity.new(rig)
+	assert(plan.turn(-PI * .5))
+	var seam := plan.duration
+	var side: int = plan.events.back().side
+	assert(plan.travel([.86, .94, .82], -.35))
+	assert(plan.ground(flat), plan.last_error)
+	var anchor := Vector3.ZERO
+	for j in range(-6, 19):
+		var t := seam + j / 120.
+		var p := plan.sample(t)
+		var leg: Dictionary = p.sides[side]
+		var foot: Vector3 = p.displacement * (Activity.FLIP * leg.heel)
+		var local: Vector3 = flat(t)[0].frame.inverse() * foot
+		if j == -6:
+			anchor = local
+		assert(leg.planted and leg.support == "plate")
+		assert(anchor.distance_to(local) < .001)
+
+
 func _initialize():
 	var body := BTBodies.new().generate(Seedpath.create(WORLD).child("person", "port/00"),
 		BTBodies.Form.GUIDES, BTBodies.Build.BALANCED)
@@ -381,6 +401,7 @@ func _initialize():
 	recovery_steps(body.rig)
 	pause_steps(body.rig)
 	pivot_on_deck(body.rig)
+	step_out_on_deck(body.rig)
 	profiles()
 	terrain(body.rig)
 	crossing(body)

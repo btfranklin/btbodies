@@ -14,7 +14,7 @@ and limits of the current implementation.
 | Age a character, recover or repair a limb | [Condition samples](../addons/btbodies/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
 | Direct timing and carriage | [Movement personalities](../addons/btbodies/README.md#movement-personalities) | [Personality](workshop.md#movement-personalities) | [Movement and contact rules](../spec/BEHAVIOR.md#movement-personalities) |
 | Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
-| Walk, pivot in place, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
+| Walk, turn into a stride, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
 | Cross uneven ground or take a recovery step on deck | [Moving supports](../addons/btbodies/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |
 | Prepare a human for rendering | [Human bodies](../addons/btbodies/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
 | Fit layers and equipment | [Clothing](../addons/btbodies/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Patterns and fabric motion](../spec/BEHAVIOR.md#clothing-and-equipment) |

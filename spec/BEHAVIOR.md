@@ -164,7 +164,7 @@ callbacks. The caller owns world transforms. Convert between the public
 [API and limits](../addons/btbodies/README.md#plan-an-activity).
 
 [Steps](../addons/btbodies/steps.gd) fixes each footprint in route space.
-Starting and stopping have zero root velocity. A cubic curve visits each
+A standing start and a full stop have zero root velocity. A cubic curve visits each
 stance center with a tangent along the planned heading. Short legs and
 tighter turns shorten the time available per step. As speed rises relative
 to the individual's natural pace, the fraction of each stride spent
@@ -177,10 +177,36 @@ balance shifts stay in the pose.
 In-place turns use a pair of steps for up to 180° in either direction.
 The head leads the chest. The inside foot steps toward the new heading
 while the outside foot pivots on its toe. The inside heel then bears the
-weight as the trailing foot comes through. Both feet finish flat around
+weight as the trailing foot comes through. A standalone turn finishes with both feet flat around
 the original center. A longer rotation uses two equal pairs. Turn time
 depends on angle and cadence. Carrying a case adds 20% to the duration.
 On a moving surface the toe and heel pivots stay in support coordinates.
+
+[Transitions](../addons/btbodies/transition.gd) connect turns to travel,
+pickup and placement in either order. They also connect travel directly
+to handling a case. Travel includes loaded and empty-handed movement.
+Gaze and shoulder rotation can start before a lift finishes. The legs
+can finish extending during a pivot. In a turn followed by travel, the trailing foot
+swings directly to the first walking footprint. It plants before the
+turn finishes. The inside foot supports the pivot and takes the next
+step. The two actions share a single landing and its contact event.
+The turn samples the start of the walk's cubic position and heading
+curves during its final swing. The solver expresses the feet relative
+to that moving root before solving the knees. The same footprint
+anchors the stance on a moving support across both actions.
+
+The worker crosses the action boundary in motion and still ends
+the route at the requested frame. A cancellation before the
+forward swing can finish on the spot. Once the outgoing step starts,
+the character takes the remaining steps needed to stop. The hands
+retain their grasp and release times relative to the handling actions.
+
+The movement profile sets the preparation time. Each side of the
+transition occupies less than half its clip, so a short intermediate
+action can connect to both neighbours. Explicit idles, seats, stairs and
+ladders keep separate starts and stops. Cancelling a pending action
+lets its preparation ease out. A withdrawn reach retraces the hands
+while the gaze returns to face forward.
 
 The [pose solver](../addons/btbodies/action_pose.gd) combines weight,
 breathing, lean and arm swing before solving for leg length and wrist

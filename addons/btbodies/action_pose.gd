@@ -117,6 +117,14 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		_ladder(c, t, state)
 	if supports:
 		supports.ground(c, index, t, state, hands)
+	if c.has("arrival") and t < c.arrival.after:
+		var strength := smoothstep(c.seconds, c.withdraw, t) if c.has("withdraw") else 1.
+		c.arrival.shape(state, t, strength)
+	if c.has("departure") and t > c.seconds - c.departure.before and not c.has("withdraw"):
+		var strength := 1.
+		if c.has("cancel_exit"):
+			strength = smoothstep(c.seconds, c.cancel_exit, t)
+		c.departure.shape(state, t - c.seconds, strength)
 	var style := r.movement
 	var run: float = state.run
 	var weight: float = state.weight
@@ -178,7 +186,13 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		pelvis.z -= .075 * unit * state.effort
 		lean += .16 * state.effort
 	if handling:
+		# Only the hands and squat retrace a withdrawn reach. Anticipation
+		# keeps advancing on the plan clock as the character straightens.
 		var phase := t / float(c.get("original", c.seconds))
+		if c.has("withdraw") and t > c.withdraw:
+			var u: float = (t - c.withdraw) / (c.seconds - c.withdraw)
+			var reach: float = c.withdraw * (1. - smoothstep(0., 1., u)) + (t - c.withdraw) * (1. - u) ** 2
+			phase = minf(reach / c.original, .54)
 		if kind == &"place":
 			phase = 1. - phase
 		load = smoothstep(.54, .985, phase)
@@ -205,6 +219,18 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		pelvis += reaction * .38 * unit
 		lean += reaction.z
 		roll -= reaction.x
+	# Apply the intention before solving either chain. The feet keep
+	# their planned pivots and both hands follow one rigid load.
+	var rotation: float = state.get("rotate", 0.)
+	var drive: float = state.get("drive", 0.)
+	var flex: float = state.get("flex", 0.) * (1. - crouch)
+	yaw += .43 * rotation
+	twist += rotation
+	pelvis.x += unit * state.get("shift", 0.)
+	pelvis.z += unit * (.047 * drive - .14 * flex)
+	pelvis.y -= unit * (.017 * drive + .34 * flex)
+	lean += .108 * drive + .61 * flex
+	crouch += flex
 	var hips := Basis(Y, yaw) * Basis(Z, tilt)
 	for i in 2:
 		var limb: Dictionary = state.feet[i]
@@ -239,18 +265,22 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 	pose.breath = breathing
 	if kind == &"travel":
 		pose.action = &"run" if run > .5 else &"walk"
-	pose.look = Basis(X, .21 * crouch if handling else 0.)
+	pose.look = Basis(X, .21 * crouch if handling else .21 * flex)
 	if kind == &"turn":
-		pose.look = Basis(Y, state.lead)
+		pose.look = Basis(Y, state.lead) * pose.look
 	elif c.has("look"):
 		var dir: Vector3 = pose.chest.inverse() * (c.look - pose.skull)
 		var pan := clampf(atan2(dir.x, dir.z), -1.18, 1.18)
 		var pitch := clampf(-atan2(dir.y, Vector2(dir.x, dir.z).length()), -.51, .61)
 		pose.look = Basis.IDENTITY.slerp(pose.chest * Basis(Y, pan) * Basis(X, pitch), look)
+	if state.has("pan"):
+		pose.look = Basis(Y, state.pan) * pose.look
+	if state.has("scan"):
+		pose.look = pose.look * Basis(X, state.scan)
 	if handling or c.held:
 		# Bring the load closer during a backward lean so both grips stay in reach.
-		var reach := .321 * unit + transfer.z + minf(0., reaction.z) * unit * .44
-		var carried := Vector3(pelvis.x * .55, .965 * unit + .68 * (pelvis.y - stand), reach)
+		var reach := (.321 + .063 * drive) * unit + transfer.z + minf(0., reaction.z) * unit * .44
+		var carried := Vector3(pelvis.x * .55 + unit * .20 * rotation, .965 * unit + .68 * (pelvis.y - stand), reach)
 		pose.box = resting.lerp(carried, load)
 	for i in 2:
 		var limb: Dictionary = pose.sides[i]
@@ -258,7 +288,7 @@ func solve(c: Dictionary, t: float, brace_legs := false, supports: Supports = nu
 		var arm_wave := swing
 		if state.has("phase"):
 			arm_wave = sin(state.phase + style.arm_phase[i]) * weight
-		var a := side * arm_wave * lerpf(.28, 1., pace) * style.arm_gain[i]
+		var a: float = side * (arm_wave * lerpf(.28, 1., pace) + state.get("reach", 0.)) * style.arm_gain[i]
 		limb.gesture = gesture[i]
 		var target := {}
 		if pose.has("box"):

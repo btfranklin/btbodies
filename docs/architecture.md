@@ -53,6 +53,11 @@ need separate plans.
 
 1. [Steps](../addons/btbodies/steps.gd) schedules footprints in route space.
    [Activity](../addons/btbodies/activity.gd) keeps the clips, event times and route frames.
+   Adjacent clips share a [transition](../addons/btbodies/transition.gd)
+   that schedules gaze, reach and weight transfer around their boundary.
+   A turn and the walk that follows also share a foot placement and the
+   start of the walking curve. The solver reads the plan clock so a seek
+   and continuous playback agree.
 2. [Action poses](../addons/btbodies/action_pose.gd) combine balance, breathing
    and gaze with the leg, wrist and grip constraints. The solver faces +Z.
    The public node faces Godot's −Z. Both use metres and +Y up.

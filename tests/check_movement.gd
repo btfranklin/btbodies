@@ -12,6 +12,8 @@ var person := world.child("person", "port/11")
 func _initialize():
 	check_identity()
 	check_contacts()
+	check_transitions()
+	check_pivot_stride()
 	check_replay()
 	check_interruption()
 	check_handedness()
@@ -122,6 +124,85 @@ func check_pose(rig: Motion, pose: Dictionary, planted: Array, time: float):
 			assert(goal.distance_to(frame * limb.hand) < .001, where)
 
 
+func check_transitions():
+	for build in Motion.TYPES.size():
+		var preset: Dictionary = Movement.PRESETS.values()[build % Movement.PRESETS.size()]
+		var rig := Motion.new(person, build, BTBodies.Pelvis.GENERATED, {}, preset)
+		var target := Vector3(0., .43, -.445) * rig.height / 1.74
+		var plan := Activity.new(rig)
+		var direction := 1. if build % 2 else -1.
+		assert(plan.pick_up(Transform3D(Basis.IDENTITY, target)))
+		var turn := plan.duration
+		assert(plan.turn(direction * PI))
+		var walk := plan.duration
+		assert(plan.travel([.78, .97, .83]))
+		var lower := plan.duration
+		assert(plan.place(plan.end_frame.translated_local(target)))
+		assert(plan.turn(-direction * PI * .5))
+		assert(plan.travel([.9, 1.1, .85]))
+		# Eyes find the destination during the rise. Push off as the
+		# trailing foot takes the weight, then sight the landing early.
+		var lift := plan.sample(turn - .18)
+		assert(lift.held and lift.look.z.x * direction > .25)
+		assert(lift.chest.z.x * direction > .025)
+		assert(plan.sample(turn + .22).pelvis.y > lift.pelvis.y)
+		var midway := plan.sample(walk - .52)
+		assert(plan.sample(walk - .10).chest.y.z > midway.chest.y.z + .025)
+		assert(not plan.sample(walk + .06).sides[int(direction > 0.)].planted)
+		assert(plan.sample(lower - .13).look.z.y < -.12)
+		for i in range(1, plan.clips.size()):
+			var seam: float = plan.clips[i].start
+			var feet := [{}, {}]
+			for frame in range(-48, 49):
+				var t := seam + frame / 120.
+				var pose := plan.sample(t)
+				check_pose(rig, pose, feet, t)
+				assert(pose.pelvis.is_equal_approx(plan.sample_legs(t).pelvis))
+			var before := plan.sample(seam - .00001)
+			var after := plan.sample(seam + .00001)
+			assert(before.look.z.distance_to(after.look.z) < .001)
+			for side in 2:
+				for key in ["knee", "ankle", "elbow", "hand"]:
+					assert(before.sides[side][key].distance_to(after.sides[side][key]) < .001)
+		var cancel := turn - .18
+		assert(plan.interrupt(cancel))
+		assert(plan.sample(cancel) == lift)
+		var resting := plan.sample(plan.duration)
+		assert(resting.held and resting.look.z.is_equal_approx(Vector3.BACK))
+
+
+func check_pivot_stride():
+	var rig := Motion.new(person, BTBodies.Build.BALANCED)
+	for angle in [PI, -1.25, PI * 1.5]:
+		var plan := Activity.new(rig)
+		assert(plan.turn(angle))
+		var seam := plan.duration
+		var heading := plan.end_frame.basis
+		var land: Dictionary = plan.events.back()
+		assert(plan.travel([2.6, 2., .82], .48))
+		# The forward foot takes the weight before rotation finishes.
+		var loaded := plan.sample(seam - .025)
+		var foot: int = land.side
+		var local: Vector3 = Activity.FLIP * loaded.sides[foot].ankle
+		var point: Vector3 = loaded.displacement * local
+		assert(loaded.sides[foot].planted and land.time < seam)
+		assert(point.dot(-heading.z) > .12)
+		assert(loaded.displacement.origin.dot(-heading.z) > .02)
+		var walking := plan.sample(seam + .04)
+		assert(walking.sides[foot].planted and not walking.sides[1-foot].planted)
+		assert((walking.displacement * (Activity.FLIP * walking.sides[foot].ankle)).distance_to(point) < .001)
+		var before := plan.sample(seam - .00001)
+		var after := plan.sample(seam + .00001)
+		assert(before.skull.distance_to(after.skull) < .001)
+		for side in 2:
+			assert(before.sides[side].wrist.distance_to(after.sides[side].wrist) < .001)
+		assert(plan.interrupt(seam - .025))
+		assert(plan.sample(seam - .025).displacement.is_equal_approx(loaded.displacement))
+		var end := plan.sample(plan.duration)
+		assert(end.displacement.is_equal_approx(plan.end_frame))
+		assert(end.sides[0].planted and end.sides[1].planted)
+
+
 func check_replay():
 	# Exercise the same plan on visible assemblies and on a mixed character.
 	for form in [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT, BTBodies.Form.HUMAN]:
@@ -164,6 +245,9 @@ func check_interruption():
 	var interrupted := plan.sample(time)
 	for side in 2:
 		assert(reaching.sides[side].wrist.distance_to(interrupted.sides[side].wrist) < .00002)
+	# An interrupted approach returns to a level gaze even when the
+	# pickup started while the character was still turning.
+	assert(plan.sample(plan.duration).look.z.is_equal_approx(Vector3.BACK))
 	assert(body.follow(plan))
 	body.seek_time(plan.duration)
 	assert(not body.pose.has_prop and body.pose.sides[0].planted and body.pose.sides[1].planted)

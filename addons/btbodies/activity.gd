@@ -4,6 +4,7 @@ extends RefCounted
 const Supports := preload("supports.gd")
 const Motion := preload("motion.gd")
 const Steps := preload("steps.gd")
+const Transition := preload("transition.gd")
 const Solver := preload("action_pose.gd")
 const FLIP := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)
 const REST := Transform3D.IDENTITY
@@ -63,6 +64,8 @@ func _add(kind: StringName, seconds: float, data := {}, travel := REST):
 	data.seconds = seconds
 	data.frame = convert_frame(end_frame)
 	data.held = holding
+	if not clips.is_empty():
+		Transition.connect_clips(clips.back(), data, rig)
 	clips.append(data)
 	duration += seconds
 	end_frame *= convert_frame(travel)
@@ -95,7 +98,8 @@ func _steps(kind: StringName, path: Steps):
 	_add(kind, path.duration, {"path": path}, path.anchors[-1])
 
 
-## One target speed per intermediate foot plant. Both ends are at rest.
+## One target speed per intermediate foot plant. A preceding turn can
+## supply the first step. The final stance is at rest.
 func travel(speeds: PackedFloat32Array, radians := 0., pause_step := -1, hold := 0.) -> bool:
 	if not _editable():
 		return false
@@ -104,9 +108,15 @@ func travel(speeds: PackedFloat32Array, radians := 0., pause_step := -1, hold :=
 	for speed in speeds:
 		if not is_finite(speed) or speed < .1 or speed > (1.5 if holding else 3.4):
 			return false
-	var path := Steps.new(rig, speeds, radians)
+	# Step out with the inside foot as the trailing foot takes the weight.
+	var pivot := -1
+	if not clips.is_empty() and clips.back().kind == &"turn" and not clips.back().has("cancel_exit"):
+		pivot = clips.back().path.first
+	var path := Steps.new(rig, speeds, radians, 0., 0., false, pivot)
 	if not is_finite(hold) or hold < 0. or (hold > 0. and not path.pause_after(pause_step, hold)):
 		return false
+	if path.entering:
+		clips.back().path.exit_walk = path
 	_steps(&"carry" if holding else &"travel", path)
 	return true
 
@@ -243,11 +253,6 @@ func _sample(seconds: float, brace_legs: bool, hands: int, legs_only: bool) -> D
 	if c.is_empty():
 		return {}
 	var t := clampf(minf(seconds, duration) - c.start, 0., c.seconds)
-	if c.has("withdraw") and t > c.withdraw:
-		# Move a little farther, brake and retrace the unladen reach.
-		var u: float = (t - c.withdraw) / (c.seconds - c.withdraw)
-		t = c.withdraw * (1. - smoothstep(0., 1., u)) + (c.seconds - c.withdraw) * u * (1. - u) ** 2
-		t = minf(t, c.original * .54)
 	var pose := _solver.solve(c, t, brace_legs, supports, clips.find(c) if supports else 0, hands, legs_only)
 	pose.displacement = convert_frame(c.frame * pose.root)
 	if legs_only:
@@ -277,6 +282,13 @@ func interrupt(seconds: float, removed := false) -> bool:
 	var reaching: bool = c.kind == &"pick" and not c.has("withdraw") and seconds < c.transfer
 	if removed and not reaching:
 		return false
+	if c.kind == &"turn" and c.path.exit_walk:
+		# Once the foot is on its way to the forward mark, let the walk
+		# take the settling step instead of pulling that foot backwards.
+		var swing: Dictionary = c.path.swings[1 - c.path.first].back()
+		if t >= minf(swing.start, c.seconds + c.path.exit_walk.times[0]):
+			return interrupt(clips[i + 1].start)
+		c.path.exit_walk = null
 	if reaching:
 		c.withdraw = t
 		c.removed = removed
@@ -312,6 +324,10 @@ func interrupt(seconds: float, removed := false) -> bool:
 		c.seconds = maxf(c.move, t) + .18 + c.move
 		events = events.filter(func(e): return e.time <= c.start + c.move)
 		events.append({"time": c.start + c.seconds - c.move, "kind": &"stand", "side": -1})
+	# Keep already visible anticipation on the way to a cancelled task,
+	# then ease back to a stable stop instead of snapping to attention.
+	if c.has("departure") and not c.has("cancel_exit"):
+		c.cancel_exit = t
 	duration = c.start + c.seconds
 	end_frame = convert_frame(c.frame * (c.path.anchors[-1] if c.has("path") else REST))
 	holding = (c.held and c.kind != &"place") or (c.kind == &"pick" and not c.has("withdraw"))

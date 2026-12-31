@@ -82,6 +82,8 @@ func prepare(model: Motion, clips: Array[Dictionary], seconds: float, source: Ca
 		var basis: Transform3D = c.frame
 		for side in 2:
 			var foot := basis.translated_local(Vector3.RIGHT * (side - .5) * rig.track)
+			if c.has("path") and c.path.entering:
+				foot = basis * c.path.footprint(0, side * 2. - 1.)
 			var mark := _plant(foot)
 			if mark.is_empty():
 				return false

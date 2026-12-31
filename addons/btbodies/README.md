@@ -229,6 +229,17 @@ Keep the case at the placement target when the next action takes over.
   Event times are relative to the plan start. Rewinding and playing
   again replays the events. Use `plan.events` to inspect the schedule.
 
+Plan connected actions together before playback. For example, call
+`pick_up`, `turn`, `travel` and `place` in sequence. The worker looks into
+the turn as the load rises, steps forward during the last part of the
+pivot and looks down before placing the case. The last turning step is
+also the first walking step. Use the sampled displacement during the
+turn because the worker can already be moving when `travel` starts.
+Insert `idle(seconds)` where you want a distinct pause.
+Appending a connected action can change
+the final poses of the preceding action. Use the completed plan's
+event times for contact cues.
+
 Each method below appends to the plan and returns a boolean. Check it
 when using variable inputs. A rejected request leaves the plan intact.
 
@@ -236,7 +247,7 @@ when using variable inputs. A rejected request leaves the plan intact.
 | --- | --- |
 | `idle(seconds, look_at)` | Optional fixed point in start space. The head turns toward it and returns to neutral. |
 | `turn(radians)` | Turn in place in either direction, up to one revolution. Two steps through a half turn, four beyond it. Carrying a case slows the turn. |
-| `travel(speeds, radians)` | One target speed per intermediate step, 0.1–3.4 m/s, up to 1.5 m/s loaded. Optional total yaw, at most 0.50 rad per interval. Starts and ends at rest. |
+| `travel(speeds, radians)` | One target speed per intermediate step, 0.1–3.4 m/s, up to 1.5 m/s loaded. Optional total yaw, at most 0.50 rad per interval. A preceding turn can supply the first step. Ends at rest. |
 | `pick_up(frame)`, `place(frame)` | A level case aligned with `plan.end_frame`. In reference dimensions, center it at (0, 0.43, −0.445) from that frame, within 12, 26 and 31 mm on each axis. Scale the offset and tolerance by height divided by 1.74. |
 | `sit(frame, hold)` | Aligned point on the seat surface 0.36–0.53 m above the ground, within 25 mm of the centerline and 32–53% of leg length behind the ankles. The body rises after the hold. |
 | `stairs(count, rise, depth)` | 2–128 uniform steps. Use a positive rise to ascend or negative to descend, magnitude 0.04–0.20 m. Depth must fit the foot and be between 0.25 and 0.40 m. |

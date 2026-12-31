@@ -5,6 +5,7 @@ const Motion := preload("motion.gd")
 const F := Vector3.BACK
 const UP := Vector3.UP
 const X := Vector3.RIGHT
+const HALF_SWING := .388
 
 var rig: Motion
 var times := PackedFloat64Array()
@@ -18,16 +19,20 @@ var rise: float
 var turn: float
 var first: int
 var pivoting := false
+var entering := false
+var exit_walk: RefCounted
 var pause_step := -1
 var pause_at := INF
 var pause_length := 0.
 
 
-func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0., depth := 0., loaded := false):
+func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0., depth := 0.,
+		loaded := false, pivot := -1):
 	rig = model
 	rise = height
 	turn = angle
-	first = int(turn > 0.)
+	entering = pivot >= 0
+	first = 1 - pivot if entering else int(turn > 0.)
 	if values.is_empty():
 		pivoting = true
 		_plan_turn(loaded)
@@ -58,14 +63,19 @@ func _init(model: Motion, values: PackedFloat32Array, angle: float, height := 0.
 		speeds.append(speed)
 		flights.append(run)
 	var lead := times[1] * (.65 - .14 * float(rig.movement.values.assurance))
+	if entering:
+		# The last turning swing already delivered footprint 1. Enter the
+		# walk during double support, just before the other foot lifts.
+		var half := lerpf(HALF_SWING, .595, flights[1])
+		lead = -times[1] * (1. - half - .025)
 	for j in times.size():
 		times[j] += lead
 	duration = times[-1] + .65 * (times[-1] - times[-2])
-	for j in times.size():
+	for j in range(1 if entering else 0, times.size()):
 		var i := (j + first) % 2
 		var a := maxi(0, j - 1)
 		var b := mini(intervals, j + 1)
-		var half := lerpf(.388, .595, flights[j])
+		var half := lerpf(HALF_SWING, .595, flights[j])
 		var start := times[j] - half * (times[j] - times[j - 1] if j else times[1] - times[0])
 		var end := times[j] + half * (times[b] - times[j] if j < intervals else times[j] - times[a])
 		swings[i].append({"start": start, "end": end, "a": a, "b": b, "run": flights[j]})
@@ -102,9 +112,17 @@ func _turn_pose(t: float) -> Dictionary:
 	var u := clampf((t - times[k]) / (times[k + 1] - times[k]), 0., 1.)
 	var yaw := angle * smoothstep(.07, .93, u)
 	var root := Transform3D(Basis(UP, angle * k + yaw), Vector3.ZERO)
+	# Continue the walk's root curve backwards into the pivot. Rotate
+	# its translation into the destination heading, then express both
+	# feet in that moving frame to keep the loaded heel fixed.
+	var advance := Transform3D.IDENTITY
+	if exit_walk and k == times.size() - 2:
+		advance = exit_walk._curve(0, t - duration).root
+		root.origin = anchors[-1].basis * advance.origin
+		root.basis *= advance.basis
 	var feet := []
 	for i in 2:
-		feet.append(_turn_foot(k, i, t, u, angle, yaw))
+		feet.append(_turn_foot(k, i, t, u, angle, yaw, advance))
 	var effort := sqrt(absf(angle) / PI)
 	var weight := smoothstep(0., .23, u) * smoothstep(1., .77, u) * effort
 	var shift := signf(angle) * weight * (2. * smoothstep(.32, .68, u) - 1.)
@@ -117,7 +135,8 @@ func _turn_pose(t: float) -> Dictionary:
 		"run": 0., "speed": 0., "weight": 0., "bob": weight, "lead": lead}
 
 
-func _turn_foot(k: int, i: int, t: float, u: float, angle: float, yaw: float) -> Dictionary:
+func _turn_foot(k: int, i: int, t: float, u: float, angle: float, yaw: float,
+		advance: Transform3D) -> Dictionary:
 	var side := i * 2. - 1.
 	var inside := i == first
 	var s: Dictionary = swings[i][k]
@@ -140,11 +159,20 @@ func _turn_foot(k: int, i: int, t: float, u: float, angle: float, yaw: float) ->
 	else:
 		# Keep the toe fixed as the heel lifts and swings outwards.
 		var swivel := angle * .36 * smoothstep(.12, .48, u)
-		heading = lerpf(swivel, angle, blend)
+		var finish := angle
+		if exit_walk and k == times.size() - 2:
+			# Aim the moving foot at the first stride before solving the
+			# leg. Include the heading change when the route curves.
+			b = end * exit_walk.footprint(1, side).origin
+			finish += exit_walk.turn / (exit_walk.times.size() - 1)
+		heading = lerpf(swivel, finish, blend)
 		a += (F - Basis(UP, swivel).z) * rig.foot * (1. - Motion.ANKLE_OFFSET)
 		pitch = -.32 * effort * (1. - blend) * smoothstep(.02, .12, u)
 	var point := Basis(UP, -yaw) * a.lerp(b, blend)
 	point += (X * side * .056 + UP * .037) * rig.height * effort * arc
+	if exit_walk:
+		point = advance.basis.inverse() * (point - Basis(UP, angle - yaw) * advance.origin)
+		heading -= atan2(advance.basis.z.x, advance.basis.z.z)
 	return sole(rig, point, heading - yaw, pitch, -minf(0., pitch) * .55, t < s.start or t >= s.end)
 
 
@@ -180,12 +208,8 @@ func phase_at(time: float) -> float:
 	return time - clampf(time - pause_at, 0., pause_length)
 
 
-func sample(t: float) -> Dictionary:
-	if pivoting:
-		return _turn_pose(t)
-	var clock_time := t
-	t = phase_at(t)
-	var j := clampi(times.bsearch(t) - 1, 0, times.size() - 2)
+## Use the same cubic for the turn exit and the stride that follows.
+func _curve(j: int, t: float) -> Dictionary:
 	var dt := times[j + 1] - times[j]
 	var u := clampf((t - times[j]) / dt, 0., 1.)
 	var blend := smoothstep(0., 1., u)
@@ -194,11 +218,24 @@ func sample(t: float) -> Dictionary:
 	var heading := turn / (times.size() - 1)
 	var v0 := 0. if j == 0 else 2. * dt / (times[j + 1] - times[j - 1])
 	var v1 := 0. if j + 2 == times.size() else 2. * dt / (times[j+2] - times[j])
-	var yaw := heading * (j + blend + u * (1. - u) * ((1. - u) * v0 - u * v1))
-	var root := Transform3D(Basis(UP, yaw), p)
+	var stride := j + blend + u * (1. - u) * ((1. - u) * v0 - u * v1)
+	return {"root": Transform3D(Basis(UP, heading * stride), p), "phase": PI * (stride + first), "blend": blend}
+
+
+func sample(t: float) -> Dictionary:
+	if pivoting:
+		return _turn_pose(t)
+	var clock_time := t
+	t = phase_at(t)
+	var j := clampi(times.bsearch(t) - 1, 0, times.size() - 2)
+	var curve := _curve(j, t)
+	var root: Transform3D = curve.root
+	var blend: float = curve.blend
+	var phase: float = curve.phase
 	var envelope := smoothstep(0., times[1], t) * smoothstep(duration - pause_length, times[-2], t)
-	var phase := PI * (j + blend + u * (1. - u) * ((1. - u) * v0 - u * v1) + first)
 	var run := lerpf(flights[j], flights[j + 1], blend)
+	if entering and j == 0:
+		run *= envelope
 	var lateral := cos(phase - rig.movement.transfer) * envelope
 	var swing := sin(phase) * envelope
 	var walk := lerpf(speeds[j], speeds[j+1], blend)
@@ -213,6 +250,10 @@ func sample(t: float) -> Dictionary:
 
 
 func footprint(k: int, side: float) -> Transform3D:
+	if entering and k == 0 and side == first * 2 - 1:
+		k = 1
+	if exit_walk and k == anchors.size() - 1:
+		return anchors[k] * exit_walk.footprint(0, side)
 	return anchors[k].translated_local(X * side * rig.track * .5)
 
 
