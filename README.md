@@ -54,7 +54,9 @@ see contact from below or **4** to watch both feet during a stride.
 
 Change **Person ID** in **Body motion** to generate a different skull,
 robot head, human portrait and gait. Changing the build keeps the
-same heads.
+same heads. Use **Head** to edit a portrait, robot layout or skull jaw.
+Open [Presets](docs/workshop.md#character-presets) to save the character,
+its pose and the camera view under a name.
 
 ![Four generated people in the workshop comparison](docs/images/people.jpg)
 

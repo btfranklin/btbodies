@@ -27,7 +27,12 @@ hit limits alongside the [effective measurements](../addons/btbodies/README.md#p
 
 A person ID alone cannot reproduce an edited character. Keep the build,
 pelvis, overrides, machine constraints, limb choices, outfit and head edits
-with the identity. The [workshop](workshop.md) can copy a runnable example.
+with the identity. The [workshop](workshop.md#character-presets) can save
+these inputs or copy a runnable example. [Character](../examples/workshop/character.gd)
+captures and validates the inputs. [Presets](../examples/workshop/presets.gd)
+manages names and writes a temporary JSON file before replacing the library.
+[Head settings](../examples/workshop/heads.gd) translate the saved choices
+into BTFaces controls when the workshop rebuilds the body.
 
 ## From time to contacts
 

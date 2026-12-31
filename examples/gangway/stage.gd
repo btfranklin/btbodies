@@ -5,6 +5,7 @@ const Flip := BTBodies.Activity.FLIP
 const CONTACT_COLORS := [Color("ffbb74"), Color("55e0c1")]
 
 var body: BTBodies.Body
+var animate_head := true
 var course: RefCounted
 var props := Case.new()
 var supports := {}
@@ -53,7 +54,7 @@ func sample(seconds: float) -> void:
 		body.seek_time(seconds)
 	body.transform = body.displacement
 	var head := body.get_head()
-	if head and head.has_method("sample_at"):
+	if animate_head and head and head.has_method("sample_at"):
 		head.call("sample_at", seconds)
 	_update_supports(seconds)
 	if course.loaded:

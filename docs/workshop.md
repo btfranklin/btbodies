@@ -45,6 +45,51 @@ see both shoulders reach forward together as the case lowers.
 
 ![Skeleton and robot lifting matching cases](images/lift.jpg)
 
+## Character presets
+
+In **Body motion**, choose a **World seed** and **Person ID**. Use the
+same integer seed and ID as in the BTFaces workshop to start with the same
+person. Apply any pending edits in **Proportions** or [Head](#head-settings)
+before switching panels. Pause and scrub first to save a still pose.
+
+1. Open **Presets** above the preview. Playback waits while the list is open.
+2. Enter a name and choose **Save new**. Select a name and choose **Load**
+   or double-click it to return to that character. A running action resumes
+   from its saved position.
+3. To keep the original while experimenting, enter another name and choose
+   **Duplicate**. This copies the selected saved character. **Save new**
+   always takes the current preview.
+4. **Rename** uses the new name field. **Update** replaces the selected
+   preset with the current character. Both **Update** and **Delete** ask
+   for confirmation.
+
+The library lives in `user://character_presets.json` in Godot’s user data
+folder for BTBodies. Quit the workshop before copying the file to another
+machine. Use the same generator revisions to reproduce seeded choices.
+See [what a preset saves](../spec/BEHAVIOR.md#workshop-presets).
+
+## Head settings
+
+Select a body form, then choose **Head** above the preview. Choose a group,
+select a field and adjust its value. A dot marks an explicit edit. **Reset
+field** returns to the generated or default value. **Reset all** clears head
+edits for every form. **Apply to head** commits the draft to the preview.
+**Close** discards it. Use **Presets** to keep the result after quitting.
+
+- For **Human**, edit face shape, features, hair, facial hair, grooming
+  layers and portrait detail. Edit age once in **Proportions** for both
+  body and face. Expression channels override the selected expression.
+  Turn off idle motion to hold a directed expression still.
+- For **Robot**, choose a generated optical layout or any of the ten
+  designs. Editing aim, focus or signal holds the mechanism in a directed
+  pose. Reset those four controls to resume its motion.
+- For **Skeleton**, set the jaw opening or reset it for animation.
+
+The preset retains edits for the other forms when you change the visible
+one. To reuse a character in game code, load the preset and use **Copy
+example**. The example starts the action in your scene. It leaves the
+workshop camera and playback position in the workshop.
+
 ## Structure
 
 Choose **Structure** in Body settings. Select **Robot** and switch

@@ -1,0 +1,130 @@
+extends SceneTree
+## Save through the sidebar and reload from disk in a fresh workshop.
+const Workshop := preload("res://examples/workshop/main.tscn")
+var path := "user://test-presets-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func start():
+	var app := Workshop.instantiate()
+	root.add_child(app)
+	app.presets.storage_path = path
+	return app
+
+
+func run():
+	var app = start()
+	app.change_world("2857927793")
+	app.change_id('Port "Mira"')
+	app.set_form(BTBodies.Form.HUMAN)
+	app.pelvis.select(BTBodies.Pelvis.FEMALE)
+	app.build.select(BTBodies.Build.TALL + 1)
+	app.apply_overrides({"age_years": 55., "muscle": 0., "arm_swing": -.32})
+	app.open_head()
+	var editor = app.head_editor
+	editor.slider.value = .75
+	editor.select_group(editor.groups.keys().find("Grooming"))
+	editor.menu.item_selected.emit(BTFaces.STYLES.hair_style.find("curly"))
+	editor.apply.pressed.emit()
+	assert(app.head_edits == {"width": .75, "hair_style": "curly"})
+	app.apply_head({"width": .75, "hair_style": "curly", "beard_style": "clean", "brows": false,
+		"skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
+	app.open_outfits()
+	app.outfits.select_recipe(BTBodies.Outfit.RECIPES.find("base"))
+	for layer in ["shirt", "strap", "pack"]:
+		app.outfits.equip(layer, true)
+	app.outfits.equip("outer", "coat")
+	app.outfits.change("leather", "fabric")
+	app.outfits.motion.set_pressed_no_signal(false)
+	app.outfits.toggle_motion()
+	app.close_editor()
+	app.targets.values.reach = .01
+	app.choose_motion(2 + app.Route.TASKS.find("Carry case"))
+	app.cycles = 2
+	app.scrub(.35)
+	app.toggle_speed()
+	app.zoom = 1.7
+	app.orbited = true
+	app.yaw = -.28
+	app.refresh()
+	var saved: Dictionary = app.capture_preset()
+	var person: BTBodies.Body = app.bodies[0]
+	var portrait: BTFaces.Portrait = person.get_head()
+	var vertices: PackedVector3Array = portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var pose := portrait.get_pose()
+	var example: String = app.example()
+	var eye := app.camera.position as Vector3
+	assert(portrait.detail_level == 1 and pose.smile == 0.)
+	app.open_presets()
+	app.presets.name_field.text = "Mira / 船"
+	app.presets.save_current()
+	assert(app.presets.selected_name() == "Mira / 船")
+	assert(app.presets.create_preset("Mira / 船", saved) != "")
+	app.free()
+
+	app = start()
+	app.open_presets()
+	var library = app.presets
+	library.load_button.pressed.emit()
+	assert(app.settings.visible and app.capture_preset() == saved)
+	assert(app.camera.position == eye and app.example() == example)
+	person = app.bodies[0]
+	portrait = person.get_head()
+	assert(portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == vertices)
+	assert(portrait.get_pose() == pose and person.skin_color == portrait.skin_color)
+	assert(person.outfit.pack and person.outfit.strap and person.tailoring.fabric == "leather")
+	assert(not person.coat_motion and person.rig.profile.values.age_years == 55.)
+	compile_example(app)
+	assert(library.duplicate_preset("Mira / 船", "Second").is_empty())
+	assert(library.rename_preset("Second", "Loader").is_empty())
+	app.set_form(BTBodies.Form.ROBOT)
+	app.choose_motion(1)
+	app.structure.configure({"purpose": "heavy_labor", "variant": 17, "drive": "long_piston", "load": .95})
+	app.structure.edits = {"left_arm": {"kind": "mechanical", "state": "damaged"}}
+	app.apply_head({"layout": "SENTINEL", "aim_x": -.4, "focus": .8, "signal": 1., "skull_jaw": .37})
+	app.scrub(.4)
+	var robot: Dictionary = app.capture_preset()
+	var assembly: Dictionary = app.bodies[0].machine
+	var joint: Transform3D = app.bodies[0].get_head().rig.get_bone_pose(1)
+	assert(library.update_preset("Loader", robot).is_empty())
+	app.change_id("other")
+	assert(app.restore_preset(library.read_preset("Loader")).is_empty())
+	assert(app.capture_preset() == robot and app.bodies[0].machine == assembly)
+	assert(app.bodies[0].limbs.left_arm.state == "damaged")
+	assert(app.bodies[0].get_head().rig.get_bone_pose(1) == joint)
+	compile_example(app)
+	app.set_form(app.COMPARE)
+	var pair: Dictionary = app.capture_preset()
+	app.set_form(BTBodies.Form.GUIDES)
+	assert(app.restore_preset(pair).is_empty())
+	assert(app.bodies[0].get_head().jaw_open == .37 and app.bodies[1].visible)
+	compile_example(app)
+	for bad in [{"head": {"layout": "unknown"}}, {"machine": {"frame": "rotary", "drive": "piston"}},
+		{"traits": {"muscle": "invalid"}}, {"layers": {"pack": true}}, {"zoom": INF}, {"cycles": .5}]:
+		var broken := saved.duplicate(true)
+		broken.merge(bad, true)
+		assert(not app.restore_preset(broken).is_empty())
+		assert(app.capture_preset() == pair)
+	assert(library.delete_preset("Loader").is_empty())
+	assert(app.restore_preset(library.read_preset("Mira / 船")).is_empty())
+	assert(app.capture_preset() == saved)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("{")
+	file.close()
+	assert(library.create_preset("New", pair) != "" and FileAccess.get_file_as_string(path) == "{")
+	assert(DirAccess.remove_absolute(path) == OK)
+	app.free()
+	print("Completed check_presets")
+	quit()
+
+
+func compile_example(app):
+	var script := GDScript.new()
+	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	assert(script.reload() == OK)
+	var consumer: Node3D = script.new()
+	root.add_child(consumer)
+	consumer.free()

@@ -1,5 +1,9 @@
 extends Node
 ## Both panes use the same runtime API available to games.
+const Character := preload("character.gd")
+const Presets := preload("presets.gd")
+const Heads := preload("heads.gd")
+const HeadEditor := preload("head_editor.gd")
 const Outfits := preload("outfits.gd")
 const ProfileEditor := preload("profile_editor.gd")
 const Structure := preload("structure.gd")
@@ -48,6 +52,11 @@ const AREA := Vector2i(1052, 708)
 var ui := Control.new()
 var settings := Control.new()
 var editor := ProfileEditor.new()
+var head_editor := HeadEditor.new()
+var head_edits := {}
+var presets := Presets.new()
+var world_seed := WORLD
+var seed_field := LineEdit.new()
 var outfits := Outfits.new()
 var structure := Structure.new()
 var overrides := {}
@@ -225,10 +234,12 @@ func create_stage():
 		stages.append(stage)
 		names.append(label(ui, 0, 642, 260, 36, "", 18, AMBER if i == 0 else GREEN, true))
 	var hint := label(ui, 30, 14, 560, 32, "Drag to orbit     /     Scroll to zoom", 15, MUTED)
-	action = label(ui, 336, 14, 380, 32, "", 16, GREEN, true)
+	action = label(ui, 310, 14, 330, 32, "", 16, GREEN, true)
 	for caption in [hint, action] + names:
 		caption.add_theme_color_override("font_outline_color", env.background_color)
 		caption.add_theme_constant_override("outline_size", 5)
+	button(ui, 653, 13, 104, 38, "Head", open_head)
+	button(ui, 768, 13, 124, 38, "Presets", open_presets)
 	button(ui, 903, 13, 120, 38, "Reset view", reset_view)
 
 
@@ -238,15 +249,23 @@ func create_controls():
 	panel(settings, 0, 0, 1, 824, LINE)
 	label(settings, 32, 20, 204, 40, "Body settings", 25, BRIGHT)
 	button(settings, 248, 20, 106, 40, "Outfits", open_outfits)
-	label(settings, 32, 72, 320, 24, "Person ID", 15, MUTED)
-	id_field.add_theme_stylebox_override("normal", style(BASE, LINE))
-	id_field.add_theme_stylebox_override("focus", style(BASE, GREEN))
-	id_field.add_theme_color_override("font_color", BRIGHT)
+	label(settings, 32, 72, 123, 24, "World seed", 15, MUTED)
+	label(settings, 163, 72, 100, 24, "Person ID", 15, MUTED)
+	for field: LineEdit in [seed_field, id_field]:
+		field.add_theme_stylebox_override("normal", style(BASE, LINE))
+		field.add_theme_stylebox_override("focus", style(BASE, GREEN))
+		field.add_theme_color_override("font_color", BRIGHT)
+		field.add_theme_font_size_override("font_size", 15)
+	seed_field.text = str(world_seed)
+	seed_field.max_length = 17
+	seed_field.text_submitted.connect(change_world)
+	seed_field.focus_exited.connect(func(): change_world(seed_field.text))
+	put(settings, seed_field, 32, 103, 123, 44)
 	id_field.text = identity
 	id_field.max_length = 72
 	id_field.text_submitted.connect(change_id)
 	id_field.focus_exited.connect(func(): change_id(id_field.text))
-	put(settings, id_field, 32, 103, 230, 44)
+	put(settings, id_field, 163, 103, 99, 44)
 	button(settings, 272, 103, 82, 44, "Next", next_id)
 	label(settings, 32, 162, 320, 24, "Build", 15, MUTED)
 	decorate(build)
@@ -310,6 +329,12 @@ func create_controls():
 		stats.append(value)
 	button(settings, 32, 735, 156, 48, "Proportions", open_editor)
 	button(settings, 198, 735, 156, 48, "Copy example", copy_example, copy)
+	for page in [presets, head_editor]:
+		put(ui, page, 1052, 0, 388, 824)
+		page.build(self)
+		page.closed.connect(close_editor)
+		page.hide()
+	head_editor.applied.connect(apply_head)
 	put(ui, editor, 1052, 0, 388, 824)
 	editor.build(self)
 	editor.closed.connect(close_editor)
@@ -338,6 +363,34 @@ func create_controls():
 	time.value_changed.connect(scrub)
 	put(ui, time, 275, 746, 633, 36)
 	progress = label(ui, 924, 742, 100, 44, "", 17, BRIGHT, true)
+
+
+func open_presets():
+	close_editor()
+	settings.hide()
+	presets.open()
+
+
+func capture_preset() -> Dictionary:
+	return Character.capture(self)
+
+
+func restore_preset(data: Dictionary) -> String:
+	return Character.restore(self, data)
+
+
+func open_head():
+	close_editor()
+	settings.hide()
+	head_editor.open(self)
+
+
+func apply_head(edits: Dictionary):
+	if not Heads.valid(edits):
+		return
+	head_edits = edits
+	close_editor()
+	rebuild()
 
 
 func open_editor():
@@ -383,6 +436,8 @@ func open_structure():
 
 
 func close_editor():
+	presets.hide()
+	head_editor.hide()
 	structure.hide()
 	outfits.close()
 	targets.hide()
@@ -397,11 +452,16 @@ func apply_overrides(proposed: Dictionary):
 
 
 func age_controls(profile: BTBodies.Profile) -> BTFaces.Controls:
-	if not overrides.has("age_years"):
-		return null
-	var controls := BTFaces.Controls.new()
-	controls.age_years = profile.values.age_years
-	return controls
+	return Heads.controls(head_edits, profile.values.age_years if overrides.has("age_years") else null)
+
+
+func change_world(value: String):
+	var clean := value.strip_edges()
+	if clean.is_valid_int() and Seedpath.create(clean.to_int()) != null and clean.to_int() != world_seed:
+		world_seed = clean.to_int()
+		rebuild()
+	seed_field.text = str(world_seed)
+	seed_field.release_focus()
 
 
 func change_id(value: String):
@@ -424,7 +484,7 @@ func rebuild():
 	for body in bodies:
 		body.free()
 	bodies.clear()
-	var person := Seedpath.create(WORLD).child("person", identity)
+	var person := Seedpath.create(world_seed).child("person", identity)
 	for i in 2:
 		var body := generator.generate(
 			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides
@@ -476,8 +536,13 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile))
 			body.skin_color = head.get("skin_color")
 			body.set_detail(detail.selected)
+			Heads.style(head, head_edits, camera)
+		elif variant == BTBodies.Form.ROBOT:
+			head = faces.generate_robot(body.rig.identity, BTFaces.RobotLayout[head_edits.get("layout", "GENERATED")])
 		else:
 			head = faces.generate_head(body.rig.identity, HEAD_TYPES[variant])
+		if variant != BTBodies.Form.HUMAN and not Heads.automatic(variant, head_edits):
+			Heads.direct(head, variant, head_edits)
 		if not body.attach_head(head):
 			if head:
 				head.free()
@@ -602,7 +667,7 @@ func pose(i: int):
 	if body.figure.form == BTBodies.Form.HUMAN:
 		names[i].text = outfits.caption(body) + "   /   " + BTBodies.Detail.find_key(body.active_detail)
 	var head := body.get_head()
-	if head:
+	if head and Heads.automatic(body.figure.form, head_edits):
 		head.sample_at((cycles + phase) * duration())
 
 
@@ -623,7 +688,7 @@ func advance():
 
 
 func _process(dt: float):
-	if not ui.visible or paused or parked():
+	if not ui.visible or paused or parked() or presets.visible:
 		return
 	phase += dt * (.25 if slow else 1.) / duration()
 	cycles += floori(phase)
@@ -672,6 +737,8 @@ func open_lab(tab: Tab):
 		lab = Gangway.instantiate()
 		lab.embedded = true
 		lab.person_id = identity
+		lab.world_seed = world_seed
+		lab.head_edits = head_edits
 		lab.build = build.selected - 1
 		lab.pelvis = pelvis.selected
 		lab.overrides = overrides
@@ -687,6 +754,7 @@ func open_lab(tab: Tab):
 			lab.overrides = overrides
 		if tab == Tab.FULL:
 			lab.face_controls = age_controls(lab.rig.profile)
+			lab.head_edits = head_edits
 		put(self, lab, 80, 128, 1280, 720)
 
 
@@ -694,7 +762,7 @@ func example() -> String:
 	var paired := form == COMPARE or outfits.comparing()
 	var code := (
 		'var person := Seedpath.create(%d).child("person", %s)\n'
-		% [WORLD, JSON.stringify(identity)]
+		% [world_seed, JSON.stringify(identity)]
 	)
 	if on_route():
 		code += '# Include both scene helpers below and res://examples/workshop/stage.gd.\n'
@@ -719,19 +787,7 @@ func example() -> String:
 			% [variable, key, build_name, profile, extra]
 		)
 		if variant in HEAD_TYPES:
-			if variant == BTBodies.Form.HUMAN and overrides.has("age_years"):
-				if i == 0:
-					code += "var face_controls := BTFaces.Controls.new()\n"
-					code += "face_controls.age_years = human.rig.profile.values.age_years\n"
-				code += "%s.attach_head(BTFaces.new().generate_portrait(person, face_controls))\n" % variable
-			else:
-				var kind: String = BTFaces.HeadType.find_key(HEAD_TYPES[variant])
-				code += (
-					"%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.%s))\n"
-					% [variable, kind]
-				)
-			if not parked():
-				code += "%s.get_head().play()\n" % variable
+			code += Heads.example(variable, variant, head_edits, overrides.has("age_years"), not parked())
 		if variant == BTBodies.Form.HUMAN:
 			code += '%s.skin_color = %s.get_head().get("skin_color")\n' % [variable, variable]
 			code += "%s.set_detail(BTBodies.Detail.%s)\n" % [variable, BTBodies.Detail.find_key(detail.selected)]
@@ -765,20 +821,27 @@ func copy_example():
 func _input(event):
 	if not ui.visible:
 		return
-	if (editor.visible or targets.visible or outfits.visible or structure.visible) and event is InputEventKey:
+	if presets.visible and presets.confirmation.visible:
+		return
+	if not settings.visible and event is InputEventKey:
 		if event.pressed and event.keycode == KEY_ESCAPE:
 			close_editor()
 			get_viewport().set_input_as_handled()
 			return
-		if editor.visible or (event.keycode in [KEY_LEFT, KEY_RIGHT] and get_viewport().gui_get_focus_owner() is Slider):
+		if editor.visible or presets.visible or head_editor.visible:
 			return
-	if id_field.has_focus():
+		if event.keycode in [KEY_LEFT, KEY_RIGHT] and get_viewport().gui_get_focus_owner() is Slider:
+			return
+	if presets.visible:
+		return
+	var field := seed_field if seed_field.has_focus() else id_field
+	if field.has_focus():
 		if (
 			event is InputEventMouseButton
 			and event.pressed
-			and not id_field.get_global_rect().has_point(event.position)
+			and not field.get_global_rect().has_point(event.position)
 		):
-			id_field.release_focus()
+			field.release_focus()
 		else:
 			return
 	if event is InputEventKey and event.pressed and not event.echo:

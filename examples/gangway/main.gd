@@ -2,7 +2,7 @@ extends Control
 ## A fixed landing, moving deck and one clock for the rig and its supports.
 const Stage := preload("stage.gd")
 const Course := preload("course.gd")
-const WORLD := 2857927792
+const Heads := preload("res://examples/workshop/heads.gd")
 const BACKGROUND := Color("101c2b")
 const PANEL := Color("152438")
 const LINE := Color("31465c")
@@ -13,6 +13,8 @@ const GOLD := Color("ffc17f")
 const AREA := Vector2i(1016, 600)
 const JUMPS := {"seam": "Crossing", "brake": "Brake", "release": "Set down", "rail": "Rail"}
 
+var world_seed := 2857927792
+var head_edits := {}
 var build := BTBodies.Build.GENERATED
 var pelvis := BTBodies.Pelvis.GENERATED
 var generator := BTBodies.new()
@@ -146,11 +148,9 @@ func _ready():
 	var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN, %d, %d, %s)
 	body.dress("fitted")
 	body.equip("footwear", "boots")
-	var traits := BTFaces.Controls.new()
-	traits.age_years = body.rig.profile.values.age_years
-	var head := BTFaces.new().generate_portrait(person, traits)
-	body.skin_color = head.skin_color
-	body.attach_head(head, .91)
+%s
+	body.skin_color = body.get_head().get("skin_color")
+	stage.animate_head = %s
 	add_child(stage)
 	stage.setup(body, Course.new(body.rig, %s, %s, %s, %d))
 	body.detail = %d
@@ -160,7 +160,9 @@ func _ready():
 func _process(delta):
 	clock = fposmod(clock + delta * %s, stage.course.plan.duration)
 	stage.sample(clock)
-""" % [clock, WORLD, var_to_str(person_id), build, pelvis, var_to_str(overrides),
+""" % [clock, world_seed, var_to_str(person_id), build, pelvis, var_to_str(overrides),
+		Heads.example("body", BTBodies.Form.HUMAN, head_edits, true, false, .91).indent("\t"),
+		head_edits.get("idle", true),
 		moving, rail, loaded, trial, resolution, diagnostics, ".25" if slow else "1."]
 
 
@@ -171,17 +173,18 @@ func _copy_example():
 func _rebuild() -> void:
 	if stage:
 		stage.free()
-	var person := Seedpath.create(WORLD).child("person", person_id)
+	var person := Seedpath.create(world_seed).child("person", person_id)
 	var body := generator.generate(person, BTBodies.Form.HUMAN, build, pelvis, overrides)
 	body.dress("fitted")
 	body.equip("footwear", "boots")
-	var traits := BTFaces.Controls.new()
-	traits.age_years = body.rig.profile.values.age_years
+	var traits := Heads.controls(head_edits, body.rig.profile.values.age_years)
 	var head := faces.generate_portrait(person, traits)
 	if head:
+		Heads.style(head, head_edits, camera)
 		body.skin_color = head.skin_color
 		body.attach_head(head, .91)
 	stage = Stage.new()
+	stage.animate_head = head_edits.get("idle", true)
 	world.add_child(stage)
 	stage.setup(body, Course.new(body.rig, moving, rail, loaded, trial))
 	stage.show_contacts = diagnostics

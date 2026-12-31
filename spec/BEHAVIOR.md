@@ -4,7 +4,7 @@ See [how BTBodies works](../docs/architecture.md) for the path from a
 person to a pose, rendered body and attached head.
 
 Pass the same person node to BTBodies and [BTFaces](https://github.com/btfranklin/btfaces).
-The workshop uses world `2857927792` and starts at `port/00`. Its Balanced
+The workshop defaults to world `2857927792` and starts at `port/00`. Its Balanced
 selection fixes the build. Choose **From seed** for the library default.
 A person's identity, build, pelvis selection and overrides reproduce the body.
 
@@ -14,6 +14,26 @@ Each key uses its own stream. Drawing facial traits, sampling a different
 person or changing the body form leaves the motion unchanged.
 There are six proportional presets. The height and shoulder span fields
 are rig dimensions, so a robot antenna can extend beyond the nominal height.
+
+## Workshop presets
+
+[Character presets](../docs/workshop.md#character-presets) store the
+world seed, person ID, form (including Compare), build, pelvis and explicit
+body, gait and [head edits](../docs/workshop.md#head-settings). Age is
+shared. The preset keeps a zero override distinct from a seeded choice.
+The same identity drives skin tone, head generation and machine finish.
+
+A preset includes the machine request, variant and lock, socket replacements
+and damage, outfit recipe, layer changes in application order, tailoring and
+cloth motion. The preview stores body and portrait detail settings, action,
+route targets, cycle count, phase, speed, pause, orbit and zoom. Study labs,
+drafts, temporary garment inspection and comparison panes are separate
+from the character. Generated meshes and scene nodes stay out of the file.
+
+The workshop validates saved inputs before replacing the current character.
+An unreadable library blocks writes. An update or deletion requires
+confirmation. Loading or editing one entry leaves the other entries intact.
+The add-on has no dependency on the workshop or its local storage.
 
 ## Physical profiles
 

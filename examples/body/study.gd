@@ -1,9 +1,11 @@
 extends "../study.gd"
+const Heads := preload("res://examples/workshop/heads.gd")
 const Human := preload("res://addons/btbodies/human/body.gd")
 const View := preload("view.gd")
 var model: Human
 var views: Array[View] = []
 var face_controls: BTFaces.Controls
+var head_edits := {}
 var faces := BTFaces.new()
 var cache := BTFaces.PortraitCache.new(4)
 var zoom := 1.
@@ -26,6 +28,10 @@ func build_view(x: int):
 	var head := faces.generate_portrait(rig.identity, face_controls, 2, cache)
 	var camera: Camera3D = cameras.back()
 	var view := View.new(camera, objects.back(), head, .91)
+	if not head_edits.is_empty():
+		Heads.style(head, head_edits, camera)
+		view.animate_head = head_edits.get("idle", true)
+		view.automatic_detail = not head_edits.has("face_detail")
 	if not model:
 		model = Human.new(rig, view.attachment.skin_color(Color("ce8862")))
 	camera.get_parent().add_child(view)

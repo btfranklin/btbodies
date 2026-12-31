@@ -5,6 +5,8 @@ const Stage := preload("../workshop/stage.gd")
 const FloorShader := preload("floor.gdshader")
 const MaterialShader := preload("skin.gdshader")
 var head: Node3D
+var animate_head := true
+var automatic_detail := true
 var attachment: BTBodies.HeadAttachment
 var camera: Camera3D
 var skin: MeshInstance3D
@@ -63,8 +65,10 @@ func draw(model: Human, pose: Dictionary, correct: bool, seconds: float, travel:
 	if attachment:
 		attachment.apply(pose, unit)
 		if head is BTFaces.Portrait:
-			head.select_detail(head.projected_height(camera))
-			head.sample_at(seconds)
+			if automatic_detail:
+				head.select_detail(head.projected_height(camera))
+			if animate_head:
+				head.sample_at(seconds)
 	draw_stage(pose, unit, travel)
 
 

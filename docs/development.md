@@ -18,7 +18,9 @@ The aggregate check includes it and works in a disposable copy. It checks
 collarbone and blade attachments, upper arm rotation, 48,048 actuator
 positions, corrective deformation, finger lengths, handle contact,
 sole clearance, planted skin drift, full-body seams, clothing fit, workshop state and generated example
-code. Godot errors and leak reports fail the check.
+code. [Preset checks](../tests/check_presets.gd) load a saved character in a
+fresh workshop with a separate test library. Godot errors and leak reports
+fail the check.
 Run `godot --headless --script tests/check_heads.gd` after import to
 check eye placement, skull and robot attachments, collar fitting,
 portrait reuse and node ownership.
