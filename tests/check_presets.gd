@@ -45,6 +45,16 @@ func run():
 		app.outfits.equip(layer, true)
 	app.outfits.equip("outer", "coat")
 	app.outfits.change("leather", "fabric")
+	app.outfits.select_tab(3)
+	var wind = app.outfits.wind
+	wind.sliders.heading.value = 270
+	wind.sliders.speed.value = 9
+	wind.sliders.gusts.value = 45
+	assert(app.bodies[0].get_weather().wind.is_equal_approx(Vector3.LEFT*9.))
+	wind.overlay.button_pressed = true
+	wind.draw()
+	wind._process(0.)
+	assert(wind.drawing.mesh.get_surface_count() == 1)
 	app.outfits.select_tab(2)
 	var fitting = app.outfits.fitting
 	fitting.try_choice(BTBodies.Headwear.STYLES.find("braid_wrap"))
@@ -89,6 +99,9 @@ func run():
 	var library = app.presets
 	library.load_button.pressed.emit()
 	assert(app.settings.visible and app.capture_preset() == saved)
+	assert(app.bodies[0].get_weather().gusts == .45)
+	assert(app.outfits.wind.sliders.speed.value == 9.)
+	assert("set_weather" in example)
 	assert(app.camera.position == eye and app.example() == example)
 	assert(is_equal_approx(app.head_edits.temple_volume, -.6))
 	assert(is_equal_approx(app.head_edits.forehead_lines, .87))

@@ -872,3 +872,32 @@ the shirt at the collar. The meshes remain separate.
 Each pane selects head detail from the projected crown-to-chin height.
 Zooming in can load a finer mesh. Scrubbing, walking and lifting reuse
 the loaded levels.
+
+## Wind
+
+[Air](../addons/btbodies/wear/air.gd) evaluates one [weather input](../addons/btbodies/README.md#wind-and-garment-motion)
+for each visible pose. Pose, rigid attachments and equipment establish
+contact shapes first. Independent coat tails and the chest scarf use
+the same force as the portrait. Exposed hair settles against shoulder,
+chest, back, collar, pack and case balls. Wrap ends and draped panels
+then sample the body and hair. Each free tip moves to
+the closest clear point on its fixed-length link sphere. Where surfaces
+meet, the solver checks the intersection of their boundaries.
+The seam, trim and knot share the panel coordinates. The final shader
+slides the hem around the folded collar. There is no feedback into
+the skeleton, supports, hands, face or case.
+
+The body samples previous pelvis and displacement at 80 ms intervals,
+at most six times and three at far detail. It shares the per-pose
+samples with the garment solver. A damped sum of velocity changes and
+yaw yields lag. The first route pose repeats its start. Cycles wrap.
+Missing samples, a displacement jump beyond 56 cm at reference scale
+or a turn beyond 1.45 radians in one interval discard the hair impulse.
+Parking and explicit reset suppress history. The result uses the
+current pose clock on return from culling. Compare direct seek and
+playback within 0.001 mm at a common time and detail. The
+[replay test](../tests/check_wind.gd) samples 24, 60 and 120 fps.
+
+The sleeve and torso surfaces are richer than their obstacle samples.
+Measure overlap at free controls and inspect actual hems at full scale.
+The solver does not guarantee triangle-level separation.

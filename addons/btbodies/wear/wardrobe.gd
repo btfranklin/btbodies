@@ -101,21 +101,11 @@ func configure(material: ShaderMaterial, items: Dictionary, cutaway: bool):
 
 
 func history(pose: Dictionary, plan, time: float, phase: float) -> Callable:
-	# The scarf and coat ask for the same samples. Keep them only for this pose.
-	var samples := {}
-	return func(ago: float) -> Dictionary:
-		if not samples.has(ago):
-			if plan:
-				samples[ago] = plan.sample_legs(maxf(0., time - ago))
-			elif pose.has("box"):
-				samples[ago] = rig.lift_legs(fposmod(phase - ago / 4., 1.))
-			else:
-				samples[ago] = rig.walk_legs(fposmod(phase - ago / rig.period, 1.))
-		return samples[ago]
+	return preload("air.gd").history(rig, pose, plan, time, phase)
 
 
 func apply(pose: Dictionary, level: int, material: ShaderMaterial, coverage: Vector4,
-		head: Node3D, items: Dictionary, moving: bool, cutaway: bool, sample: Callable):
+		head: Node3D, items: Dictionary, moving: bool, cutaway: bool, sample: Callable, air := {}):
 	var fit := Vector4(unit, 0., 0., 0.)
 	for i in 2:
 		var l: Dictionary = pose.sides[i]
@@ -135,6 +125,8 @@ func apply(pose: Dictionary, level: int, material: ShaderMaterial, coverage: Vec
 	if not tails.visible and not scarf.visible:
 		return
 	var obstacles := {"pack": pack} if items.pack and not cutaway else {}
+	if moving and air:
+		obstacles.force = air.wind.limit_length(18.) * .036 + (air.gravity / 9.81 + Vector3.UP) * .62
 	for limb: Dictionary in pose.sides:
 		if limb.has("rail_segment"):
 			obstacles.rail = limb.rail_segment

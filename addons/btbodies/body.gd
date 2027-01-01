@@ -63,6 +63,8 @@ var supported_only: bool:
 	get:
 		return not supports("walk")
 var _attachment: HeadAttachment
+const Air := preload("wear/air.gd")
+var _air := Air.new()
 const Wardrobe := preload("wear/wardrobe.gd")
 const Outfit := Wardrobe.Outfit
 var wardrobe: Wardrobe
@@ -563,6 +565,7 @@ func _refit_hat() -> void:
 		var items := wardrobe.accessories
 		items.crown.visible = items.fit_hat(get_head())
 		last_error = items.last_error
+		_air.apply(get_head(), items.crown)
 
 
 ## Return the attached node to the caller, or null for a bare neck.
@@ -573,6 +576,8 @@ func detach_head() -> Node3D:
 			head.disconnect("fittings_changed", _refit_hat)
 		if _arrangement:
 			_apply_hat(head, {})
+		if head.has_method("sample_hair_motion"):
+			head.call("sample_hair_motion", {})
 		figure.remove_child(head)
 		_attachment.release()
 		if wardrobe:
@@ -740,6 +745,27 @@ func _update_detail():
 		human.set_level(next)
 
 
+## Supply velocity (m/s) and gravity (m/s²) in route-start coordinates.
+## Omit time to follow the action. The complete settings replace the last.
+func set_weather(options: Dictionary) -> bool:
+	if not Air.valid(options):
+		return false
+	_air.settings = options.duplicate()
+	_refresh()
+	return true
+
+
+func get_weather() -> Dictionary:
+	return _air.settings.duplicate()
+
+
+## Diagnostic points and spheres in the internal figure's local frame.
+func get_air_sample() -> Dictionary:
+	var result := _air.frame.duplicate(true)
+	result.fabric = _air.fabric.duplicate(true)
+	return result
+
+
 func _refresh():
 	var unit := rig.height / 1.74
 	var depth := .118 * rig.profile.ribs.y + (.015 if outfit.outer == "none" else .032)
@@ -765,9 +791,21 @@ func _refresh():
 		human.material.set_shader_parameter("coverage", coverage)
 		human.material.set_shader_parameter("torso_visible", torso)
 		human.apply(pose, phase, torso and figure.show_upper_neck, unit)
-		if wardrobe and torso:
-			wardrobe.apply(pose, active_detail, human.material, coverage, get_head(),
-				outfit, coat_motion, cutaway, wardrobe.history(pose, activity, elapsed, phase))
+	var head := get_head()
+	var worn := wardrobe if torso else null
+	if not worn and not head:
+		return
+	var seconds := elapsed if activity else phase * (4. if lifting else rig.period)
+	var past := Air.history(rig, pose, activity, elapsed, phase)
+	if _air.settings.get("reset", false) or (not activity and pose.has("displacement")):
+		past = Callable()
+	var needs_guides: bool = head and (head.has_method("sample_hair_motion") or (worn and outfit.hat))
+	_air.sample(pose, seconds, unit, worn, outfit, past, active_detail == Detail.FAR, needs_guides)
+	if worn:
+		worn.apply(pose, active_detail, human.material, coverage, head,
+			outfit, coat_motion, cutaway, past, _air.frame)
+	if needs_guides:
+		_air.apply(head, worn.accessories.crown if worn and outfit.hat else null)
 
 
 func _refresh_visibility():

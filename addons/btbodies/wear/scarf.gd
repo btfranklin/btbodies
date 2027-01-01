@@ -57,6 +57,7 @@ func apply(pose: Dictionary, _belt: Transform3D, level: int, moving: bool, cutaw
 	var rail: PackedVector3Array = obstacles.get("rail", PackedVector3Array())
 	var has_rail := not rail.is_empty()
 	var span := draft.scarf_width if draft else .056 * unit
+	var force: Vector3 = obstacles.get("force", Vector3.ZERO) * (1. - .64 * fabric.bend)
 	var impulse := lag(pose, history) if moving else Vector3.ZERO
 	var drift := .6 * impulse.z
 	var down := Vector3.DOWN.lerp(-chest.basis.y, .24 + .38 * fabric.bend)
@@ -81,6 +82,7 @@ func apply(pose: Dictionary, _belt: Transform3D, level: int, moving: bool, cutaw
 				var sway := drift * f + spread
 				var flutter := wave * f
 				var direction := down + chest.basis * Vector3(sway, 0., flutter)
+				direction += force * f
 				var q := p + direction.normalized() * step
 				if has_rail:
 					q = clear_rail(p, q, rail, step)

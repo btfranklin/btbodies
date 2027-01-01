@@ -15,6 +15,7 @@ var task := OptionButton.new()
 var tabs := []
 var clothes := Control.new()
 var tailoring := Control.new()
+var wind := preload("wind.gd").new()
 var fitting := preload("fitting.gd").new()
 var layers := {}
 var fields := {}
@@ -53,9 +54,12 @@ func build(app):
 		task.add_item(app.motion.get_item_text(i))
 	task.item_selected.connect(app.choose_motion)
 	app.put(self, task, 198, 100, 156, 42)
-	tabs.append(app.button(self, 32, 158, 98, 42, "Layers", select_tab.bind(0)))
-	tabs.append(app.button(self, 138, 158, 108, 42, "Tailoring", select_tab.bind(1)))
-	tabs.append(app.button(self, 254, 158, 100, 42, "Headwear", select_tab.bind(2)))
+	tabs.append(app.button(self, 32, 158, 76, 42, "Layers", select_tab.bind(0)))
+	tabs.append(app.button(self, 112, 158, 69, 42, "Fit", select_tab.bind(1)))
+	tabs.append(app.button(self, 185, 158, 101, 42, "Headwear", select_tab.bind(2)))
+	tabs.append(app.button(self, 290, 158, 64, 42, "Wind", select_tab.bind(3)))
+	app.put(self, wind, 32, 218, 322, 326)
+	wind.build(app)
 	app.put(self, fitting, 32, 218, 322, 326)
 	fitting.build(app)
 	app.put(self, clothes, 32, 218, 322, 326)
@@ -139,11 +143,12 @@ func select_tab(index: int):
 	clothes.visible = index == 0
 	tailoring.visible = index == 1
 	fitting.visible = index == 2
-	compare.disabled = index == 2
+	wind.visible = index == 3
+	compare.disabled = index >= 2
 	if wearer and visible:
+		if index >= 2 and comparing():
+			select_comparison(0)
 		if index == 2:
-			if comparing():
-				select_comparison(0)
 			fitting.refresh()
 		else:
 			fitting.display()
@@ -162,6 +167,7 @@ func fit(body: BTBodies.Body):
 	if not changes.is_empty():
 		wearer.tailor(changes)
 	fitting.apply(wearer)
+	wearer.set_weather(wind.sample())
 	wearer.coat_motion = motion.button_pressed
 
 
@@ -189,6 +195,7 @@ func close():
 
 
 func reset_all():
+	wind.restore(wind.DEFAULT)
 	cutaway.set_pressed_no_signal(false)
 	inspect()
 	select_recipe(recipe.selected)
@@ -277,6 +284,7 @@ func fit_other(other: BTBodies.Body):
 	for key in edits:
 		other.equip(key, edits[key])
 	fitting.apply(other)
+	other.set_weather(wind.sample())
 	other.tailor(options(true))
 	other.coat_motion = motion.button_pressed
 	other.cutaway = cutaway.button_pressed
@@ -332,7 +340,7 @@ func refresh():
 		compare.set_item_disabled(i + 1, wearer.tailoring.fabric == FIELDS.fabric[i])
 	for i in BTBodies.Motion.TYPES.size():
 		compare.set_item_disabled(i + 1 + FIELDS.fabric.size(), wearer.rig.type == i)
-	reset.disabled = fitting.request.is_empty() and edits.is_empty() and changes.is_empty() and motion.button_pressed and not cutaway.button_pressed
+	reset.disabled = wind.values == wind.DEFAULT and fitting.request.is_empty() and edits.is_empty() and changes.is_empty() and motion.button_pressed and not cutaway.button_pressed
 	copy.text = "Copy example"
 
 
@@ -350,4 +358,4 @@ func example(variable: String, second: bool) -> String:
 		code += "%s.coat_motion = false\n" % variable
 	if cutaway.button_pressed:
 		code += "%s.cutaway = true\n" % variable
-	return code
+	return code + wind.example(variable)

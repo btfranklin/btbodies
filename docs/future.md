@@ -17,10 +17,10 @@ character and reports the scalp geometry at the current distance.
 
 [Fitted headwear](workshop.md#headwear) includes hats, wraps and layered equipment.
 
-- In tranche 7, coordinate
-  movement, collisions and wind with [clothing](../spec/BEHAVIOR.md#clothing-and-equipment).
-- In tranches 8–9, refit equipment as hair ages and share optional life
-  history with [physical condition](../spec/BEHAVIOR.md#physical-condition).
+[Wind](workshop.md#wind) moves hair and fabric against the posed body.
+
+In tranches 8–9, refit equipment as hair ages and share optional life
+history with [physical condition](../spec/BEHAVIOR.md#physical-condition).
 
 Keep saved choices in [character presets](workshop.md#character-presets)
 and verify [workshop setup](development.md#btfaces-and-the-workshop) after

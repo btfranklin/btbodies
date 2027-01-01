@@ -20,6 +20,7 @@ func _init(measures: Dictionary, color: Color):
 func apply(pose: Dictionary, belt: Transform3D, level: int, moving: bool, cutaway: bool,
 		history := Callable(), obstacles := {}):
 	grid(level)
+	var force: Vector3 = obstacles.get("force", Vector3.ZERO) * (1. - .64 * fabric.bend)
 	var impulse := lag(pose, history) if moving else Vector3.ZERO
 	var x := belt.basis.x
 	var z := belt.basis.z
@@ -77,6 +78,7 @@ func apply(pose: Dictionary, belt: Transform3D, level: int, moving: bool, cutawa
 				pull += seat_pull * (1. - smoothstep(.34, .72, f))
 				var travel := reach * smoothstep(.22, .72, f)
 				var direction := Vector3.DOWN + edge * pull + z * (travel + impulse[s] * .48 * f)
+				direction += force * f
 				direction += x * (side * .06 + impulse.z * .68 * f)
 				direction.z -= .95 * sitting
 				if j > 1:

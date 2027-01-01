@@ -15,6 +15,7 @@ const COLORS := {"desert_hat": Color("a7794c"), "helmet": Color("505f5f"),
 var tool := SurfaceTool.new()
 var sliced := false
 var count := 0
+var guides := []
 
 
 func sew(fit: Dictionary, item: Dictionary, section: bool) -> ArrayMesh:
@@ -31,18 +32,42 @@ func sew(fit: Dictionary, item: Dictionary, section: bool) -> ArrayMesh:
 	cloth.metallic = .56 if item.material == "steel" else .05
 	cloth.vertex_color_use_as_albedo = true
 	tool.set_material(cloth)
-	return tool.commit()
+	var mesh := tool.commit()
+	if guides:
+		mesh.set_meta("guides", guides)
+	return mesh
+
+
+func _pin(rows: Array, tail: bool) -> Vector2:
+	var start := guides.size() + 1
+	var columns := 1 if tail else 7
+	for i in columns:
+		var points := PackedVector3Array()
+		var x := 3 if tail else roundi(i * (rows[0].size()-1) / 6.)
+		for k in 7:
+			var t := k * (rows.size()-1) / 6.
+			var j := mini(int(t), rows.size()-2)
+			points.append(rows[j][x].lerp(rows[j+1][x], t - j))
+		guides.append({"rest":points, "tail":tail})
+	return Vector2(start, columns-1)
 
 
 # Each row winds from the forehead around the right ear. Use separate
 # vertices on opposite sides of a seam to keep the binding edge sharp.
-func _strip(rows: Array, dye: Color, closed := true):
+func _strip(rows: Array, dye: Color, closed := true, pins := Vector2.ZERO, cord := Vector4.ZERO):
 	var n: int = rows[0].size()
 	tool.set_color(dye)
 	for k in rows.size():
 		var row: PackedVector3Array = rows[k]
-		for point in row:
-			tool.add_vertex(point)
+		for col in row.size():
+			var t := float(k) / (rows.size()-1)
+			var uv := Vector2.ZERO
+			if pins.x:
+				uv = Vector2(pins.x + pins.y * col / (n-1), t*6.)
+			elif cord.x:
+				uv = Vector2(cord.x + t*cord.z, cord.y + t*cord.w)
+			tool.set_uv2(uv)
+			tool.add_vertex(row[col])
 		if k:
 			for j in (n if closed else n-1):
 				if sliced and row[j].x < 0.:
@@ -54,7 +79,7 @@ func _strip(rows: Array, dye: Color, closed := true):
 		count += n
 
 
-func _cord(points: PackedVector3Array, radius: float, dye: Color, loop := false):
+func _cord(points: PackedVector3Array, radius: float, dye: Color, loop := false, cord := Vector4.ZERO):
 	var rows := []
 	var side := UP
 	for i in range(points.size() + int(loop)):
@@ -70,7 +95,7 @@ func _cord(points: PackedVector3Array, radius: float, dye: Color, loop := false)
 		for j in 6:
 			ring.append(points[k] + radius * side.rotated(axis, TAU * j / 6.))
 		rows.append(ring)
-	_strip(rows, dye)
+	_strip(rows, dye, true, Vector2.ZERO, cord)
 
 
 func _crown(fit: Dictionary, item: Dictionary):
@@ -243,8 +268,9 @@ func _wraps(item: Dictionary, panels: Array, dye: Color):
 				p.z += t * (.016 + side * .019) + u * (.014 + t * .034)
 				edge.append(p)
 			rows.append(edge)
-		_strip(rows, dye.darkened(.08 if side < 0 else 0.), false)
-		_cord(rows[-2], .0016, PIPE)
+		var pins := _pin(rows, true)
+		_strip(rows, dye.darkened(.08 if side < 0 else 0.), false, pins)
+		_cord(rows[-2], .0016, PIPE, false, Vector4(pins.x, 5.6, 0., 0.))
 
 
 func _drape(hem: PackedVector3Array, dye: Color, shawl: bool):
@@ -265,13 +291,13 @@ func _drape(hem: PackedVector3Array, dye: Color, shawl: bool):
 			edge.append(p)
 		selvedge.append(edge[0])
 		rows.append(edge)
-	_strip(rows, dye, false)
-	_cord(selvedge, .004, PIPE)
+	_strip(rows, dye, false, _pin(rows, false))
+	_cord(selvedge, .004, PIPE, false, Vector4(1., 0., 0., 6.))
 	selvedge.clear()
 	for row in rows:
 		selvedge.append(row[-1])
-	_cord(selvedge, .004, PIPE)
-	_cord(rows[-1], .002, dye.darkened(.24))
+	_cord(selvedge, .004, PIPE, false, Vector4(7., 0., 0., 6.))
+	_cord(rows[-1], .002, dye.darkened(.24), false, Vector4(1., 6., 6., 0.))
 
 
 func _goggles(fit: Dictionary, item: Dictionary):

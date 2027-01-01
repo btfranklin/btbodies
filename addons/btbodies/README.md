@@ -833,3 +833,32 @@ restore the transform. The renderer handles parenting and disposal.
 A head may expose a `skin_color` property of type `Color`. Call
 `attachment.skin_color(fallback)` to choose a matching body material.
 The renderer controls expressions and detail levels independently.
+
+### Wind and garment motion
+
+```gdscript
+body.set_weather({"wind": Vector3.RIGHT * 9.0, "gusts": 0.6})
+body.seek_time(1.25)
+var sample := body.get_air_sample()
+body.set_weather({"enabled": false})  # Compare with the original cloth inertia.
+body.set_weather({})  # Restore motion in still air.
+```
+
+Set complete weather inputs in the route's initial frame, with forward
+along −Z. Rotate world vectors into that frame once. The body accounts
+for its displacement. Wind points downwind in m/s. Gravity defaults to
+9.81 m/s² down. Each vector must be finite with magnitude at most 100.
+`gusts` is a fraction from zero to one. Omit `time` to use route seconds
+or cycle phase times duration. Supply seconds from a continuous host
+clock for gusts across repeated cycles. Keep the same value on pause.
+Set `reset` true for a teleported sample to suppress inertial history.
+Omitted booleans default to enabled and no reset. A rejected dictionary
+leaves settings intact. `get_weather()` returns a copy.
+
+`get_air_sample()` gives diagnostic data in figure space (+Z forward).
+Contact balls use XYZ for center and W for radius in metres. Each fabric
+entry has a local frame, local contacts and control lines. Multiply a
+point by the entry frame to put it in figure space. Optional portrait
+methods `sample_hair_motion`, `scalp_frame` and `get_hair_motion` let
+a custom head receive the same forces and expose moving hair to cloth.
+The body clears its sample on detachment. No external solver is required.

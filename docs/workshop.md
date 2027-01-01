@@ -547,3 +547,18 @@ alternatives. Loading reconstructs the fit from the person and haircut.
 Conflicting edits leave the current character intact. **Reset all**
 returns to the selected recipe. Section lines, temporary hair visibility
 and layer isolation are workshop inspection aids.
+
+## Wind
+
+Choose a human, open **Outfits**, pick a coat and set a long cut in
+**Headwear**. In **Wind** choose a direction, speed and gust fraction.
+Zero degrees blows forward along the route's initial −Z. Ninety blows
+right. **Still air** zeros the wind while retaining movement. Switch
+**Hair and wind** off to compare the previous drape. **Cloth motion**
+separately controls the coat and chest scarf. Use **Orbit 45°**, slow
+playback, pause and the main time slider to compare the same turn.
+
+**Contacts** draws body obstacles in green, exposed hair guides in gold
+and panel guides in pink. Pick a wrapped scarf to see its separate
+tails. Character presets remember the weather, playback position and
+speed. The overlay is a temporary inspection aid.

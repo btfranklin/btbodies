@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/caea76b2e83a614882d5e34ee5715e6f9c7b91b8.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/04e0c81debcfa5bbe9d953f8b401772579c13db3.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with headwear fitting](https://github.com/btfranklin/btfaces/commit/caea76b2e83a614882d5e34ee5715e6f9c7b91b8)
+[revision with hair motion](https://github.com/btfranklin/btfaces/commit/04e0c81debcfa5bbe9d953f8b401772579c13db3)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs portraits from age 6,
-`fit_headwear()`, `hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+`sample_hair_motion()`, `fit_headwear()`, `hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
 Setup reports when the installed files
 differ from the workshop revision. To use the workshop revision, keep a
 backup of `addons/btfaces` outside the project and rerun
@@ -718,3 +718,26 @@ records each decision, limiting section, room in millimetres, allowed
 contact and aperture samples. Stacks have a row per successful layer.
 The values describe the contact model. Check finished trim and cloth
 in the [rendered review](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#headwear-comparisons).
+
+## Wind review
+
+Run the same [driver](../tools/wind_cast.gd) with the two paired
+installations. Copy it into the previous checkout if needed. Use the
+same absolute before and after paths as the BTFaces portrait captures.
+
+```sh
+# Previous pair
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/wind_cast.gd -- "$before/wind" 0 1 --reference
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/wind_cast.gd -- "$before/breeze" 0 1 --film --reference
+# Candidate pair
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/wind_cast.gd -- "$after/wind" 0 1
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/wind_cast.gd -- "$after/breeze" 0 1 --film
+```
+
+Use shard index and count in place of `0 1` for disjoint runs. Keep
+each partial diagnostic separate. Append `--only 2 9` for cast members
+or `--only cap wrap` after the film flag. The CSV reports root drift,
+per-link span error, peak overlap of free controls with sampled balls,
+collar mismatch and CPU pose time in microseconds. Pose time excludes
+GPU work and includes the scene sampler. The [comparison builder](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#wind-comparisons)
+verifies clocks and identities and assembles the films.

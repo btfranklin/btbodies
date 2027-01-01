@@ -14,6 +14,7 @@ static func capture(app) -> Dictionary:
 		"head": app.head_edits, "machine": app.structure.frame, "limbs": app.structure.edits,
 		"recipe": BTBodies.Outfit.RECIPES[app.outfits.recipe.selected],
 		"headwear": app.outfits.fitting.request,
+		"wind": app.outfits.wind.values,
 		"layers": app.outfits.edits, "tailoring": app.outfits.changes,
 		"cloth_motion": app.outfits.motion.button_pressed,
 		"motion": app.motion.text, "targets": app.targets.values,
@@ -162,6 +163,13 @@ static func validate(app, data: Dictionary) -> String:
 		outfit = BTBodies.Outfit.change(outfit, key, data.layers[key])
 		if outfit.is_empty():
 			return "Incompatible outfit layers."
+	var wind: Variant = data.get("wind", app.outfits.wind.DEFAULT.duplicate())
+	if wind is not Dictionary or wind.size() != 4 or wind.get("enabled") is not bool:
+		return "Invalid wind settings."
+	for key in app.outfits.wind.LIMITS:
+		if not integer(wind, key, 0, app.outfits.wind.LIMITS[key]):
+			return "Invalid wind %s." % key
+	data.wind = wind
 	if data.get("headwear", {}) is not Dictionary:
 		return "Invalid headwear."
 	data.headwear = data.get("headwear", {})
@@ -207,6 +215,7 @@ static func restore(app, saved: Dictionary) -> String:
 	app.structure.edits = data.limbs
 	app.outfits.recipe.select(BTBodies.Outfit.RECIPES.find(data.recipe))
 	app.outfits.fitting.request = data.headwear
+	app.outfits.wind.restore(data.wind)
 	app.outfits.edits = data.layers
 	app.outfits.changes = data.tailoring
 	app.outfits.motion.set_pressed_no_signal(data.cloth_motion)
