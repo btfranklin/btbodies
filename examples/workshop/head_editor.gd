@@ -125,6 +125,8 @@ func refresh():
 	hint.text = "Age is shared with Proportions.\nEdits stay with this character preset."
 	if group.text == "Aging":
 		hint.text = "Onset and duration use years.\nStrength sets the final effect from 0 to 1."
+	elif group.text == "Facial volume":
+		hint.text = "Signed fullness with age. Descent moves\nthe cheek pad down or up."
 	elif group.text == "Robot":
 		hint.text = "Editing an actuator holds the optics.\nReset all four to resume animation."
 	elif group.text == "Skull":

@@ -21,7 +21,9 @@ are rig dimensions, so a robot antenna can extend beyond the nominal height.
 world seed, person ID, form (including Compare), build, pelvis and explicit
 body, gait, movement and [head edits](../docs/workshop.md#head-settings). Age is
 shared. The head's four regional aging curves follow this age.
-Presets store explicit onset, duration and strength edits. The other
+Presets store explicit onset, duration, strength and facial volume edits.
+Seven signed fullness fields and cheek descent use the corresponding
+eye, midface or lower face progress from BTFaces. The other
 values come from the same identity on load. The preset keeps a zero override distinct from a seeded choice.
 The same identity drives skin tone, head generation and machine finish.
 

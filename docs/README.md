@@ -33,6 +33,7 @@ and limits of the current implementation.
 - [Review the 25-person cast](development.md#review-the-cast), [measure variation](development.md#individual-variation)
   and [profile loading and crowds](development.md#runtime-skinning).
 - [Review movement personalities](development.md#movement-personalities) on one fixed body and the generated cast.
+- [Edit facial volume](workshop.md#head-settings) and [review a clothed lift](development.md#collar-review).
 - [Compare aging, recovery and repairs](development.md#condition-review) across the cast.
 - [Compare machine purposes](development.md#compare-machine-purposes) across the cast.
 - [Measure moving garments](development.md#measure-moving-garments) in isolation.

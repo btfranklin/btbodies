@@ -133,6 +133,11 @@ edits for every form. **Apply to head** commits the draft to the preview.
   body and face. In **Aging**, set onset and duration in years, then
   adjust strength from 0 to 1 for eyes, midface, lower face or skin.
   A strength of zero disables that region's extra late-life changes.
+  In **Facial volume**, use −1 to hollow or 1 to fill the temples,
+  under-eye area, cheek pads, lower cheeks, jowls, chin or throat.
+  Positive cheek descent moves fullness down. At 35 the additions are
+  zero. Compare the profile at 85, then reset the field to restore its
+  seeded value. A zero edit keeps just the underlying aging effect.
   Expression channels override the selected expression.
   Turn off idle motion to hold a directed expression still.
 - For **Robot**, choose a generated optical layout or any of the ten

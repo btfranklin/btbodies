@@ -28,11 +28,13 @@ func run():
 	editor.slider.value = .75
 	editor.select_group(editor.groups.keys().find("Aging"))
 	editor.slider.value = 42.5
+	editor.select_group(editor.groups.keys().find("Facial volume"))
+	editor.slider.value = -.6
 	editor.select_group(editor.groups.keys().find("Grooming"))
 	editor.menu.item_selected.emit(BTFaces.STYLES.hair_style.find("curly"))
 	editor.apply.pressed.emit()
-	assert(app.head_edits == {"width": .75, "eyes_onset": 42.5, "hair_style": "curly"})
-	app.apply_head({"width": .75, "eyes_onset": 42.5, "hair_style": "curly", "beard_style": "clean", "brows": false,
+	assert(app.head_edits == {"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "hair_style": "curly"})
+	app.apply_head({"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "hair_style": "curly", "beard_style": "clean", "brows": false,
 		"skin_strength": 0., "lower_duration": 37.25, "skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
 	app.open_outfits()
 	app.outfits.select_recipe(BTBodies.Outfit.RECIPES.find("base"))
@@ -73,6 +75,7 @@ func run():
 	library.load_button.pressed.emit()
 	assert(app.settings.visible and app.capture_preset() == saved)
 	assert(app.camera.position == eye and app.example() == example)
+	assert(is_equal_approx(app.head_edits.temple_volume, -.6))
 	assert(app.head_edits.eyes_onset == 42.5 and app.head_edits.lower_duration == 37.25)
 	assert(app.head_edits.skin_strength == 0. and example.contains(".skin_strength = 0"))
 	person = app.bodies[0]

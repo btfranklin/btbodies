@@ -755,6 +755,10 @@ if not body.attach_head(portrait, 0.91):
     portrait.free()
 ```
 
+For an older face, try `controls.cheek_descent = 0.8` before generating
+the portrait. BTFaces handles the volume change and tapers it above
+the collar. Use the same age for both generators.
+
 A portrait normally builds each detail level when it first appears.
 Calling `prewarm_levels()` stores all four on that head. This can reduce
 hitches on a camera move at the cost of extra loading time and memory.
