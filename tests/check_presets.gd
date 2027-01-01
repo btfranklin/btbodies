@@ -34,9 +34,12 @@ func run():
 	editor.slider.value = .87
 	editor.select_group(editor.groups.keys().find("Grooming"))
 	editor.menu.item_selected.emit(BTFaces.STYLES.hair_style.find("curly"))
+	editor.select_group(editor.groups.keys().find("Hair aging"))
+	editor.slider.value = 31.
 	editor.apply.pressed.emit()
-	assert(app.head_edits == {"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "curly"})
+	assert(app.head_edits == {"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "curly", "pigment_age": 31.})
 	app.apply_head({"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "twin_braids",
+		"pigment_age":31., "density_age":67.5, "brow_gray":.0, "gray_pattern":"patches", "crown_loss":.4,
 		"hair_length": 1.15, "hair_part": -.52, "hair_drop": .79, "thinning": 0., "beard_style": "clean", "brows": false,
 		"skin_strength": 0., "lower_duration": 37.25, "skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
 	app.open_outfits()
@@ -104,6 +107,9 @@ func run():
 	assert("set_weather" in example)
 	assert(app.camera.position == eye and app.example() == example)
 	assert(is_equal_approx(app.head_edits.temple_volume, -.6))
+	assert(app.head_edits.pigment_age == 31. and app.head_edits.density_age == 67.5)
+	assert(app.head_edits.brow_gray == 0. and app.head_edits.gray_pattern == "patches")
+	assert(is_equal_approx(app.head_edits.crown_loss,.4) and example.contains(".pigment_age = 31"))
 	assert(is_equal_approx(app.head_edits.forehead_lines, .87))
 	assert(example.contains(".forehead_lines = 0.87"))
 	assert(app.head_edits.eyes_onset == 42.5 and app.head_edits.lower_duration == 37.25)

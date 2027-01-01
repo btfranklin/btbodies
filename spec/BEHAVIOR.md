@@ -901,3 +901,14 @@ playback within 0.001 mm at a common time and detail. The
 The sleeve and torso surfaces are richer than their obstacle samples.
 Measure overlap at free controls and inspect actual hems at full scale.
 The solver does not guarantee triangle-level separation.
+
+## Hair aging in the workshop
+
+The [head editor](../examples/workshop/head_editor.gd) resolves its draft
+against the current person's profile age. The [field list](../examples/workshop/heads.gd)
+uses the BTFaces hair aging options and limits. Saving retains only the
+explicit head edits, including any pinned pigment and density ages,
+regional fractions and pattern. Loading regenerates the current portrait
+and fits the saved outfit in order. Age changes leave the saved cut and
+time holds intact. The runtime body accepts fitted heads independently
+of the generator used to create them.

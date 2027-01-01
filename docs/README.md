@@ -22,7 +22,7 @@ and limits of the current implementation.
 | Choose a machine or replace a limb | [Frames and sockets](../addons/btbodies/README.md#machine-frames-and-limb-sockets) | [Structure](workshop.md#structure) | [Mechanical and skeletal assemblies](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) |
 | Apply wind | [Weather](../addons/btbodies/README.md#wind-and-garment-motion) | [Workshop](workshop.md#wind) | [Motion review](development.md#wind-review) |
 | Try headwear and layers | [Headwear](../addons/btbodies/README.md#fitted-headwear) | [Fitting mode](workshop.md#headwear) | [Review](development.md#headwear-review) |
-| Fit hats, inspect hair costs and set portrait detail | [Attachment points](../addons/btbodies/README.md#head-attachments) | [Grooming](workshop.md#head-settings) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
+| Fit hats, inspect hair costs and set portrait detail | [Attachment points](../addons/btbodies/README.md#head-attachments) | [Grooming](workshop.md#head-settings) and [hair aging](workshop.md#hair-aging) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
 | Attach a head | [Custom heads](../addons/btbodies/README.md#head-attachments) or [BTFaces](../addons/btbodies/README.md#generated-heads) | [Three robots](../examples/heads/heads.tscn) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
 
 ## Inspect and maintain the library

@@ -862,3 +862,9 @@ point by the entry frame to put it in figure space. Optional portrait
 methods `sample_hair_motion`, `scalp_frame` and `get_hair_motion` let
 a custom head receive the same forces and expose moving hair to cloth.
 The body clears its sample on detachment. No external solver is required.
+
+When changing a person's age, generate a new head for the same identity
+and new age. Reapply the chosen headwear to its measured fitting profile.
+The workshop can hold hair pigment and density at separate ages while
+keeping a shared anatomical age. These settings belong to its optional
+BTFaces portrait. The body add-on has no BTFaces runtime dependency.

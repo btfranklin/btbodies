@@ -19,7 +19,8 @@ character and reports the scalp geometry at the current distance.
 
 [Wind](workshop.md#wind) moves hair and fabric against the posed body.
 
-In tranches 8–9, refit equipment as hair ages and share optional life
+The [hair aging controls](workshop.md#hair-aging) support separate clocks
+and regenerate headwear fit. In tranche 9 share optional life
 history with [physical condition](../spec/BEHAVIOR.md#physical-condition).
 
 Keep saved choices in [character presets](workshop.md#character-presets)

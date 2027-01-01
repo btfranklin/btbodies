@@ -25,6 +25,9 @@ var draft := {}
 var defaults := {}
 var key: String
 var cost_label: String
+var identity: Seedpath.Seed
+var shared_age: float
+var generator: BTFaces
 
 
 func build(app):
@@ -68,7 +71,10 @@ func open(app):
 	initial = app.head_edits.duplicate()
 	draft = initial.duplicate()
 	var rig: BTBodies.Motion = app.bodies[0].rig
-	var traits := Heads.controls({}, rig.profile.values.age_years)
+	identity = rig.identity
+	shared_age = rig.profile.values.age_years
+	generator = app.faces
+	var traits := Heads.controls({}, shared_age)
 	defaults = app.faces.get_traits(rig.identity, traits)
 	defaults.merge(app.faces.get_control_values(rig.identity))
 	defaults.merge({"expression": "neutral", "layout": "GENERATED", "face_detail": "Automatic"})
@@ -118,6 +124,9 @@ func select_field(index: int):
 
 func refresh():
 	var fallback: Variant = defaults.get(key, true if key in Heads.LAYERS or key == "idle" else 0.)
+	if group.text in ["Grooming","Hair aging"]:
+		var effective := generator.get_traits(identity,Heads.controls(draft,shared_age))
+		fallback = effective.get(key, fallback)
 	var value: Variant = draft.get(key, fallback)
 	if menu.visible:
 		menu.select(Heads.options(key).find(value))
@@ -141,6 +150,10 @@ func refresh():
 		var style: String = draft.get("hair_style", defaults.hair_style)
 		hint.text = "%s  ·  %.1f cm minimum\n%.1f cm available" % [style.capitalize(),
 				BTFaces.Hairstyles.LENGTH[style] * 100., draft.get("hair_length", defaults.hair_length) * 100.]
+	elif group.text == "Hair aging":
+		hint.text = "Set a color or density age to hold it.\nReset that field to follow the body."
+		if draft.get("diffuse_loss",0.) >= 1. or draft.get("thinning",0.) >= 1. or draft.get("hair_density",1.) == 0.:
+			hint.text = "No usable scalp hair. Showing bare.\nYour saved cut stays selected."
 	elif group.text == "Aging":
 		hint.text = "Onset and duration use years.\nStrength sets the final effect from 0 to 1."
 	elif group.text == "Facial volume":

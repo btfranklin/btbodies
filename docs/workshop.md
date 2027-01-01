@@ -562,3 +562,18 @@ playback, pause and the main time slider to compare the same turn.
 and panel guides in pink. Pick a wrapped scarf to see its separate
 tails. Character presets remember the weather, playback position and
 speed. The overlay is a temporary inspection aid.
+
+## Hair aging
+
+Open **Head** and choose **Hair aging**. Pigment age and density age
+follow **Proportions** until edited. Set either to a fixed age, then
+change the person's age to compare. Reset a field to follow the body.
+Both ages range from 6 to 85. Childhood beard growth follows Proportions.
+
+Pick a gray pattern or set separate fractions for scalp, beard, mustache
+and brow. Set temple, crown and diffuse loss separately. These controls
+override the shared Gray amount and Thinning under **Grooming**.
+A zero is an explicit choice. A bare fallback keeps the selected cut in
+the preset. The application regenerates the head and refits equipment.
+Inspect the new fit under [Headwear](#headwear). When comparing two ages,
+keep the identity, outfit and controls fixed.
