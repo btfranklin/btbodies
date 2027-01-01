@@ -9,9 +9,8 @@ See [how BTBodies works](architecture.md) for the current implementation.
 The proposed [nine-tranche design in BTFaces](https://github.com/btfranklin/btfaces/blob/main/docs/aging-hair-headwear.md)
 is the shared implementation and review plan. In a local BTFaces checkout
 open `docs/aging-hair-headwear.md`. The workshop supports
-[regional aging and facial volume](workshop.md#head-settings).
+[regional aging, facial volume and creases](workshop.md#head-settings).
 
-- In tranche 3, check expression wrinkles in the full-body preview.
 - In tranches 4–5, consume the generated head markers and fitting profile,
   preserve [custom heads](../spec/BEHAVIOR.md#head-and-neck) and review
   hair at different distances.

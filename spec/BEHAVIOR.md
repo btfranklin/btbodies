@@ -798,6 +798,11 @@ skull or robot head for the matching form. When the selected form
 changes, the workshop replaces the attachment to match. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
 same identity and retain their heads through changes of motion.
+For humans the workshop passes the seven crease edits to BTFaces.
+The preset stores explicit strengths, including zero, independently
+of the expression channels. BTFaces derives paths and their depth
+from the shared person and age. The runtime needs only the fitted head.
+
 The workshop samples the BTFaces demonstration at the number of
 completed cycles plus the current phase, multiplied by stride time,
 the four-second lift duration or the route duration. Pause, slow motion

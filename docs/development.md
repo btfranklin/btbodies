@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/7cf1ab88ce9f55e29c3c067e6d129a610e7918c4.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/ea8aca66e662e0ee8ba97ab07845faca867bc0a1.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with facial volume controls](https://github.com/btfranklin/btfaces/commit/7cf1ab88ce9f55e29c3c067e6d129a610e7918c4)
+[revision with crease controls](https://github.com/btfranklin/btfaces/commit/ea8aca66e662e0ee8ba97ab07845faca867bc0a1)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs portraits from age 6,
-`BTFaces.VOLUME_REGIONS`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+`BTFaces.CREASE_REGIONS`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
 Setup reports when the installed files
 differ from the workshop revision. To use the workshop revision, keep a
 backup of `addons/btfaces` outside the project and rerun
@@ -659,3 +659,19 @@ phase. The driver measures 12 corresponding rim positions in each
 of 96 frames per age. The maximum separation must stay below 0.01 mm.
 The [volume study](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#facial-volume-study)
 combines both sequences in a labeled film.
+
+## Attached expressions
+
+Use the same [collar driver](../tools/collar.gd) in both review copies.
+With `out` set to the corresponding absolute capture directory, run
+
+```sh
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/collar.gd -- "$out/dressed" --expressions
+```
+
+Compare the clothed actor and close view of `port/09` at 70.
+The four images hold the body still for neutral, smile, suspicion and
+concern. Both cameras see the same full-detail portrait. Check that the
+creased areas move with the expression and the collar remains attached.
+Use the [BTFaces crease review](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#crease-study)
+to assemble the pairs.

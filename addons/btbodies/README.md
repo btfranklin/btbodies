@@ -759,6 +759,11 @@ For an older face, try `controls.cheek_descent = 0.8` before generating
 the portrait. BTFaces handles the volume change and tapers it above
 the collar. Use the same age for both generators.
 
+With a BTFaces portrait you can also set `controls.crow_feet = 0.9`
+before generation, then call `portrait.set_pose("smile")` after
+attachment. At full detail the lines deepen as the cheeks lift.
+Call `portrait.reset_pose()` to return the face to rest.
+
 A portrait normally builds each detail level when it first appears.
 Calling `prewarm_levels()` stores all four on that head. This can reduce
 hitches on a camera move at the cost of extra loading time and memory.

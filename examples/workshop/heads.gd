@@ -15,11 +15,13 @@ static func fields() -> Dictionary:
 		for field in ["onset", "duration", "strength"]:
 			aging.append(region + "_" + field)
 	var features := BTFaces.TRAITS.keys().filter(func(key):
-		return key != "age_years" and key not in GROOM and key not in aging and key not in BTFaces.VOLUME_REGIONS)
+		return key != "age_years" and key not in GROOM and key not in aging \
+				and key not in BTFaces.VOLUME_REGIONS and key not in BTFaces.CREASE_REGIONS)
 	return {
 		"Face": BTFaces.CONTROLS + features,
 		"Aging": aging,
 		"Facial volume": BTFaces.VOLUME_REGIONS,
+		"Creases": BTFaces.CREASE_REGIONS,
 		"Grooming": GROOM + LAYERS,
 		"Expression": ["expression", "idle"] + Portrait.CHANNELS.keys(),
 		"Portrait detail": ["face_detail"],

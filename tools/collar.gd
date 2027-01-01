@@ -2,6 +2,7 @@ extends SceneTree
 ## Follow one clothed actor with two cameras. Both viewports share the same pose.
 const Supports := preload("res://examples/supports.gd")
 const FRAMES := 96
+const POSES := ["neutral", "smile", "suspicion", "concern"]
 const SIZE := Vector2i(320, 540)
 var generator := BTBodies.new()
 var faces := BTFaces.new()
@@ -32,7 +33,7 @@ func camera(world: World3D) -> Camera3D:
 	return cam
 
 
-func actor(age: int, out: String, preview: bool) -> void:
+func actor(age: int, out: String, preview: bool, expressions: bool) -> void:
 	var world := World3D.new()
 	var far := camera(world)
 	var near := camera(world)
@@ -68,11 +69,15 @@ func actor(age: int, out: String, preview: bool) -> void:
 	# Keep the stand and the case in place during the approach.
 	body.seek_time(pivot + .001)
 	stage.update_pose(body)
-	for i in FRAMES:
+	for i in (POSES.size() if expressions else FRAMES):
 		var t := pivot * i / 24. if i < 24 else lerpf(pivot, action.duration, (i - 24.) / (FRAMES - 25.))
-		body.seek_time(t)
+		body.seek_time(0. if expressions else t)
 		body.transform = body.displacement
-		head.sample_at(t)
+		if expressions:
+			assert(head.set_detail(0))
+			assert(head.set_pose(POSES[i]))
+		else:
+			head.sample_at(t)
 		if body.pose.has_prop:
 			stage.crate.transform = body.prop_transform.rotated_local(Vector3.UP, PI)
 		assert(not body.figure.show_upper_neck)
@@ -86,13 +91,13 @@ func actor(age: int, out: String, preview: bool) -> void:
 			var edge := actual * (local * Vector3(head._radii.x, 0., head._radii.y))
 			var rim := expected * (local * Vector3(radii.x, 0., radii.y))
 			worst = maxf(worst, 1000. * edge.distance_to(rim))
-		if preview and i not in [0, 23, 38, 60, 95]:
+		if preview and not expressions and i not in [0, 23, 38, 60, 95]:
 			continue
 		var frame := Basis(Vector3.UP, PI + .16) * Basis(Vector3.RIGHT, -.065)
 		far.size = 2.14
 		far.transform = Transform3D(frame, Vector3(-.127, .964, 0.) + frame.z * 4.)
-		near.size = .72
-		var focus := head.global_position + Vector3.DOWN * .095
+		near.size = .36 if expressions else .72
+		var focus := head.global_position + Vector3.DOWN * (.04 if expressions else .095)
 		near.transform = Transform3D(frame, focus + frame.z * 4.)
 		await RenderingServer.frame_post_draw
 		var image := Image.create_empty(SIZE.x * 2, SIZE.y, false, Image.FORMAT_RGB8)
@@ -108,8 +113,9 @@ func actor(age: int, out: String, preview: bool) -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	assert(DirAccess.make_dir_recursive_absolute(args[0]) == OK)
-	for age in [25, 85]:
-		await actor(age, args[0], "--preview" in args)
+	var expressions := "--expressions" in args
+	for age in ([70] if expressions else [25, 85]):
+		await actor(age, args[0], "--preview" in args, expressions)
 	print("Maximum collar rim separation %.6f mm" % worst)
 	assert(worst < .01)
 	quit()

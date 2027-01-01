@@ -138,6 +138,10 @@ edits for every form. **Apply to head** commits the draft to the preview.
   Positive cheek descent moves fullness down. At 35 the additions are
   zero. Compare the profile at 85, then reset the field to restore its
   seeded value. A zero edit keeps just the underlying aging effect.
+  In **Creases**, pick a region and set its response from 0 to 1.
+  Use **Full** portrait detail and zoom in. Try a smile with strong
+  crow’s feet, then return to neutral. A preset saves explicit edits,
+  including zero. Reset the field to recover the generated strength.
   Expression channels override the selected expression.
   Turn off idle motion to hold a directed expression still.
 - For **Robot**, choose a generated optical layout or any of the ten
