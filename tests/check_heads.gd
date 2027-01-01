@@ -19,6 +19,7 @@ class FlexibleHead extends Node3D:
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	var generator := BTBodies.new()
+	check_hat(person)
 	for build in BTBodies.Build.values():
 		var body := generator.generate(person, BTBodies.Form.ROBOT, build)
 		check_attachment(body)
@@ -155,3 +156,48 @@ func check_portrait(body: BTBodies.Body):
 	assert(body.detach_head() == face)
 	assert(material.get_shader_parameter("collar_radii") == Vector2.ZERO)
 	face.free()
+
+
+func check_hat(person: Seedpath.Seed):
+	var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
+	assert(body.dress("fitted") and body.equip("hat", true))
+	var crown := body.wardrobe.accessories.crown
+	assert(not crown.visible)
+	var custom := Node3D.new()
+	var marker := Marker3D.new()
+	custom.add_child(marker)
+	marker.name = "HatAnchor"
+	marker.position = Vector3(.004, .054, .072)
+	marker.set_meta("hat_size", Vector2(.09, -1.))
+	assert(not body.attach_head(custom) and "hat_size" in body.last_error)
+	assert(not custom.get_parent() and not body.get_head())
+	marker.remove_meta("hat_size")
+	assert(body.attach_head(custom))
+	assert(crown.visible and crown.position.is_equal_approx(custom.transform * marker.position))
+	assert(body.detach_head() == custom and not crown.visible)
+	marker.free()
+	assert(body.attach_head(custom) and crown.visible)
+	assert(body.detach_head() == custom)
+	custom.free()
+	var controls := BTFaces.Controls.new()
+	controls.hair_length = .97
+	controls.hair_style = "high_tail"
+	controls.thinning = 0.
+	var portrait := BTFaces.new().generate_portrait(person, controls, 2)
+	assert(body.attach_head(portrait, .91))
+	assert(portrait._depth > 0.)
+	for i in 8:
+		body.seek(i * .125)
+		portrait.sample_at(i * .57)
+		var target: Transform3D = portrait.transform * portrait.get_node("HatAnchor").transform
+		assert(crown.position.distance_to(target.origin) < .001)
+		assert(crown.basis.orthonormalized().is_equal_approx(target.basis.orthonormalized()))
+	body.set_form(BTBodies.Form.ROBOT)
+	assert(not body.wardrobe.visible)
+	body.set_form(BTBodies.Form.HUMAN)
+	assert(body.wardrobe.visible and crown.visible)
+	assert(body.detach_head() == portrait and portrait._depth == 0.)
+	portrait.sample_at(9.)
+	assert(not crown.visible and not portrait.get_parent())
+	body.free()
+	portrait.free()

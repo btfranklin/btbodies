@@ -501,6 +501,8 @@ func open_head():
 func apply_head(edits: Dictionary):
 	if not Heads.valid(edits):
 		return
+	if not Heads.haircut_error(edits, faces.get_traits(person_for("body")).hair_length).is_empty():
+		return
 	head_edits = edits
 	close_editor()
 	rebuild()
@@ -532,6 +534,9 @@ func movement_for(index: int) -> Dictionary:
 
 
 func set_identity_lock(domain: String, locked: bool):
+	if domain == "body" and not can_change_person(world_seed, identity):
+		movement_editor.locks.body.set_pressed_no_signal(not locked)
+		return
 	if locked:
 		identity_locks[domain] = {"world": world_seed, "person": identity}
 	else:
@@ -624,9 +629,28 @@ func age_controls(profile: BTBodies.Profile) -> BTFaces.Controls:
 	return Heads.controls(head_edits, profile.values.age_years if age_edited else null)
 
 
+func can_change_person(world: int, id: String) -> bool:
+	if not head_edits.has("hair_style") or head_edits.has("hair_length"):
+		return true
+	var next := Seedpath.create(world).child("person", id)
+	var conflict := Heads.haircut_error(head_edits, faces.get_traits(next).hair_length)
+	if conflict.is_empty():
+		return true
+	var notice := AcceptDialog.new()
+	notice.title = "Hair too short for this cut"
+	notice.dialog_text = conflict
+	add_child(notice)
+	notice.visibility_changed.connect(func():
+		if not notice.visible:
+			notice.queue_free()
+	)
+	notice.popup_centered()
+	return false
+
+
 func change_world(value: String):
 	var clean := value.strip_edges()
-	if clean.is_valid_int() and Seedpath.create(clean.to_int()) != null and clean.to_int() != world_seed:
+	if clean.is_valid_int() and Seedpath.create(clean.to_int()) != null and clean.to_int() != world_seed and (identity_locks.has("body") or can_change_person(clean.to_int(), identity)):
 		world_seed = clean.to_int()
 		rebuild()
 	seed_field.text = str(world_seed)
@@ -635,7 +659,7 @@ func change_world(value: String):
 
 func change_id(value: String):
 	var clean := value.strip_edges()
-	if clean != "" and clean != identity:
+	if clean != "" and clean != identity and (identity_locks.has("body") or can_change_person(world_seed, clean)):
 		identity = clean
 		rebuild()
 	id_field.text = identity

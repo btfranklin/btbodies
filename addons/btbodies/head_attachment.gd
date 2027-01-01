@@ -56,11 +56,15 @@ func skin_color(fallback: Color) -> Color:
 
 
 ## Returns true when the head supplies the upper neck for this pose.
-func apply(pose: Dictionary, unit: float) -> bool:
+func apply(pose: Dictionary, unit: float, depth := .0) -> bool:
 	var size := _size * float(pose.get("head_scale", 1.))
 	var scale := size * unit
 	var target := eyes(pose, unit).scaled_local(Vector3.ONE * scale)
 	node.transform = target * _from_anchor
+	if depth > 0. and node.has_method("fit_back"):
+		var chest := Transform3D(pose.chest, pose.collar).rotated_local(Vector3.UP, PI)
+		var local := node.transform.affine_inverse() * chest
+		node.call("fit_back", local.orthonormalized(), depth / size)
 	if node.has_method("fit_neck"):
 		# The collar and eyes face -Z in model space. Remove the model scale
 		# from the axes and express the two radii in local metres instead.
@@ -71,6 +75,8 @@ func apply(pose: Dictionary, unit: float) -> bool:
 
 
 func release():
+	if node.has_method("clear_back"):
+		node.call("clear_back")
 	if node.has_method("clear_collar"):
 		node.call("clear_collar")
 	node.transform = _original

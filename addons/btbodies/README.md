@@ -630,8 +630,10 @@ back restores it. A new body needs its own outfit.
   direct child Marker3D named `HatAnchor` at the center of the hat band
   in the head's frame. Give it a rigid local transform and optional
   `hat_size` metadata of type Vector2 with positive X and Z radii in
-  metres. An invalid marker hides the hat. Without a marker the hat uses
-  the head's eye frame. Check the fit against hair and unusual silhouettes.
+  metres. A malformed marker blocks equipping the hat or attaching the
+  head with a hat selected. Read `body.last_error` for the reason.
+  Without a marker the hat uses the head's eye frame.
+  Check the fit against hair and unusual silhouettes.
 - Read `body.equipment_frame("belt")`, `"holster"` or `"pack"` after
   posing for a body-local Transform3D even when that item is off. Multiply
   by `body.global_transform` to place a world object. Unsupported slots,
@@ -670,6 +672,17 @@ props in motion. They can cross between samples.
 All forms start with a bare neck. BTBodies places the head and
 moves it with the rig. You can [generate one with BTFaces](#generated-heads)
 or attach a scene of your own.
+
+The BTFaces human portrait supplies a live `HatAnchor`. A custom head
+can emit `fittings_changed` when an independent turn moves that marker.
+The body refits the field hat and disconnects the listener on detachment.
+The hat fits the band and does not compress a tall hairstyle.
+
+Long hair can use optional `fit_back(chest, depth)` and `clear_back()`
+methods. The body supplies a rigid frame at the base of the neck,
+with +Z back, and approximate depth to the clothed back in head-local
+meters. This leaves clearance over the shirt. Large equipment such as
+a pack needs a separate contact check.
 
 ### Custom scenes
 

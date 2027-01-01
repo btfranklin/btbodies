@@ -6,6 +6,7 @@ const Motion := preload("../motion.gd")
 const HAT := Vector2(.100, .117)
 var feet: Array[MeshInstance3D] = []
 var crown: MeshInstance3D
+var last_error := ""
 var foot_scale: float
 var _leather := Color.TRANSPARENT
 var _fabric := Color.TRANSPARENT
@@ -54,6 +55,7 @@ func apply(pose: Dictionary, level: int, head: Node3D, shoes: String, hat: bool,
 			if item.mesh != block:
 				item.mesh = block
 			fit_foot(item, pose.sides[i])
+	last_error = ""
 	crown.visible = hat and is_instance_valid(head) and fit_hat(head)
 	if crown.visible:
 		var block := Last.pattern("hat", level)
@@ -82,21 +84,30 @@ func fit_foot(item: MeshInstance3D, leg: Dictionary):
 
 # The marker is the center of the hat band, in the head's own -Z frame.
 # Its optional hat_size metadata supplies the inner X and Z radii in metres.
-func fit_hat(head: Node3D) -> bool:
+static func hat_error(head: Node3D) -> String:
 	var anchor := head.get_node_or_null("HatAnchor")
+	if not anchor:
+		return ""
+	if not anchor is Marker3D or anchor.top_level:
+		return "HatAnchor must be a local Marker3D."
+	var frame: Transform3D = anchor.transform
+	if not frame.is_finite() or frame.basis.determinant() <= 0. or not frame.basis.is_equal_approx(frame.basis.orthonormalized()):
+		return "HatAnchor needs a finite right-handed rigid transform."
+	var size = anchor.get_meta("hat_size", HAT)
+	if not size is Vector2 or not size.is_finite() or size.x <= 0. or size.y <= 0.:
+		return "HatAnchor.hat_size must supply two positive finite radii."
+	return ""
+
+
+func fit_hat(head: Node3D) -> bool:
+	last_error = hat_error(head)
+	if not last_error.is_empty():
+		return false
+	var anchor := head.get_node_or_null("HatAnchor") as Marker3D
 	var mount := Transform3D.IDENTITY
 	if anchor:
-		if not anchor is Marker3D or anchor.top_level:
-			return false
 		mount = anchor.transform
-		if not mount.is_finite() or mount.basis.determinant() <= 0.:
-			return false
-		if not mount.basis.is_equal_approx(mount.basis.orthonormalized()):
-			return false
-		var size = anchor.get_meta("hat_size", HAT)
-		if not size is Vector2 or not size.is_finite() or size.x <= 0. or size.y <= 0.:
-			return false
-		_size = size
+		_size = anchor.get_meta("hat_size", HAT)
 		_head_id = 0
 	else:
 		var eyes := head.get_node_or_null("HeadAnchor") as Marker3D

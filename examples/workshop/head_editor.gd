@@ -4,6 +4,7 @@ signal applied(edits: Dictionary)
 signal closed
 const Heads := preload("heads.gd")
 const LABELS := {
+	"hair_length": "Hair length (m)", "shaft_width": "Shaft width (µm)",
 	"width": "Face width", "length": "Face length", "spacing": "Eye spacing",
 	"opening": "Eye opening", "tilt": "Eye tilt", "jaw": "Jaw width", "idle": "Idle motion",
 	"brows": "Show brows", "scalp": "Show hair", "beard": "Show beard", "lashes": "Show lashes",
@@ -123,7 +124,15 @@ func refresh():
 	reset.disabled = not draft.has(key)
 	apply.disabled = draft == initial
 	hint.text = "Age is shared with Proportions.\nEdits stay with this character preset."
-	if group.text == "Aging":
+	var error := Heads.haircut_error(draft, defaults.hair_length)
+	if not error.is_empty():
+		hint.text = error
+		apply.disabled = true
+	elif group.text == "Grooming":
+		var style: String = draft.get("hair_style", defaults.hair_style)
+		hint.text = "%s  ·  %.1f cm minimum\n%.1f cm available" % [style.capitalize(),
+				BTFaces.Hairstyles.LENGTH[style] * 100., draft.get("hair_length", defaults.hair_length) * 100.]
+	elif group.text == "Aging":
 		hint.text = "Onset and duration use years.\nStrength sets the final effect from 0 to 1."
 	elif group.text == "Facial volume":
 		hint.text = "Signed fullness with age. Descent moves\nthe cheek pad down or up."
@@ -153,4 +162,5 @@ func clear(all_fields: bool):
 func submit():
 	if number.visible and number.get_line_edit().has_focus():
 		number.apply()
-	applied.emit(draft.duplicate())
+	if Heads.haircut_error(draft, defaults.hair_length).is_empty():
+		applied.emit(draft.duplicate())

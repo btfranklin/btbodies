@@ -128,6 +128,14 @@ field** returns to the generated or default value. **Reset all** clears head
 edits for every form. **Apply to head** commits the draft to the preview.
 **Close** discards it. Use **Presets** to keep the result after quitting.
 
+- Open **Grooming** to choose one of 41 cuts, including **Bare**.
+  Check the required length in centimeters. Enter available hair length
+  in meters. Try 1.1 m with **Twin Braids**. Change drop and fullness
+  and turn the body to see the ties. Hair too short for the cut blocks
+  **Apply to head**. Set length explicitly to carry it to another identity.
+  A saved preset keeps the cut, numeric edits and layer switches. Reset
+  the hair style field for automatic selection. Try the field hat with a
+  close crop. Tall styles can still cross the crown.
 - For **Human**, edit face shape, features, hair, facial hair, grooming
   layers and portrait detail. Edit age once in **Proportions** for both
   body and face. In **Aging**, set onset and duration in years, then

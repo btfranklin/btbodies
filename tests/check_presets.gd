@@ -36,7 +36,8 @@ func run():
 	editor.menu.item_selected.emit(BTFaces.STYLES.hair_style.find("curly"))
 	editor.apply.pressed.emit()
 	assert(app.head_edits == {"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "curly"})
-	app.apply_head({"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "curly", "beard_style": "clean", "brows": false,
+	app.apply_head({"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "twin_braids",
+		"hair_length": 1.15, "hair_part": -.52, "hair_drop": .79, "thinning": 0., "beard_style": "clean", "brows": false,
 		"skin_strength": 0., "lower_duration": 37.25, "skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
 	app.open_outfits()
 	app.outfits.select_recipe(BTBodies.Outfit.RECIPES.find("base"))
@@ -60,6 +61,8 @@ func run():
 	var person: BTBodies.Body = app.bodies[0]
 	var portrait: BTFaces.Portrait = person.get_head()
 	var vertices: PackedVector3Array = portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var guides := portrait.get_hair_guides()
+	assert(portrait.get_head_fit().hair.ties.size() == 2)
 	var pose := portrait.get_pose()
 	var example: String = app.example()
 	var eye := app.camera.position as Vector3
@@ -86,11 +89,21 @@ func run():
 	portrait = person.get_head()
 	assert(portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == vertices)
 	assert(portrait.get_pose() == pose and person.skin_color == portrait.skin_color)
+	assert(portrait.get_hair_guides() == guides)
+	var short := saved.duplicate(true)
+	short.head.hair_length = .02
+	assert("Increase" in app.restore_preset(short))
+	assert(person.get_head() == portrait and app.capture_preset() == saved)
 	assert(person.outfit.pack and person.outfit.strap and person.tailoring.fabric == "leather")
 	assert(not person.coat_motion and person.rig.profile.values.age_years == 55.)
 	compile_example(app)
 	assert(library.duplicate_preset("Mira / 船", "Second").is_empty())
 	assert(library.rename_preset("Second", "Loader").is_empty())
+	app.apply_head({"hair_style": "bare", "hair_length": 0.})
+	var shaved: Dictionary = app.capture_preset()
+	app.apply_head({})
+	assert(app.restore_preset(shaved).is_empty())
+	assert(app.bodies[0].get_head().get_head_fit().hair.style == "bare")
 	app.set_form(BTBodies.Form.ROBOT)
 	app.choose_motion(1)
 	app.structure.configure({"purpose": "heavy_labor", "variant": 17, "drive": "long_piston", "load": .95})

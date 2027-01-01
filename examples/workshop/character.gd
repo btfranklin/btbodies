@@ -122,6 +122,9 @@ static func validate(app, data: Dictionary) -> String:
 		if not number(data.targets.get(key), field[1], field[2]):
 			return "Invalid target for %s." % field[0]
 	var person := seed_for_source(locks.get("body", data))
+	var conflict := Heads.haircut_error(data.head, app.faces.get_traits(person).hair_length)
+	if not conflict.is_empty():
+		return conflict
 	if data.machine.has("variant") and not integer(data.machine, "variant", 0, 999):
 		return "Invalid machine variant."
 	var design := Structure.design(person.child("body"), data.machine)

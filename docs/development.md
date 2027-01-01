@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/db28cca7ecbffd346a9eb1d0523e069f64a80c7f.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/97201c6b567681f0c92d4df43f4a3307d3ebd4e9.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with crease controls](https://github.com/btfranklin/btfaces/commit/db28cca7ecbffd346a9eb1d0523e069f64a80c7f)
+[revision with head fitting and hairstyles](https://github.com/btfranklin/btfaces/commit/97201c6b567681f0c92d4df43f4a3307d3ebd4e9)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs portraits from age 6,
-`BTFaces.CREASE_REGIONS`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+`BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
 Setup reports when the installed files
 differ from the workshop revision. To use the workshop revision, keep a
 backup of `addons/btfaces` outside the project and rerun
@@ -675,3 +675,16 @@ concern. Both cameras see the same full-detail portrait. Check that the
 creased areas move with the expression and the collar remains attached.
 Use the [BTFaces crease review](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#crease-study)
 to assemble the pairs.
+
+## Hat and hair review
+
+Install the paired BTFaces first. Use [the hat driver](../tools/hats.gd)
+with an absolute output path and an active display. The first command
+captures a turn with an independently moving portrait, checking the
+distance between the hat and its live marker. The second captures the
+same clothed person with long hair from four directions.
+
+```sh
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/hats.gd -- "$out/hat"
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/hats.gd -- "$out/dressed" --long
+```

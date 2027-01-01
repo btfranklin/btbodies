@@ -429,6 +429,10 @@ func equip(slot: String, value: Variant) -> bool:
 func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null) -> bool:
 	if items.is_empty() or figure.form != Figure.Form.HUMAN:
 		return false
+	if items.hat and get_head():
+		last_error = Wardrobe.Accessories.hat_error(get_head())
+		if not last_error.is_empty():
+			return false
 	if not wardrobe or (source and not wardrobe.identity.equals(source)):
 		var fitted := Wardrobe.new(rig, human.data.sections, source)
 		if not fitted.fit(items, {}, reset):
@@ -472,20 +476,38 @@ func attach_head(head: Node3D, size := 1.) -> bool:
 		return false
 	if head == self or head.is_ancestor_of(self):
 		return false
+	if outfit.hat:
+		last_error = Wardrobe.Accessories.hat_error(head)
+		if not last_error.is_empty():
+			return false
 	_attachment = HeadAttachment.create(head, size)
 	if not _attachment:
 		return false
 	figure.add_child(head)
+	if head.has_signal("fittings_changed"):
+		head.connect("fittings_changed", _refit_hat)
 	_refresh()
 	return true
+
+
+# A portrait can seek or play while the body holds its pose.
+func _refit_hat() -> void:
+	if wardrobe and outfit.hat and figure.form == Figure.Form.HUMAN and get_head():
+		var items := wardrobe.accessories
+		items.crown.visible = items.fit_hat(get_head())
+		last_error = items.last_error
 
 
 ## Return the attached node to the caller, or null for a bare neck.
 func detach_head() -> Node3D:
 	var head := get_head()
 	if head:
+		if head.has_signal("fittings_changed") and head.is_connected("fittings_changed", _refit_hat):
+			head.disconnect("fittings_changed", _refit_hat)
 		figure.remove_child(head)
 		_attachment.release()
+		if wardrobe:
+			wardrobe.accessories.crown.hide()
 	_attachment = null
 	_refresh()
 	return head
@@ -651,7 +673,8 @@ func _update_detail():
 
 func _refresh():
 	var unit := rig.height / 1.74
-	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit))
+	var depth := .118 * rig.profile.ribs.y + (.015 if outfit.outer == "none" else .032)
+	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit, depth))
 	var torso := figure.form == Figure.Form.HUMAN
 	if wardrobe:
 		wardrobe.visible = torso

@@ -6,7 +6,7 @@ const LAYERS := ["brows", "lashes", "scalp", "beard"]
 const OPTICS := {"aim_x": [-1., 1.], "aim_y": [-1., 1.], "focus": [0., 1.], "signal": [0., 1.]}
 const DETAILS := ["Full", "Medium", "Low", "Distant", "Automatic"]
 const GROOM := ["hair_style", "beard_style", "hair_color", "gray_amount", "thinning",
-	"hairline", "curl", "beard_density", "beard_length", "brow_density", "brow_arch", "lash_length"]
+	"hairline", "curl", "beard_density", "beard_length", "brow_density", "brow_arch", "lash_length"] + BTFaces.Hairstyles.OPTIONS
 
 
 static func fields() -> Dictionary:
@@ -64,6 +64,15 @@ static func valid(edits: Dictionary) -> bool:
 			if value < bounds[0] or value > bounds[1]:
 				return false
 	return true
+
+
+static func haircut_error(edits: Dictionary, length: float) -> String:
+	if not edits.has("hair_style"):
+		return ""
+	var minimum: float = BTFaces.Hairstyles.LENGTH[edits.hair_style]
+	if edits.get("hair_length", length) < minimum:
+		return "%s needs at least %.1f cm.\nIncrease Hair length under Grooming." % [edits.hair_style.capitalize(), minimum * 100.]
+	return ""
 
 
 static func anatomy(edits: Dictionary) -> Dictionary:

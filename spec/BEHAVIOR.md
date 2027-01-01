@@ -755,6 +755,16 @@ The belt follows the hip line and lower spine. The small fasteners
 disappear below close detail and the holster disappears at far detail.
 Identical hat, shoe and hardware patterns share geometry.
 
+A supplied `HatAnchor` must be a local rigid Marker3D with positive
+handedness and finite coordinates. Its optional `hat_size` holds positive
+finite X and Z radii. The body validates it before accepting a hat or
+attaching a head with the hat selected. A marker alone suffices.
+The live hat frame follows body poses and optional `fittings_changed`
+events. Detaching disconnects the listener, hides the hat and releases
+the collar and back contacts. A head with no accessory marker retains
+the eye-frame estimate. The optional back frame uses the current chest
+pose and a depth allowance for the ribs and outer layer.
+
 The [coat](../addons/btbodies/wear/tails.gd) pins two panels to the belt.
 The [scarf](../addons/btbodies/wear/scarf.gd) has a neck wrap and two
 unequal ends. Each uses 96, 48 or 32 grid nodes at close, medium or
@@ -798,7 +808,11 @@ skull or robot head for the matching form. When the selected form
 changes, the workshop replaces the attachment to match. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
 same identity and retain their heads through changes of motion.
-For humans the workshop passes the seven crease edits to BTFaces.
+For humans the workshop stores explicit hair choices, including bare
+scalp, separately from identity locks. Validate length against the
+selected style and the resolved body identity before replacing a preset.
+Only choices are persisted. The head rebuilds paths and fitted frames.
+The workshop passes the seven crease edits to BTFaces.
 The preset stores explicit strengths, including zero, independently
 of the expression channels. BTFaces derives paths and their depth
 from the shared person and age. The runtime needs only the fitted head.

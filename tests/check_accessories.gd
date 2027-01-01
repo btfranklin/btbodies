@@ -60,7 +60,7 @@ func _initialize():
 			check_feet(gear, pose)
 		anchor.set_meta("hat_size", Vector2(-.8, .11))
 		gear.apply(pose, 1, head, "boots", true, Color.BROWN, Color.TAN)
-		assert(not gear.crown.visible)
+		assert(not gear.crown.visible and "hat_size" in gear.last_error)
 		gear.apply(pose, 1, null, "bare", true, Color.BROWN, Color.TAN)
 		assert(not gear.crown.visible and not gear.feet[0].visible and not gear.feet[1].visible)
 		head.free()
