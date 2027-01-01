@@ -9,6 +9,7 @@ func _initialize():
 	check_timeline()
 	check_profiles()
 	check_service()
+	check_machine_refit()
 	check_route()
 	check_refit()
 	print("Completed check_condition")
@@ -96,6 +97,35 @@ func check_service():
 	assert(body.figure.service_finish("left_arm") == paint and body.machine == parts)
 	assert(body.condition.limbs.left_arm.replacement == "spring-14")
 	body.free()
+
+
+func check_machine_refit():
+	var robot := generator.generate_body(person, BTHumanoids.Form.ROBOT)
+	var small := {"age_years": 6.}
+	var reference := generator.generate_body(person, BTHumanoids.Form.ROBOT,
+		BTHumanoids.Build.GENERATED, BTHumanoids.Pelvis.GENERATED, small)
+	var design := {"purpose": "heavy_labor", "drive": "piston"}
+	assert(robot.configure_machine(design) and reference.configure_machine(design))
+	var full := robot.machine_limits()
+	var reduced := reference.machine_limits()
+	assert(reduced.reach_m < full.reach_m and reduced.stroke_m < full.stroke_m)
+	var payload: float = .5 * (full.capacity_kg + reduced.capacity_kg)
+	assert(robot.lift(payload) and not reference.lift(payload))
+	robot.park()
+	var stale := robot.prepare_condition(small)
+	assert(not stale.is_empty() and robot.configure_machine({"purpose": "precision"}))
+	var active := robot.machine_limits()
+	var original := robot.rig
+	assert(not robot.apply_condition(stale) and robot.rig == original and robot.machine_limits() == active)
+	assert(robot.configure_machine(design))
+	var fitting := robot.prepare_condition(small)
+	assert(robot.machine_limits() == full and robot.apply_condition(fitting))
+	assert(robot.machine_limits() == reduced and not robot.lift(payload))
+	assert(robot.lift(reduced.capacity_kg))
+	robot.park()
+	assert(robot.set_condition({}) and robot.machine_limits() == full and robot.lift(payload))
+	robot.free()
+	reference.free()
 
 
 func check_route():

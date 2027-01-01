@@ -6,7 +6,8 @@
 [install the add-on](../addons/bthumanoids/README.md). The
 [architecture guide](architecture.md) follows one person from seed to screen.
 Start with [resolved identities](../addons/bthumanoids/README.md#resolved-identities)
-to build multiple actors from one portrait. The [generation contract](../spec/BEHAVIOR.md) defines the behavior, measurements
+and [prepare a cast](../addons/bthumanoids/README.md#human-bodies) to reuse
+geometry across independent actors. The [generation contract](../spec/BEHAVIOR.md) defines the behavior, measurements
 and limits of the current implementation.
 
 | Task | Game code | Workshop | How it works |

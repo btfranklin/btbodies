@@ -17,12 +17,28 @@ func _ready():
 		if not body or body.rig.profile.values.cadence != traits.cadence:
 			get_tree().quit(1)
 			return
+		add_child(body)
 		if form != BTHumanoids.Form.GUIDES:
 			if not body.get_head() or body.identity.type != BTHumanoids.HEAD_TYPES[form]:
 				get_tree().quit(1)
 				return
-			body.detach_head().free()
-		add_child(body)
+			if form == BTHumanoids.Form.HUMAN:
+				var portrait := body.get_head() as BTFaces.Portrait
+				if (not portrait or not body.dress("fitted") or not body.walk() or not body.seek(.24)
+						or not body.set_detail(BTHumanoids.Detail.FAR) or not portrait.set_detail(3)
+						or not portrait.sample_at(.5) or not body.seek(.56) or not body.wardrobe.visible
+						or body.active_detail != BTHumanoids.Detail.FAR or portrait.detail_level != 3):
+					get_tree().quit(1)
+					return
+				data.append(portrait.position)
+				body.free()
+				if is_instance_valid(portrait):
+					get_tree().quit(1)
+					return
+				body = bodies.generate_body(person, form, build, pelvis, traits)
+				add_child(body)
+			else:
+				body.detach_head().free()
 		body.walk()
 		body.seek(.34)
 		for j in body.figure.cursor:

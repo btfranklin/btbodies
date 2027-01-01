@@ -90,6 +90,15 @@ func check_interrupt(rig: Motion):
 		assert(plan.sample(plan.duration).sides[0].wrist.distance_to(plan.sample(0.).sides[0].wrist) < .00001)
 
 
+func check_speed_limits(rig: Motion):
+	var plan := Activity.new(rig)
+	assert(not plan.travel([.099999994]) and not plan.travel([3.4000003]))
+	assert(plan.travel([.1, 3.4]))
+	var crate := plan.end_frame.translated_local(Vector3(0., .43, -.445) * (rig.height / 1.74))
+	assert(plan.pick_up(crate))
+	assert(not plan.travel([1.5000001]) and plan.travel([1.5]))
+
+
 func check_targets(rig: Motion):
 	var plan := Activity.new(rig)
 	assert(not plan.travel([NAN]) and not plan.travel([6.]))
@@ -227,6 +236,7 @@ func _initialize():
 		var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.GUIDES, build)
 		check_supports(body.rig)
 		check_targets(body.rig)
+		check_speed_limits(body.rig)
 		for angle in [-TAU, -PI, -.45, PI / 2., PI, TAU]:
 			check_turn(body.rig, angle, build == 5)
 		check_interrupt(body.rig)

@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c88bc8226b2e36f11eeb97434c57078f220ef31f.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c372a2ae9b9a02a7d081c368586f4578a5911cdb.zip).
 
 ```sh
 python3 tools/setup.py
@@ -121,8 +121,10 @@ The lifetime trial prepares the cast twice and exercises recent entries,
 switches, frees and cache release. Object counts are live counts.
 
 Use a fresh process for each 1080p crowd size. Repeat with `--heads` for
-portraits. Steady portrait runs call `prewarm_levels()` before attachment
-and record that cost separately. Cold runs include lazy portrait
+complete actors using `generate`. The `generate_us` stage includes the
+initial portrait and its attachment in this mode. Steady runs record
+`prewarm_levels()` separately. The `cache` totals include repeated spawns
+with `--churn`. Cold runs include lazy portrait
 creation. Compare `--detail close` with automatic detail at 32. Add
 `--cold` for first use or `--capture "$work/pan"` for an untimed replay
 of the pan at 60 samples per second. The fixed clock lets frame indices
@@ -163,14 +165,12 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with resolved identities](https://github.com/btfranklin/btfaces/commit/c88bc8226b2e36f11eeb97434c57078f220ef31f)
+[tested BTFaces revision](https://github.com/btfranklin/btfaces/commit/c372a2ae9b9a02a7d081c368586f4578a5911cdb)
 by hashing the extracted add-on files. It preserves installed copies.
-BTHumanoids requires `BTFaces.Identity`, `resolve`, `generate_resolved`
-and `seeded_age` for both the game and the workshop. The setup script
-accepts compatible local copies and checks the tested download against
-its content digest.
-Setup reports when the installed files
-differ from the tested revision. To use the tested revision, keep a
+When a local installation differs, setup reports it. Run
+`python3 tools/check.py` to exercise the installed API in Godot. This
+checks resolved identities, portrait loading, shared colors and the
+workshop editor. To use the tested revision, keep a
 backup of `addons/btfaces` outside the project and rerun
 `python3 tools/setup.py` with the add-on directory absent. This preserves
 local edits in the backup.

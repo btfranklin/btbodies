@@ -14,8 +14,6 @@ const RIGHT := Vector3.RIGHT
 const FRONT := Vector3.BACK
 const Mechanism := preload("mechanism.gd")
 const FINISH := preload("machine.gdshader")
-const PAINTS := ["a38957", "c1c0b6", "924932", "54706b", "495c6e", "676b4c", "704642", "354449"]
-const LAMPS := ["5afaff", "ffa436", "ff4f33", "66ffb7", "9bacff", "fff697"]
 const SUFFIX := ["", "", "_medium", "_far"]
 var level := 1
 var machine: Dictionary
@@ -28,15 +26,14 @@ var service := {}
 var _beam_finishes := {}
 
 
-# BTFaces reads these same independent paths on the person, outside body/machine.
 func coating() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = FINISH
 	if identity:
-		var seed := identity.child("robot")
-		var enamel := Color(PAINTS[seed.child("enamel").random().below(PAINTS.size())])
-		var lamp := Color(LAMPS[seed.child("signal").random().below(LAMPS.size())])
-		var trim := Color("778087") if seed.child("metal").random().below(2) else Color("a98558")
+		var colors := BTFaces.robot_finish(identity)
+		var enamel: Color = colors.enamel
+		var lamp: Color = colors.lamp
+		var trim: Color = colors.trim
 		mat.set_shader_parameter("enamel", Vector3(enamel.r, enamel.g, enamel.b))
 		mat.set_shader_parameter("indicator", Vector3(lamp.r, lamp.g, lamp.b))
 		mat.set_shader_parameter("trim", Vector3(trim.r, trim.g, trim.b))
@@ -81,7 +78,7 @@ func service_finish(socket: String) -> ShaderMaterial:
 		var mat := finish.duplicate() as ShaderMaterial
 		if not serial.is_empty():
 			var seed := identity.child("robot", "replacement", socket, serial)
-			var paint := Color(PAINTS[seed.child("enamel").random().below(PAINTS.size())])
+			var paint := BTFaces.robot_enamel(seed)
 			mat.set_shader_parameter("enamel", Vector3(paint.r, paint.g, paint.b))
 			mat.set_shader_parameter("band_width", 9. + 5. * seed.child("band").random().below(4))
 		entry = {"serial": serial, "material": mat}

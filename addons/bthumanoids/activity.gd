@@ -8,6 +8,8 @@ const Transition := preload("transition.gd")
 const Solver := preload("action_pose.gd")
 const FLIP := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)
 const REST := Transform3D.IDENTITY
+# Round the inclusive limits to the same precision as the route samples.
+static var _speed_range := PackedFloat32Array([.1, 3.4])
 var rig: Motion
 var duration := 0.
 var clips: Array[Dictionary] = []
@@ -106,7 +108,7 @@ func travel(speeds: PackedFloat32Array, radians := 0., pause_step := -1, hold :=
 	if speeds.is_empty() or not is_finite(radians) or absf(radians) > .50 * (speeds.size() + 1):
 		return false
 	for speed in speeds:
-		if not is_finite(speed) or speed < .1 or speed > (1.5 if holding else 3.4):
+		if not is_finite(speed) or speed < _speed_range[0] or speed > (1.5 if holding else _speed_range[1]):
 			return false
 	# Step out with the inside foot as the trailing foot takes the weight.
 	var pivot := -1

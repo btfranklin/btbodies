@@ -27,22 +27,16 @@ func crossing(b: BTHumanoids.Body):
 	var seam: float = course.marks.seam
 	var center := plan.sample(seam)
 	assert(center.sides[0].support == "deck" and center.sides[1].support == "ramp")
-	var start := Transform3D(Basis(UP, .67), Vector3(3., 1., -8.))
 	var planted := [{}, {}]
 	for frame in 121:
 		var time := seam - .5 + frame / 120.
 		var p := plan.sample(time)
 		assert(p.held and p.displacement.is_finite() and p.prop_transform.is_finite())
 		var surfaces := course.surfaces(time)
-		var deck: Transform3D = surfaces[2].frame
-		var parent := start * deck
-		var under_deck: Transform3D = parent.inverse() * start * p.displacement
 		for i in 2:
 			var leg: Dictionary = p.sides[i]
 			assert(leg.planted and leg.grip_error < .001 and not leg.rail)
 			var pivot: Vector3 = Activity.FLIP * leg.pivot
-			var world: Vector3 = start * (p.displacement * pivot)
-			assert(world.distance_to(parent * (under_deck * pivot)) < .00001)
 			var support: Transform3D = surfaces[2-i].frame
 			var point: Vector3 = support.inverse() * (p.displacement * pivot)
 			var key := "toe" if leg.pivot == leg.toe else "heel"

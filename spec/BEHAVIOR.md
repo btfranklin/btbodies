@@ -64,7 +64,9 @@ Reconstruction uses the original build, pelvis and gait overrides, including
 the requested stride before its reach limit. Age enters the profile once.
 The existing adult limb lengths and foot dimensions survive a refit.
 Each instance owns its materials, wardrobe, state and motion clock.
-Only the matching cached skin geometry is shared.
+A refit prepares the drive plan for the new rig alongside the skin and
+wardrobe. A change of machine design invalidates a pending shape change.
+A successful handoff updates the reach, stroke and payload together.
 
 Effective fatigue is the input multiplied by `1.3 - 0.6 * endurance`,
 less recovery, clamped to 0–1. The greater of injury and 85% of lost
@@ -696,10 +698,15 @@ to the camera's up axis at the body's midpoint. This keeps a crouch from
 changing the level. On approach, the thresholds are 110 and 352 pixels.
 On retreat they are 288 and 90 pixels. A cut can cross both at once.
 Outside a conservative screen margin the clock and pose continue while
-the material waits for the next visible frame. A camera change also
+visual updates wait for the next visible frame. Contact events continue.
+An offscreen actor skips portrait detail selection. On return it fits the
+head to the current pose before selecting a level. A camera change also
 updates a paused human. Attached portraits measure their own projected
 height independently.
 
+`prepare_identity` and `from_identity` resolve history against the same
+base rig before the first skin bake. The generator retains up to 16
+portrait levels by default. Each head keeps its own pose and materials.
 The generator caches four exact matches by body seed, build, hip span
 and the full set of resolved physical and movement values. Walk and
 lift corrections are baked against those specific shoulder and hip poses.
@@ -829,9 +836,8 @@ The body supplies projected height to an attached head that supports
 The workshop uses that setting for a forced portrait level and keeps
 automatic selection for the default. Presets store the requested choice.
 
-The workshop resolves each pane’s identity to generate a portrait,
-skull or robot head for the matching form. When the selected form
-changes, the workshop replaces the attachment to match. The joint
+The workshop and its copied examples use the same complete actor path.
+A change of form or age rebuilds the actor from the matching identity. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
 same identity and retain their heads through changes of motion.
 For humans the workshop stores explicit hair choices, including bare

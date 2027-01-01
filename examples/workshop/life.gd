@@ -26,16 +26,12 @@ static func resolve(person: Seedpath.Seed, data: Dictionary, index: int, task: D
 	return result
 
 
-static func example(variable: String, data: Dictionary, index: int, has_task: bool) -> String:
+static func example(variable: String, data: Dictionary, index: int, age: String, has_task: bool) -> String:
 	var side: String = Editor.SIDES[index if data.paired else 0]
-	var keys := JSON.stringify(data[side],"",false,true)
-	var task := variable + "_task"
+	var keys := JSON.stringify(data[side], "", false, true)
 	var values := variable + "_history"
-	var code := "var %s := %s\n" % [task,"condition.duplicate(true)" if has_task else "{}"]
-	code += '%s.get_or_add("age_years", %s)\n' % [task,var_to_str(data.age)]
-	code += "var %s := BTFaces.History.new(%s).sample(%s.age_years)\n" % [values, keys, task]
+	var code := "var %s := BTFaces.History.new(%s).sample(%s)\n" % [values, keys, age]
 	if has_task:
 		for key in SHARED:
-			code += 'if %s.has("%s"):\n\t%s.%s = %s.%s\n' % [task,key,values,key,task,key]
-	code += "%s.set_condition(BTHumanoids.History.resolve(person, %s, %s).condition)\n" % [variable,values,task]
+			code += 'if condition.has("%s"):\n\t%s.%s = condition.%s\n' % [key, values, key, key]
 	return code

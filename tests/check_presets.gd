@@ -42,6 +42,9 @@ func run():
 		"pigment_age":31., "density_age":67.5, "brow_gray":.0, "gray_pattern":"patches", "crown_loss":.4,
 		"hair_length": 1.15, "hair_part": -.52, "hair_drop": .79, "thinning": 0., "beard_style": "clean", "brows": false,
 		"skin_strength": 0., "lower_duration": 37.25, "skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
+	var path_to_age := [{"age": 24., "hardship": .65, "sun": .4}]
+	assert(app.apply_history({"age": 55., "paired": false, "primary": path_to_age,
+			"comparison": path_to_age}).is_empty())
 	app.open_outfits()
 	app.outfits.select_recipe(BTHumanoids.Outfit.RECIPES.find("base"))
 	for layer in ["shirt", "strap", "pack"]:
@@ -104,22 +107,20 @@ func run():
 	assert(app.settings.visible and app.capture_preset() == saved)
 	assert(app.bodies[0].get_weather().gusts == .45)
 	assert(app.outfits.wind.sliders.speed.value == 9.)
-	assert("set_weather" in example)
-	assert(app.camera.position == eye and app.example() == example)
+	assert(app.camera.position == eye)
 	assert(is_equal_approx(app.head_edits.temple_volume, -.6))
 	assert(app.head_edits.pigment_age == 31. and app.head_edits.density_age == 67.5)
 	assert(app.head_edits.brow_gray == 0. and app.head_edits.gray_pattern == "patches")
-	assert(is_equal_approx(app.head_edits.crown_loss,.4) and example.contains(".pigment_age = 31"))
+	assert(is_equal_approx(app.head_edits.crown_loss,.4))
 	assert(is_equal_approx(app.head_edits.forehead_lines, .87))
-	assert(example.contains(".forehead_lines = 0.87"))
 	assert(app.head_edits.eyes_onset == 42.5 and app.head_edits.lower_duration == 37.25)
-	assert(app.head_edits.skin_strength == 0. and example.contains(".skin_strength = 0"))
+	assert(app.head_edits.skin_strength == 0.)
 	person = app.bodies[0]
 	portrait = person.get_head()
 	assert(portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == vertices)
 	assert(portrait.get_pose() == pose and person.skin_color == portrait.skin_color)
 	assert(portrait.get_hair_guides() == guides)
-	assert(example.contains(".auto_head_detail = false"))
+	assert(not person.auto_head_detail)
 	app.zoom = .45
 	app.refresh()
 	app.scrub(.67)
@@ -143,7 +144,7 @@ func run():
 	assert(person.get_head() == portrait and app.capture_preset() == saved)
 	assert(person.outfit.pack and person.outfit.strap and person.tailoring.fabric == "leather")
 	assert(not person.coat_motion and person.rig.profile.values.age_years == 55.)
-	compile_example(app)
+	check_example(app, example)
 	assert(library.duplicate_preset("Mira / 船", "Second").is_empty())
 	assert(library.rename_preset("Second", "Loader").is_empty())
 	app.apply_head({"hair_style": "bare", "hair_length": 0., "face_detail": "Distant"})
@@ -170,13 +171,14 @@ func run():
 	assert(app.capture_preset() == robot and app.bodies[0].machine == assembly)
 	assert(app.bodies[0].limbs.left_arm.state == "damaged")
 	assert(app.bodies[0].get_head().rig.get_bone_pose(1) == joint)
-	compile_example(app)
+	check_example(app, app.example())
 	app.set_form(app.COMPARE)
 	var pair: Dictionary = app.capture_preset()
 	app.set_form(BTHumanoids.Form.GUIDES)
+	check_example(app, app.example())
 	assert(app.restore_preset(pair).is_empty())
 	assert(app.bodies[0].get_head().jaw_open == .37 and app.bodies[1].visible)
-	compile_example(app)
+	check_example(app, app.example())
 	for bad in [{"head": {"layout": "unknown"}}, {"machine": {"frame": "rotary", "drive": "piston"}},
 		{"traits": {"muscle": "invalid"}}, {"layers": {"pack": true}}, {"zoom": INF}, {"cycles": .5}]:
 		var broken := saved.duplicate(true)
@@ -239,7 +241,7 @@ func check_movement(app, saved: Dictionary):
 	var trial: Dictionary = app.capture_preset()
 	app.close_editor()
 	assert(app.restore_preset(trial).is_empty() and app.capture_preset() == trial)
-	compile_example(app)
+	check_example(app, app.example())
 	assert(app.restore_preset(saved).is_empty())
 	# A preset saved before movement controls uses the displayed identity.
 	var earlier := saved.duplicate(true)
@@ -249,10 +251,46 @@ func check_movement(app, saved: Dictionary):
 	assert(app.capture_preset() == saved)
 
 
-func compile_example(app):
+func check_example(app, source: String):
 	var script := GDScript.new()
-	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
+	script.source_code = "extends Node3D\nfunc _ready():\n" + source.indent("\t")
 	assert(script.reload() == OK)
 	var consumer: Node3D = script.new()
 	root.add_child(consumer)
+	assert(consumer.get_child_count() == (2 if app.bodies[1].visible else 1))
+	for i in consumer.get_child_count():
+		var shown: BTHumanoids.Body = app.bodies[i]
+		var node := consumer.get_child(i)
+		var actor: BTHumanoids.Body = node.get_child(0) if app.on_route() else node
+		assert(actor.rig.profile.values == shown.rig.profile.values)
+		assert(actor.condition == shown.condition)
+		if shown.figure.form == BTHumanoids.Form.GUIDES:
+			assert(actor.figure.form == shown.figure.form and actor.get_head() == null)
+			continue
+		assert(actor.identity and shown.identity)
+		assert(actor.identity.person.equals(shown.identity.person))
+		assert(actor.identity.type == shown.identity.type and actor.identity.layout == shown.identity.layout)
+		assert(actor.identity.traits == shown.identity.traits and actor.identity.history == shown.identity.history)
+		if actor.figure.form == BTHumanoids.Form.HUMAN:
+			check_wearer(actor, shown)
 	consumer.free()
+
+
+func check_wearer(actor: BTHumanoids.Body, shown: BTHumanoids.Body):
+	var head: BTFaces.Portrait = actor.get_head()
+	var original: BTFaces.Portrait = shown.get_head()
+	assert(not actor.auto_head_detail and head.detail_level == original.detail_level)
+	assert(actor.skin_color == shown.skin_color and head.get_pose() == original.get_pose())
+	assert(head.get_hair_guides() == original.get_hair_guides())
+	assert(actor.outfit == shown.outfit and actor.get_headwear().choice == "braid_wrap")
+	assert(actor.get_weather().wind.is_equal_approx(shown.get_weather().wind))
+	assert(actor.get_weather().gusts == shown.get_weather().gusts)
+	# A later task inherits the original experience, including its effect on effort.
+	var previous := shown.condition
+	for body in [actor, shown]:
+		assert(body.set_condition({"fatigue": .6}))
+		assert(body.condition.fatigue == .6 and body.condition.effort > 0.)
+		assert(body.seek_motion(.35))
+	assert(actor.condition == shown.condition and actor.pose == shown.pose)
+	assert(actor.limb_frame("left_arm", "tip").is_equal_approx(shown.limb_frame("left_arm", "tip")))
+	assert(shown.set_condition(previous))

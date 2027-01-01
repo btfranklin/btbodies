@@ -4,6 +4,7 @@ extends RefCounted
 const Structure := preload("structure.gd")
 const Mechanism := preload("mechanism.gd")
 const Motion := preload("motion.gd")
+var design: Dictionary
 var parts: Dictionary
 var limits: Dictionary
 var reach_scale: float
@@ -11,7 +12,8 @@ var take_up: float
 var precision: float
 
 
-func _init(rig: Motion, design: Dictionary):
+func _init(rig: Motion, assembly: Dictionary):
+	design = assembly
 	parts = design.parts
 	var drive: Array = Structure.DRIVES[parts.drive]
 	var u := rig.height / 1.74

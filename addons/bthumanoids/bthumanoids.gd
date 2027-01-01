@@ -16,6 +16,7 @@ const Pelvis := Motion.Pelvis
 const Form := Body.Figure.Form
 const Detail := Body.Detail
 var human_cache := Body.Cache.new()
+var portrait_cache := BTFaces.PortraitCache.new()
 enum Build { GENERATED = -1, BALANCED, LONG_LEGS, LONG_TORSO, BROAD, COMPACT, TALL }
 
 
@@ -51,25 +52,15 @@ func generate(person: Seedpath.Seed, form := Form.HUMAN, build := Build.GENERATE
 ## A snapshot fixes the head type, age and history before the rig is built.
 func from_identity(identity: BTFaces.Identity, build := Build.GENERATED, pelvis := Pelvis.GENERATED,
 		overrides := {}, movement := {}, level := 1) -> Body:
-	last_error = ""
-	if not identity or not identity.person or not HEAD_TYPES.values().has(identity.type):
-		last_error = "Resolve a BTFaces identity first."
-		return null
-	if overrides.has("age_years"):
-		last_error = "Set age_years when resolving the identity."
+	var rig := _identity_motion(identity, build, pelvis, overrides, movement)
+	if not rig:
 		return null
 	var form: Form = HEAD_TYPES.find_key(identity.type)
-	var shape := overrides.duplicate()
-	shape.age_years = identity.age_years
-	var rig := _motion(identity.person, build, pelvis, shape, movement)
-	if not rig:
-		last_error = "Check build, pelvis, profile and movement."
-		return null
-	var head := faces.generate_resolved(identity, level)
+	var head := faces.generate_resolved(identity, level, portrait_cache)
 	if not head:
 		last_error = faces.last_error
 		return null
-	var body := Body.new(rig, form, human_cache)
+	var body := Body.new(rig, form, human_cache, _initial_condition(identity))
 	if form == Form.HUMAN:
 		body.skin_color = identity.skin_color
 	if not body.attach_head(head):
@@ -78,11 +69,40 @@ func from_identity(identity: BTFaces.Identity, build := Build.GENERATED, pelvis 
 		body.free()
 		return null
 	body._identity = identity
-	if form == Form.HUMAN and identity.history and not body.set_condition({}):
-		last_error = body.last_error
-		body.free()
-		return null
 	return body
+
+
+## Preload the same human geometry and portrait that from_identity will use.
+func prepare_identity(identity: BTFaces.Identity, build := Build.GENERATED, pelvis := Pelvis.GENERATED,
+		overrides := {}, movement := {}, level := 1) -> bool:
+	var rig := _identity_motion(identity, build, pelvis, overrides, movement)
+	if not rig:
+		return false
+	if not faces.prewarm_resolved(portrait_cache, identity, level):
+		last_error = faces.last_error
+		return false
+	human_cache.acquire(Condition.refit(rig, _initial_condition(identity)))
+	return true
+
+
+func _identity_motion(identity: BTFaces.Identity, build: Build, pelvis: Pelvis,
+		overrides: Dictionary, movement: Dictionary) -> Motion:
+	if not identity or not identity.person or not HEAD_TYPES.values().has(identity.type):
+		last_error = "Resolve a BTFaces identity first."
+		return null
+	if overrides.has("age_years"):
+		last_error = "Set age_years when resolving the identity."
+		return null
+	var shape := overrides.duplicate()
+	shape.age_years = identity.age_years
+	return _motion(identity.person, build, pelvis, shape, movement)
+
+
+static func _initial_condition(identity: BTFaces.Identity) -> Dictionary:
+	if identity.type != BTFaces.HeadType.HUMAN:
+		return {}
+	var history := identity.history
+	return History.resolve(identity.person, history).condition if history else {}
 
 
 ## For rig studies and callers that manage the head themselves.
@@ -95,6 +115,7 @@ func generate_body(
 	movement := {}
 ) -> Body:
 	if form not in Form.values():
+		last_error = "Choose a valid form."
 		return null
 	var rig := _motion(person, build, pelvis, overrides, movement)
 	return Body.new(rig, form, human_cache) if rig else null
@@ -111,9 +132,13 @@ func prepare_human(person: Seedpath.Seed, build := Build.GENERATED, pelvis := Pe
 
 
 func _motion(person: Seedpath.Seed, build: Build, pelvis: Pelvis, overrides: Dictionary, movement := {}) -> Motion:
-	if not Movement.valid(movement):
+	last_error = ""
+	if not person:
+		last_error = "A person seed is required."
 		return null
-	if not Profile.valid(overrides) or person == null or build not in Build.values() or pelvis not in Pelvis.values():
+	if (not Movement.valid(movement) or not Profile.valid(overrides)
+			or build not in Build.values() or pelvis not in Pelvis.values()):
+		last_error = "Check build, pelvis, profile and movement."
 		return null
 	var index := int(build)
 	if build == Build.GENERATED:

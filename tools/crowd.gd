@@ -1,7 +1,7 @@
 extends SceneTree
 ## Measure a fixed 1080p scene on GL Compatibility. Use --headless only for smoke tests.
 ## godot --audio-driver Dummy --script tools/crowd.gd -- --count 32 --output report.json
-## Add --heads for BTFaces, --detail close to force high detail, or --cold for first use.
+## Add --heads for complete actors, --detail close to force high detail, or --cold for first use.
 ## --gangway samples independently timed loaded crossings in place.
 ## --shared rotates four cached identities across independently animated actors.
 ## --condition applies a different absolute workload to each actor at spawn.
@@ -28,7 +28,6 @@ var heads: Array[Node3D] = []
 var courses: Array[RefCounted] = []
 var gangway: GDScript
 var generator: BTHumanoids
-var face_generator: RefCounted
 var headless := false
 var flags := {
 	"count": 32, "runs": 3, "frames": 600, "warmup": 90,
@@ -143,8 +142,8 @@ func spawn(count: int) -> Dictionary:
 	if count >= 4 or flags.mixed or flags.gangway:
 		example_case.draw_case(Vector3.ZERO, 1.)
 	var times := {
-		"generate_bodies_us": 0, "enter_tree_us": 0, "generate_heads_us": 0,
-		"prewarm_heads_us": 0, "attach_heads_us": 0, "select_action_us": 0, "dress_us": 0
+		"generate_us": 0, "enter_tree_us": 0,
+		"prewarm_heads_us": 0, "select_action_us": 0, "dress_us": 0
 	}
 	for i in count:
 		var person := world.child("person", "port/%02d" % (i % 4 if flags.shared else i))
@@ -152,22 +151,29 @@ func spawn(count: int) -> Dictionary:
 		var form := BTHumanoids.Form.HUMAN
 		if flags.assemblies and i % 4 != 3:
 			form = BTHumanoids.Form.SKELETON if i % 4 == 1 else BTHumanoids.Form.ROBOT
-		var body := generator.generate_body(person, form)
+		var body := generator.generate(person, form) if flags.heads else generator.generate_body(person, form)
+		times.generate_us += Time.get_ticks_usec() - start
+		if not body:
+			fail("Could not generate person %d. %s" % [i, generator.last_error])
+			return {}
+		var head := body.get_head()
+		if head:
+			head.pause()
+			if not flags.cold and head is BTFaces.Portrait:
+				start = Time.get_ticks_usec()
+				head.prewarm_levels()
+				times.prewarm_heads_us += Time.get_ticks_usec() - start
 		if flags.machines and form == BTHumanoids.Form.ROBOT:
 			var jobs := BTHumanoids.Structure.PURPOSES.keys()
 			if not body.configure_machine({"purpose": jobs[(i / 2) % jobs.size()]}):
 				fail(body.last_error)
 				return {}
-		if flags.condition and body:
+		if flags.condition:
 			var amount := float((i * 7 + 4) % 10) / 10.
 			var state := {"limbs": {"left_arm": {"wear": amount}}} if form == BTHumanoids.Form.ROBOT else {"fatigue": amount, "effort": .52}
-			if not body.call("set_condition", state):
+			if not body.set_condition(state):
 				fail(body.last_error)
 				return {}
-		times.generate_bodies_us += Time.get_ticks_usec() - start
-		if not body:
-			fail("Could not generate person %d" % i)
-			return {}
 		# Fill depth bands before adding columns. A small stagger exposes
 		# distant silhouettes in the gaps between the closest figures.
 		var column := i / DEPTHS.size()
@@ -188,36 +194,6 @@ func spawn(count: int) -> Dictionary:
 		body.set_process(false)
 		times.enter_tree_us += Time.get_ticks_usec() - start
 		bodies.append(body)
-		var head: Node3D
-		if face_generator:
-			start = Time.get_ticks_usec()
-			if form == BTHumanoids.Form.HUMAN:
-				head = face_generator.generate_portrait(person)
-			else:
-				head = face_generator.generate_head(person, form)
-			times.generate_heads_us += Time.get_ticks_usec() - start
-			if not head:
-				fail("Could not generate portrait %d" % i)
-				return {}
-			if not head.has_method("pause") or not head.has_method("sample_at"):
-				head.free()
-				fail("Use the workshop's pinned BTFaces revision when measuring animated heads.")
-				return {}
-			# Loading a previously unseen portrait mesh can stall a camera pan.
-			# Keep that cost in the loading report, outside steady playback.
-			if not flags.cold and head.has_method("prewarm_levels"):
-				start = Time.get_ticks_usec()
-				head.prewarm_levels()
-				times.prewarm_heads_us += Time.get_ticks_usec() - start
-			start = Time.get_ticks_usec()
-			if not body.attach_head(head, .91 if form == BTHumanoids.Form.HUMAN else 1.):
-				head.free()
-				fail("Could not attach portrait %d" % i)
-				return {}
-			head.pause()
-			if form == BTHumanoids.Form.HUMAN:
-				body.skin_color = head.get("skin_color")
-			times.attach_heads_us += Time.get_ticks_usec() - start
 		if flags.outfit != "base":
 			start = Time.get_ticks_usec()
 			body.dress(flags.outfit)
@@ -498,12 +474,6 @@ func run() -> void:
 	await draw()
 	var loading := Time.get_ticks_usec()
 	generator = BTHumanoids.new()
-	if flags.heads:
-		var faces := load("res://addons/btfaces/bt_faces.gd") as GDScript
-		if not faces or not faces.can_instantiate():
-			fail("Install BTFaces with tools/setup.py before using --heads.")
-			return
-		face_generator = faces.new()
 	var report := {
 		"config": flags.duplicate(),
 		"engine": Engine.get_version_info().string, "build": "debug" if OS.is_debug_build() else "release",
@@ -559,9 +529,12 @@ func run() -> void:
 			report.churn = await measure_churn()
 			if report.churn.is_empty():
 				return
+	report.cache = {
+		"body_hits": generator.human_cache.hits, "body_misses": generator.human_cache.misses,
+		"portrait_hits": generator.portrait_cache.hits, "portrait_misses": generator.portrait_cache.misses,
+	}
 	release_crowd()
 	generator = null
-	face_generator = null
 	report.after_generator_release = await settle_memory()
 	report.peak_static_bytes = OS.get_static_memory_peak_usage()
 	var output := JSON.stringify(report, "  ", false)

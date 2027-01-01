@@ -92,19 +92,18 @@ var cutaway := false:
 			_refresh()
 
 
-func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
+# The generator supplies an already validated history sample.
+func _init(motion: Motion, form: Figure.Form, cache := Cache.new(), initial := {}):
 	_cache = weakref(cache)
-	rig = motion
 	_base_rig = motion
-	_limits = Condition.resolve(_base_limbs, {})
+	_condition = initial
+	rig = Condition.refit(motion, initial)
+	_limits = Condition.resolve(_base_limbs, initial)
+	figure.limbs = _limits.limbs
+	figure.service = initial.get("limbs", {})
 	outfit = Outfit.recipe("base", rig.identity)
 	figure.rotation.y = PI
 	add_child(figure)
-	if form != figure.form and _arrangement and get_head():
-		if form == Figure.Form.HUMAN:
-			get_head().call("fit_headwear", _arrangement.patterns, _arrangement.restyle)
-		elif figure.form == Figure.Form.HUMAN:
-			get_head().call("fit_headwear", [])
 	figure.form = form
 	figure.identity = rig.identity
 	figure.machine = Structure.resolve(rig.seed, {})
@@ -191,12 +190,12 @@ func set_limb(socket: String, kind: String, state := "intact") -> bool:
 	if result.is_empty():
 		last_error = "Invalid socket, material or condition for " + socket
 		return false
-	var previous := _base_limbs
-	_base_limbs = result
-	if not _resolve_condition(socket):
-		_base_limbs = previous
+	var limits := Condition.resolve(result, _condition)
+	last_error = limits.get("error", "")
+	if not last_error.is_empty():
 		return false
-	return true
+	_base_limbs = result
+	return _apply_sample(_condition, limits, socket)
 
 
 ## Shape changes are built off-tree. An abandoned fitting owns its nodes
@@ -205,6 +204,9 @@ class Fitting:
 	var source: WeakRef
 	var original: Motion
 	var state: Dictionary
+	var limits: Dictionary
+	var machine: Dictionary
+	var plan: MachinePlan
 	var base: Dictionary
 	var sockets: Dictionary
 	var next: Motion
@@ -221,32 +223,34 @@ class Fitting:
 				clothes.free()
 
 
-func _condition_state(state: Dictionary) -> Dictionary:
+func _sample_condition(state: Dictionary) -> Fitting:
 	if _identity and _identity.type == BTFaces.HeadType.HUMAN:
 		state = History.resolve(_identity.person, _identity.history, state).condition
 	var track := Condition.new(state)
 	last_error = track.error
 	if not last_error.is_empty():
-		return {}
+		return null
 	var values := track.sample(0.)
 	if _identity and values.get("age_years", _identity.age_years) != _identity.age_years:
 		last_error = "Resolve a new identity to change the age of a complete humanoid."
-		return {}
-	var result := Condition.resolve(_base_limbs, values)
-	last_error = result.get("error", "")
-	return values
+		return null
+	var fit := Fitting.new()
+	fit.state = values
+	fit.limits = Condition.resolve(_base_limbs, values)
+	last_error = fit.limits.get("error", "")
+	return fit if last_error.is_empty() else null
 
 
 func validate_condition(state: Dictionary) -> bool:
-	_condition_state(state)
-	return last_error.is_empty()
+	return _sample_condition(state) != null
 
 
 func prepare_condition(state: Dictionary) -> Dictionary:
-	var fit := Fitting.new()
-	fit.state = _condition_state(state)
-	if not last_error.is_empty():
-		return {}
+	var fit := _sample_condition(state)
+	return _prepare_fitting(fit) if fit else {}
+
+
+func _prepare_fitting(fit: Fitting) -> Dictionary:
 	fit.source = weakref(self)
 	fit.original = rig
 	fit.base = _base_limbs
@@ -254,6 +258,9 @@ func prepare_condition(state: Dictionary) -> Dictionary:
 	fit.next = rig
 	if Condition.shape(fit.state) != Condition.shape(_condition):
 		fit.next = Condition.refit(_base_rig, fit.state)
+		fit.machine = machine
+		if _machine_plan:
+			fit.plan = MachinePlan.new(fit.next, _machine_plan.design)
 		if human:
 			fit.skin = _make_skin(fit.next)
 		if wardrobe:
@@ -276,6 +283,9 @@ func apply_condition(prepared: Dictionary) -> bool:
 		last_error = "Prepare a fitting for this body and its current sockets."
 		return false
 	if fit.next != rig:
+		if not is_same(fit.machine, machine):
+			last_error = "Prepare the fitting again after changing the machine."
+			return false
 		if activity or playing or lifting:
 			last_error = "Park before changing body shape."
 			return false
@@ -286,6 +296,7 @@ func apply_condition(prepared: Dictionary) -> bool:
 			last_error = "Prepare the fitting again after changing the outfit identity."
 			return false
 		rig = fit.next
+		_machine_plan = fit.plan
 		if wardrobe:
 			wardrobe.free()
 			wardrobe = fit.clothes
@@ -301,22 +312,20 @@ func apply_condition(prepared: Dictionary) -> bool:
 			human.set_tone(skin_color)
 			figure.add_child(human)
 	fit.source = null
-	_condition = fit.state
-	return _resolve_condition()
+	return _apply_sample(fit.state, fit.limits)
 
 
 func set_condition(state: Dictionary) -> bool:
 	# A short-term edit needs neither a skin nor an off-tree wardrobe.
-	var current := _condition_state(state)
-	if not last_error.is_empty():
+	var fit := _sample_condition(state)
+	if not fit:
 		return false
-	if Condition.shape(current) == Condition.shape(_condition):
-		_condition = current
-		return _resolve_condition()
+	if Condition.shape(fit.state) == Condition.shape(_condition):
+		return _apply_sample(fit.state, fit.limits)
 	if activity or playing or lifting:
 		last_error = "Park before changing body shape."
 		return false
-	var prepared := prepare_condition(state)
+	var prepared := _prepare_fitting(fit)
 	return not prepared.is_empty() and apply_condition(prepared)
 
 
@@ -338,11 +347,9 @@ func condition_limits() -> Dictionary:
 	return result
 
 
-func _resolve_condition(changed := "") -> bool:
-	var next := Condition.resolve(_base_limbs, _condition)
-	last_error = next.get("error", "")
-	if not last_error.is_empty():
-		return false
+func _apply_sample(state: Dictionary, next: Dictionary, changed := "") -> bool:
+	last_error = ""
+	_condition = state
 	_limits = next
 	var limbs_changed: bool = limbs != next.limbs
 	figure.limbs = next.limbs
@@ -740,6 +747,8 @@ func _update_detail():
 		var center := to_global(Vector3.UP * rig.height * .5)
 		var viewport := get_viewport().get_visible_rect().grow(pixels)
 		_onscreen = pixels > 0. and viewport.has_point(camera.unproject_position(center))
+		if not _onscreen:
+			return
 		if next == Detail.AUTO:
 			next = active_detail if _history else Detail.CLOSE
 			while next > Detail.CLOSE and pixels >= Human.THRESHOLDS[next - 2] * 1.1:
@@ -747,15 +756,19 @@ func _update_detail():
 			while next < Detail.FAR and pixels < Human.THRESHOLDS[next - 1] * (.9 if _history else 1.):
 				next += 1
 			_history = true
-		var head := get_head()
-		if auto_head_detail and head and head.has_method("select_detail") and head.has_method("projected_height"):
-			head.call("select_detail", head.call("projected_height", camera))
 	elif next == Detail.AUTO:
 		next = Detail.CLOSE
 		_history = false
 	active_detail = next
-	if human:
-		human.set_level(next)
+
+
+func _update_head_detail():
+	var head := get_head()
+	if not auto_head_detail or not head or not head.has_method("select_detail") or not head.has_method("projected_height"):
+		return
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera:
+		head.call("select_detail", head.call("projected_height", camera))
 
 
 ## Supply velocity (m/s) and gravity (m/s²) in route-start coordinates.
@@ -780,9 +793,11 @@ func get_air_sample() -> Dictionary:
 
 
 func _refresh():
-	var unit := rig.height / 1.74
-	var depth := .118 * rig.profile.ribs.y + (.015 if outfit.outer == "none" else .032)
-	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit, depth))
+	_update_detail()
+	_refresh_figure()
+
+
+func _refresh_figure():
 	var torso := figure.form == Figure.Form.HUMAN
 	if wardrobe:
 		wardrobe.visible = torso
@@ -794,10 +809,15 @@ func _refresh():
 		human.set_tone(skin_color)
 	if human:
 		human.visible = skin
-	_update_detail()
 	figure.visible = _onscreen
 	if not _onscreen:
 		return
+	var unit := rig.height / 1.74
+	var depth := .118 * rig.profile.ribs.y + (.015 if outfit.outer == "none" else .032)
+	figure.show_upper_neck = not (get_head() and _attachment.apply(pose, unit, depth))
+	_update_head_detail()
+	if human:
+		human.set_level(active_detail)
 	figure.level = active_detail
 	figure.pose(pose, unit)
 	if skin:
@@ -826,7 +846,9 @@ func _refresh_visibility():
 	var level := active_detail
 	_update_detail()
 	if visible_before != _onscreen or level != active_detail:
-		_refresh()
+		_refresh_figure()
+	elif _onscreen:
+		_update_head_detail()
 
 
 func _process(delta: float) -> void:

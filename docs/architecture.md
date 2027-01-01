@@ -14,9 +14,7 @@ of the seed, head type, age, appearance and life history. It works on
 its own. The [generator](../addons/bthumanoids/bthumanoids.gd) consumes
 that snapshot through `from_identity`. Its `generate` shortcut performs
 the same steps from a seed. Each actor gets its own rig and head.
-A generated
-A generated
-build selects one of six sets of proportions. The
+A generated build selects one of six sets of proportions. The
 [profile](../addons/bthumanoids/profile.gd) resolves individual dimensions
 and gait values. [Motion](../addons/bthumanoids/motion.gd) derives lengths,
 stride, period and reach from the result. Inspect requested values that
@@ -146,11 +144,12 @@ the attachment. Detaching transfers ownership to the caller and clears
 `body.identity`. Use `generate_body` for rig studies or a
 [custom head](../addons/bthumanoids/README.md#custom-scenes).
 
-The workshop resolves the identity for each pane before constructing
-the rig. It manages the mount explicitly so a comparison can change
-forms, ages and outfits in place. BTFaces owns the default age calculation.
-Robot enamel, metal and signal colors use the same three children of
-`robot` in each library. Explicit frame and optics choices remain independent.
+Each visible workshop pane uses the same `from_identity` path as the
+copied game example. Changing the age or form creates a new actor. The
+guide uses a bare rig. BTFaces resolves the default age, pigment response
+and robot finish. The body applies these colors to its own materials.
+Replacement parts draw paint from their serial seed. Frame and optics
+choices remain independent.
 
 Body detail follows projected standing height. A human portrait uses
 its own projected head height. A nearby face can therefore keep features
@@ -168,7 +167,7 @@ socket selections. A short-term sample changes only instance state,
 limits. The motion solver continues to own the contact targets.
 
 A [prepared fitting](../addons/bthumanoids/README.md#prepare-a-shape-change)
-holds the next rig, skin and fitted panels off the scene tree. It checks
+holds the next rig, machine plan, skin and fitted panels off the scene tree. It checks
 the owning body and current fit again at handoff. Discarding a fitting
 releases its unused nodes. The caller owns the next route and any new
 portrait. The [workshop editor](../examples/workshop/condition_editor.gd)

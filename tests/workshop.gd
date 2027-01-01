@@ -387,6 +387,7 @@ func check_outfits(app):
 	app.close_editor()
 	app.set_form(app.COMPARE)
 	app.set_form(BTHumanoids.Form.HUMAN)
+	human = app.bodies[0]
 	assert(human.outfit == outfit and human.phase == moving)
 
 

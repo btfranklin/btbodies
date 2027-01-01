@@ -104,8 +104,9 @@ static func channels(edits: Dictionary) -> Dictionary:
 	return result
 
 
-static func style(head: Portrait, edits: Dictionary, camera: Camera3D):
-	if edits.has("face_detail"):
+static func style(head: Portrait, edits: Dictionary, camera: Camera3D = null):
+	# In the workshop the managed actor selects detail. Labs supply their own camera.
+	if camera and edits.has("face_detail"):
 		var level := DETAILS.find(edits.face_detail)
 		if level == DETAILS.find("Automatic"):
 			head.set_auto_detail(camera)
@@ -136,40 +137,47 @@ static func direct(head: BTFaces.Articulated, variant: int, edits: Dictionary):
 			edits.get("focus", 0.), edits.get("signal", 0.))
 
 
-static func example(variable: String, variant: int, edits: Dictionary, age: bool, play: bool, size := 1., history := false) -> String:
+static func initial_level(edits: Dictionary) -> int:
+	var choice: String = edits.get("face_detail", "Automatic")
+	return 1 if choice == "Automatic" else DETAILS.find(choice)
+
+
+static func example_controls(variable: String, edits: Dictionary, age: String, history := false) -> String:
+	var controls_name := variable + "_traits"
+	var code := "var %s := BTFaces.Controls.new()\n" % controls_name
+	if age:
+		code += "%s.age_years = %s\n" % [controls_name, age]
+	if history:
+		code += "%s.history = %s_history\n" % [controls_name, variable]
+	var traits := anatomy(edits)
+	for key in traits:
+		code += "%s.%s = %s\n" % [controls_name, key, var_to_str(traits[key])]
+	return code
+
+
+# The gangway lab mounts a separately scaled portrait.
+static func example(variable: String, variant: int, edits: Dictionary, age: bool, play: bool, size := 1.) -> String:
+	var code := example_controls(variable, edits, variable + ".rig.profile.values.age_years" if age else "")
+	code += "%s.attach_head(BTFaces.new().generate_portrait(person, %s_traits, %d), %s)\n" % [
+		variable, variable, initial_level(edits), size]
+	return code + example_style(variable, variant, edits, play)
+
+
+static func example_style(variable: String, variant: int, edits: Dictionary, play: bool) -> String:
 	var code := ""
 	var head := variable + ".get_head()"
 	if variant == BTHumanoids.Form.HUMAN:
-		var traits := anatomy(edits)
-		var args := "person"
-		if age or not traits.is_empty():
-			var controls_name := variable + "_traits"
-			code += "var %s := BTFaces.Controls.new()\n" % controls_name
-			if age:
-				code += "%s.age_years = %s.rig.profile.values.age_years\n" % [controls_name, variable]
-			if history:
-				code += "%s.history = %s_history\n" % [controls_name,variable]
-			for key in traits:
-				code += "%s.%s = %s\n" % [controls_name, key, var_to_str(traits[key])]
-			args += ", " + controls_name
-		code += "%s.attach_head(BTFaces.new().generate_portrait(%s), %s)\n" % [variable, args, size]
-		if edits.has("face_detail"):
-			if edits.face_detail == "Automatic":
-				code += "%s.set_auto_detail(get_viewport().get_camera_3d())\n" % head
-			else:
-				code += "%s.auto_head_detail = false\n" % variable
-				code += "%s.set_detail(%d)\n" % [head, DETAILS.find(edits.face_detail)]
+		if edits.get("face_detail", "Automatic") != "Automatic":
+			code += "%s.auto_head_detail = false\n" % variable
 		for key in LAYERS:
 			if edits.has(key):
 				code += '%s.set_layer("%s", %s)\n' % [head, key, edits[key]]
 		if edits.has("expression") or not channels(edits).is_empty():
 			code += '%s.set_pose("%s", %s)\n' % [head, edits.get("expression", "neutral"), JSON.stringify(channels(edits), "", true, true)]
 	elif variant == BTHumanoids.Form.ROBOT:
-		code += "%s.attach_head(BTFaces.new().generate_robot(person, BTFaces.RobotLayout.%s))\n" % [variable, edits.get("layout", "GENERATED")]
 		if not automatic(variant, edits):
 			code += "%s.set_controls(Vector2(%s, %s), %s, %s)\n" % [head, edits.get("aim_x", 0.), edits.get("aim_y", 0.), edits.get("focus", 0.), edits.get("signal", 0.)]
 	else:
-		code += "%s.attach_head(BTFaces.new().generate_head(person, BTFaces.HeadType.SKULL))\n" % variable
 		if edits.has("skull_jaw"):
 			code += "%s.set_jaw(%s)\n" % [head, edits.skull_jaw]
 	if play and automatic(variant, edits):

@@ -561,8 +561,9 @@ handoff, call `var fit := body.prepare_condition(state)` on the main thread
 while the old outfit is visible. Check for an empty result and read
 `body.last_error` on failure. Finish the current task, park the body and
 call `body.apply_condition(fit)`. The fitting belongs to one body and can
-be applied once. Discard and prepare again after changing the rig, sockets
-or outfit. Create the next activity with the new `body.rig`.
+be applied once. Discard and prepare again after changing the rig, sockets,
+machine design or outfit. A robot switches to the new reach, drive travel
+and payload limits when the new rig takes effect. Create the next activity with the new `body.rig`.
 
 For a loss of grip during loading, apply the injury immediately with
 the current shape values. Prepare the later fitting with any lasting
@@ -579,14 +580,26 @@ var bodies := BTHumanoids.new()
 var person := Seedpath.create(2857927792).child("person", "port/11")
 
 func _ready():
-    bodies.prepare_human(person, BTHumanoids.Build.BALANCED)
-    var body := bodies.generate(person, BTHumanoids.Form.HUMAN, BTHumanoids.Build.BALANCED)
-    body.skin_color = Color("a76e54")
+    var identity := bodies.faces.resolve(person)
+    if not bodies.prepare_identity(identity, BTHumanoids.Build.BALANCED):
+        push_error(bodies.last_error)
+        return
+    var body := bodies.from_identity(identity, BTHumanoids.Build.BALANCED)
     add_child(body)
     body.walk()
 ```
 
-- Call `prepare_human(person, build, pelvis, overrides, movement)` during loading. It runs
+- `prepare_identity(identity, build, pelvis, overrides, movement, level)` loads a
+  human body and its starting portrait synchronously. Pass the same arguments
+  to `from_identity`. Both default to portrait level 1. Loading uses the
+  effective shape after life history. Check `last_error` if loading fails.
+- Each generator has a `portrait_cache` with room for 16 portrait levels.
+  Assign a `BTFaces.PortraitCache` to share it with a portrait screen or
+  change its capacity. To stage another level over several frames, use
+  `bodies.faces.prepare_resolved(bodies.portrait_cache, identity, level)`
+  and call the returned job's `advance()` once per frame until it returns true.
+  Eviction leaves attached heads, expressions and materials intact.
+- For a body alone, call `prepare_human(person, build, pelvis, overrides, movement)`. It runs
   synchronously and returns false for invalid inputs. The first use of a
   new body can take several seconds. Generating a human or switching to
   the form on a cache miss does this work immediately.
