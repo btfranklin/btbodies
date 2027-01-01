@@ -20,7 +20,7 @@ and limits of the current implementation.
 | Prepare a human for rendering | [Human bodies](../addons/btbodies/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
 | Fit layers and equipment | [Clothing](../addons/btbodies/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Patterns and fabric motion](../spec/BEHAVIOR.md#clothing-and-equipment) |
 | Choose a machine or replace a limb | [Frames and sockets](../addons/btbodies/README.md#machine-frames-and-limb-sockets) | [Structure](workshop.md#structure) | [Mechanical and skeletal assemblies](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) |
-| Fit hats and long hair | [Attachment points](../addons/btbodies/README.md#head-attachments) | [Grooming](workshop.md#head-settings) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
+| Fit hats, inspect hair costs and set portrait detail | [Attachment points](../addons/btbodies/README.md#head-attachments) | [Grooming](workshop.md#head-settings) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
 | Attach a head | [Custom heads](../addons/btbodies/README.md#head-attachments) or [BTFaces](../addons/btbodies/README.md#generated-heads) | [Three robots](../examples/heads/heads.tscn) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
 
 ## Inspect and maintain the library

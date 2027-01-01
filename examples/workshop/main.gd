@@ -737,7 +737,10 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 	if variant in HEAD_TYPES:
 		var head: MeshInstance3D
 		if variant == BTBodies.Form.HUMAN:
-			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile))
+			var level := Heads.DETAILS.find(head_edits.get("face_detail", "Automatic"))
+			body.auto_head_detail = level == Heads.DETAILS.find("Automatic")
+			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile),
+					1 if body.auto_head_detail else level)
 			body.skin_color = head.get("skin_color")
 			body.set_detail(detail.selected)
 			Heads.style(head, head_edits, camera)

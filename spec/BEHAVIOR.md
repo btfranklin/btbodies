@@ -803,6 +803,12 @@ with a joint. The body can carry one [head](../addons/btbodies/README.md#head-at
 through any number of form changes. Detaching returns the node to its
 caller. The runtime depends only on Seedpath.
 
+The body supplies projected height to an attached head that supports
+`projected_height(camera)` and `select_detail(pixels)`. Set
+`body.auto_head_detail = false` to leave selection to the caller.
+The workshop uses that setting for a forced portrait level and keeps
+automatic selection for the default. Presets store the requested choice.
+
 The workshop passes `rig.identity` to BTFaces to generate a portrait,
 skull or robot head for the matching form. When the selected form
 changes, the workshop replaces the attachment to match. The joint

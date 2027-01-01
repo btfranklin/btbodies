@@ -777,6 +777,12 @@ before generation, then call `portrait.set_pose("smile")` after
 attachment. At full detail the lines deepen as the cheeks lift.
 Call `portrait.reset_pose()` to return the face to rest.
 
+By default the body supplies the projected head height for automatic
+detail. To keep a fixed portrait level while the body changes detail,
+set `body.auto_head_detail = false` and call `portrait.set_detail(1)`
+for Medium. Restore `body.auto_head_detail = true` to follow the camera.
+Read `portrait.hair_cost()` for the scalp triangle and strand counts.
+
 A portrait normally builds each detail level when it first appears.
 Calling `prewarm_levels()` stores all four on that head. This can reduce
 hitches on a camera move at the cost of extra loading time and memory.

@@ -105,7 +105,7 @@ static func channels(edits: Dictionary) -> Dictionary:
 static func style(head: Portrait, edits: Dictionary, camera: Camera3D):
 	if edits.has("face_detail"):
 		var level := DETAILS.find(edits.face_detail)
-		if level == Portrait.THRESHOLDS.size():
+		if level == DETAILS.find("Automatic"):
 			head.set_auto_detail(camera)
 		else:
 			head.set_detail(level)
@@ -153,6 +153,7 @@ static func example(variable: String, variant: int, edits: Dictionary, age: bool
 			if edits.face_detail == "Automatic":
 				code += "%s.set_auto_detail(get_viewport().get_camera_3d())\n" % head
 			else:
+				code += "%s.auto_head_detail = false\n" % variable
 				code += "%s.set_detail(%d)\n" % [head, DETAILS.find(edits.face_detail)]
 		for key in LAYERS:
 			if edits.has(key):

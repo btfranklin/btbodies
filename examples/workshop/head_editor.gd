@@ -24,6 +24,7 @@ var initial := {}
 var draft := {}
 var defaults := {}
 var key: String
+var cost_label: String
 
 
 func build(app):
@@ -70,7 +71,13 @@ func open(app):
 	var traits := Heads.controls({}, rig.profile.values.age_years)
 	defaults = app.faces.get_traits(rig.identity, traits)
 	defaults.merge(app.faces.get_control_values(rig.identity))
-	defaults.merge({"expression": "neutral", "layout": "GENERATED", "face_detail": "Full"})
+	defaults.merge({"expression": "neutral", "layout": "GENERATED", "face_detail": "Automatic"})
+	var head := app.bodies[0].get_head() as BTFaces.Portrait
+	cost_label = "Applies to human portraits."
+	if head:
+		var cost := head.hair_cost()
+		cost_label = "At open   ·   %s\nHair   ·   %d triangles   ·   %d strands" % [
+				Heads.DETAILS[head.detail_level], cost.triangles, cost.strands]
 	var page := "Face"
 	if app.form in [BTBodies.Form.ROBOT, app.COMPARE]:
 		page = "Robot"
@@ -128,6 +135,8 @@ func refresh():
 	if not error.is_empty():
 		hint.text = error
 		apply.disabled = true
+	elif group.text == "Portrait detail":
+		hint.text = cost_label
 	elif group.text == "Grooming":
 		var style: String = draft.get("hair_style", defaults.hair_style)
 		hint.text = "%s  ·  %.1f cm minimum\n%.1f cm available" % [style.capitalize(),

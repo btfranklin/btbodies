@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/97201c6b567681f0c92d4df43f4a3307d3ebd4e9.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c3405a27af928556e2d41c888f5f47c42885abac.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with head fitting and hairstyles](https://github.com/btfranklin/btfaces/commit/97201c6b567681f0c92d4df43f4a3307d3ebd4e9)
+[revision with distance-aware hair](https://github.com/btfranklin/btfaces/commit/c3405a27af928556e2d41c888f5f47c42885abac)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs portraits from age 6,
-`BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+`hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
 Setup reports when the installed files
 differ from the workshop revision. To use the workshop revision, keep a
 backup of `addons/btfaces` outside the project and rerun

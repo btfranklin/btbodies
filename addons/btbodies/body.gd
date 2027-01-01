@@ -40,6 +40,8 @@ var detail := Detail.AUTO:
 			_history = false
 			_refresh_visibility()
 var active_detail := Detail.CLOSE
+## Disable when the caller controls the attached portrait independently.
+var auto_head_detail := true
 var skin_color := Color("ce8862"):
 	set(value):
 		skin_color = value
@@ -661,7 +663,7 @@ func _update_detail():
 				next += 1
 			_history = true
 		var head := get_head()
-		if head and head.has_method("select_detail") and head.has_method("projected_height"):
+		if auto_head_detail and head and head.has_method("select_detail") and head.has_method("projected_height"):
 			head.call("select_detail", head.call("projected_height", camera))
 	elif next == Detail.AUTO:
 		next = Detail.CLOSE

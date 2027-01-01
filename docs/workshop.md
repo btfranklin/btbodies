@@ -128,6 +128,11 @@ field** returns to the generated or default value. **Reset all** clears head
 edits for every form. **Apply to head** commits the draft to the preview.
 **Close** discards it. Use **Presets** to keep the result after quitting.
 
+- In **Portrait detail**, check the level, scalp triangles and strands
+  at the time you opened the editor. **Automatic** uses the projected
+  head height. A forced level stays selected through motion, zoom and
+  preset reloads. Body detail remains independent. Apply the edit and
+  reopen **Head** to measure the new level.
 - Open **Grooming** to choose one of 41 cuts, including **Bare**.
   Check the required length in centimeters. Enter available hair length
   in meters. Try 1.1 m with **Twin Braids**. Change drop and fullness

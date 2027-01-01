@@ -12,9 +12,9 @@ open `docs/aging-hair-headwear.md`. The workshop supports
 [regional aging, facial volume and creases](workshop.md#head-settings).
 
 The field hat uses the portrait's live marker. The workshop saves
-[haircut and length](workshop.md#head-settings) with the character.
+[haircut, length and portrait detail](workshop.md#head-settings) with the
+character and reports the scalp geometry at the current distance.
 
-- In tranche 5, review close hair detail and cost at different distances.
 - In tranches 6–7, build headwear, fit it around hair and coordinate
   movement, collisions and wind with [clothing](../spec/BEHAVIOR.md#clothing-and-equipment).
 - In tranches 8–9, refit equipment as hair ages and share optional life

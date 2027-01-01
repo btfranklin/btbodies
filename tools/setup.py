@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
 # The head generators are in BTFaces source ahead of its first release.
-REVISION = "97201c6b567681f0c92d4df43f4a3307d3ebd4e9"
+REVISION = "c3405a27af928556e2d41c888f5f47c42885abac"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "18f3c8a9f5375f9db6277cb4a135d5d1b6dbc1005f870154f1e0018498505cf1"
+FACES_SHA256 = "92995c81b05ea29072fbf7c91572c66d2e723fcd813a4115ef63d91004d5837c"
 
 
 def addon_digest(folder):
@@ -34,15 +34,18 @@ def install(name, script, url, archive):
     if (target / script).is_file():
         if name == "btfaces":
             source = (target / script).read_text()
+            portrait = target / "portrait.gd"
             age = re.search(r'"age_years"\s*:\s*\[\s*(\d+(?:\.\d+)?)', source)
             if (
                 "const Articulated " not in source
                 or "const Hairstyles " not in source
+                or not portrait.is_file()
+                or "func hair_cost(" not in portrait.read_text()
                 or not age
                 or float(age[1]) > 6
             ):
                 raise SystemExit(
-                    "The workshop needs BTFaces with hair fitting, portraits from age 6 and articulated heads. "
+                    "The workshop needs BTFaces with hair detail costs, portraits from age 6 and articulated heads. "
                     "Move addons/btfaces outside the project and rerun setup to install it."
                 )
             if addon_digest(target) != FACES_SHA256:
