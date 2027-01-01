@@ -442,6 +442,10 @@ func apply_condition_sample(sample: Dictionary) -> String:
 			return body.last_error
 	var requested := motion.selected if condition_task < 0 else condition_task
 	var shape_changed := BTBodies.Condition.shape(sample) != BTBodies.Condition.shape(condition_sample)
+	if shape_changed:
+		var reason := fit_error(head_edits, overrides, sample)
+		if reason:
+			return reason
 	var previous := condition_sample
 	var previous_task := condition_task
 	condition_task = requested if requested < motion.item_count - 1 else -1
@@ -502,6 +506,8 @@ func apply_head(edits: Dictionary):
 	if not Heads.valid(edits):
 		return
 	if not Heads.haircut_error(edits, faces.get_traits(person_for("body")).hair_length).is_empty():
+		return
+	if not accept_fit(fit_error(edits, overrides, condition_sample)):
 		return
 	head_edits = edits
 	close_editor()
@@ -619,6 +625,8 @@ func close_editor():
 
 
 func apply_overrides(proposed: Dictionary):
+	if not accept_fit(fit_error(head_edits, proposed, condition_sample)):
+		return
 	overrides = proposed
 	close_editor()
 	rebuild()
@@ -629,15 +637,25 @@ func age_controls(profile: BTBodies.Profile) -> BTFaces.Controls:
 	return Heads.controls(head_edits, profile.values.age_years if age_edited else null)
 
 
+func fit_error(edits: Dictionary, traits: Dictionary, sample: Dictionary) -> String:
+	var age: Variant = sample.get("age_years", traits.get("age_years"))
+	return outfits.fitting.conflict(faces, person_for("body"), edits, age, outfits.fitting.request)
+
+
 func can_change_person(world: int, id: String) -> bool:
-	if not head_edits.has("hair_style") or head_edits.has("hair_length"):
-		return true
 	var next := Seedpath.create(world).child("person", id)
 	var conflict := Heads.haircut_error(head_edits, faces.get_traits(next).hair_length)
+	if not conflict:
+		var age: Variant = condition_sample.get("age_years", overrides.get("age_years"))
+		conflict = outfits.fitting.conflict(faces, next, head_edits, age, outfits.fitting.request)
+	return accept_fit(conflict)
+
+
+func accept_fit(conflict: String) -> bool:
 	if conflict.is_empty():
 		return true
 	var notice := AcceptDialog.new()
-	notice.title = "Hair too short for this cut"
+	notice.title = "Head fitting"
 	notice.dialog_text = conflict
 	add_child(notice)
 	notice.visibility_changed.connect(func():
@@ -844,6 +862,7 @@ func refresh():
 		return
 	action.visible = not silhouette
 	var rig: BTBodies.Motion = bodies[0].rig
+	camera.position.x = 0.
 	camera.size = 2.49 * rig.height / 1.74 / zoom
 	camera.position.y = (
 		.646 + (.91 if zoom <= 1. else lerpf(.91, 1.38, (zoom - 1.) / 1.35)) * rig.height / 1.74
@@ -901,6 +920,12 @@ func advance():
 	for i in bodies.size():
 		if bodies[i].visible:
 			pose(i)
+	if outfits.fitting.is_visible_in_tree() and bodies[0].get_head():
+		var head: Node3D = bodies[0].get_head()
+		var center: Vector3 = head.global_transform * Vector3(0., -.068, .074)
+		camera.size = .69 * head.global_basis.x.length() / zoom
+		camera.position.x = center.x
+		camera.position.y = center.y + (camera.position.z-center.z) * tan(.108)
 	time.set_value_no_signal(phase)
 	if parked():
 		action.text = "Support required" if bodies[0].supported_only else "Parked"

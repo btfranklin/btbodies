@@ -676,7 +676,40 @@ or attach a scene of your own.
 The BTFaces human portrait supplies a live `HatAnchor`. A custom head
 can emit `fittings_changed` when an independent turn moves that marker.
 The body refits the field hat and disconnects the listener on detachment.
-The hat fits the band and does not compress a tall hairstyle.
+A portrait that implements the fitting interface also arranges the hair.
+
+### Fitted headwear
+
+Attach a human portrait to a human body before selecting a pattern.
+
+```gdscript
+var answer := body.equip_headwear("helmet", false, ["cap"])
+if answer.decision == "incompatible":
+    print(answer.section, " · ", answer.reason)
+else:
+    print(answer.choice, " · ", answer.reason)
+```
+
+`BTBodies.Headwear.plan(head, choice, restyle, alternatives)` previews
+the result. The second argument to `body.equip_headwear` permits a
+temporary restyle. It defaults to false. The third is an optional array
+of alternatives to try in order. Read `body.get_headwear()` for the
+applied fit. Pass `"none"` to restore free hair. A refusal changes
+neither the outfit nor the attached head.
+
+| Patterns | Fit |
+| --- | --- |
+| `desert_hat`, `cap`, `closed_cap`, `helmet` | Felt brim, visor with or without a rear opening, rigid shell |
+| `hood`, `shawl` | Draped fabric with enclosed nape |
+| `desert_wrap`, `turban`, `bandana`, `braid_wrap` | Wrapped panels with side knot, deep pocket, short binding or rear exit |
+| `dust_cover` | Lower face with room for beard and jaw travel |
+| `goggles_over_wrap`, `hat_over_scarf` | Goggles over a desert wrap or a felt hat over a bandana |
+
+Recipe hats and `equip("hat", true)` use a desert hat with restyling
+enabled on measured heads. Other heads keep the marker-based field hat.
+A custom head can opt in by providing `get_head_fit`, `headwear_block`,
+`inspect_headwear` and `fit_headwear` with the BTFaces headwear contract.
+The add-on itself requires no BTFaces installation.
 
 Long hair can use optional `fit_back(chest, depth)` and `clear_back()`
 methods. The body supplies a rigid frame at the base of the neck,

@@ -15,7 +15,9 @@ The field hat uses the portrait's live marker. The workshop saves
 [haircut, length and portrait detail](workshop.md#head-settings) with the
 character and reports the scalp geometry at the current distance.
 
-- In tranches 6–7, build headwear, fit it around hair and coordinate
+[Fitted headwear](workshop.md#headwear) includes hats, wraps and layered equipment.
+
+- In tranche 7, coordinate
   movement, collisions and wind with [clothing](../spec/BEHAVIOR.md#clothing-and-equipment).
 - In tranches 8–9, refit equipment as hair ages and share optional life
   history with [physical condition](../spec/BEHAVIOR.md#physical-condition).

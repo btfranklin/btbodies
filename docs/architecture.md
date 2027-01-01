@@ -167,3 +167,15 @@ releases its unused nodes. The caller owns the next route and any new
 portrait. The [workshop editor](../examples/workshop/condition_editor.gd)
 rebuilds the preview at shape changes and stores the sequence alongside
 the original inputs so reverse scrubbing can restore them.
+
+## Fitted headwear
+
+The [wardrobe](../addons/btbodies/wear/wardrobe.gd) manages visibility.
+The [catalog](../addons/btbodies/wear/headwear.gd) asks a compatible
+head for a block and passes the ordered constraints back for inspection.
+[Millinery](../addons/btbodies/wear/millinery.gd) works in item space.
+It builds nine courses of fabric with shaped edges, piping, overlap
+and loose ends. Goggles use the eye spacing and ear supports. The dust
+cover reserves depth from the nose, beard and jaw excursion. All pieces
+mount under the same rigid frame, including items drafted at other
+markers. A pose update moves this frame without another fitting pass.

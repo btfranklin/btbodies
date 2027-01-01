@@ -186,6 +186,35 @@ func check_hat(person: Seedpath.Seed):
 	var portrait := BTFaces.new().generate_portrait(person, controls, 2)
 	assert(body.attach_head(portrait, .91))
 	assert(portrait._depth > 0.)
+	assert(body.get_headwear().choice == "desert_hat")
+	var cap := portrait.headwear_block("cap", {"rear":.022,"stretch":.003})
+	var preview := portrait.inspect_headwear([cap])
+	assert(body.equip_headwear("cap").exits == preview.exits)
+	assert(body.get_headwear().items == preview.items and portrait.get_headwear() == preview)
+	var piece := crown.get_child(0)
+	assert(body.equip_headwear("helmet").decision == "incompatible")
+	assert(crown.get_child(0) == piece and portrait.get_headwear() == preview)
+	var alternate := body.equip_headwear("helmet", false, ["cap"])
+	assert(alternate.adjustment == "alternate" and alternate.choice == "cap")
+	var helmet := body.equip_headwear("helmet", true)
+	assert(helmet.adjustment == "lower_tie" and helmet.items[0].expansion == 0.)
+	var layered := body.equip_headwear("hat_over_scarf", true)
+	assert(layered.items.size() == 2 and crown.get_child_count() == 2)
+	assert(layered.items[1].minimum >= layered.items[1].clearance)
+	assert(body.equip_headwear("goggles_over_wrap", true).items[1].slot == "eyes")
+	var cover := body.equip_headwear("dust_cover")
+	assert(cover.conceal_beard)
+	var mask: Mesh = crown.get_child(0).mesh
+	var points: PackedVector3Array = mask.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	# SurfaceTool can reorder vertices when generating normals.
+	var nose: Vector3 = portrait.get_head_fit().landmarks.nose_tip
+	var gap := INF
+	for point in points:
+		var contact: Vector3 = cover.items[0].frame * point
+		if contact.z < nose.z and contact.y > nose.y:
+			gap = minf(gap, nose.distance_to(contact))
+	assert(gap < .01)
+	assert(body.equip_headwear("cap").choice == "cap")
 	for i in 8:
 		body.seek(i * .125)
 		portrait.sample_at(i * .57)
@@ -193,10 +222,11 @@ func check_hat(person: Seedpath.Seed):
 		assert(crown.position.distance_to(target.origin) < .001)
 		assert(crown.basis.orthonormalized().is_equal_approx(target.basis.orthonormalized()))
 	body.set_form(BTBodies.Form.ROBOT)
-	assert(not body.wardrobe.visible)
+	assert(not body.wardrobe.visible and portrait.get_headwear().is_empty())
 	body.set_form(BTBodies.Form.HUMAN)
-	assert(body.wardrobe.visible and crown.visible)
+	assert(body.wardrobe.visible and crown.visible and portrait.get_headwear() == preview)
 	assert(body.detach_head() == portrait and portrait._depth == 0.)
+	assert(portrait.get_headwear().is_empty())
 	portrait.sample_at(9.)
 	assert(not crown.visible and not portrait.get_parent())
 	body.free()

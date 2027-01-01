@@ -753,7 +753,21 @@ bends over the ball, the shaft follows the shin and the shoe replaces
 the covered foot. Rigid pack and holster parts use chest and belt mounts.
 The belt follows the hip line and lower spine. The small fasteners
 disappear below close detail and the holster disappears at far detail.
-Identical hat, shoe and hardware patterns share geometry.
+The generic hat, shoe and hardware patterns share geometry. Measured
+headwear is local to the wearer. The head owns its live markers, bare
+sections and groom. The [pattern catalog](../addons/btbodies/wear/headwear.gd)
+declares garment clearances, stretch and allowed stacks. The [panel builder](../addons/btbodies/wear/millinery.gd)
+uses the resolved sections to sew the fabric, hems, knots and brims.
+A dust cover follows the nose at the upper binding. Extra room for the
+beard and open jaw goes below the binding. The hem turns under the chin.
+
+A requested stack must fit as a whole. A rigid helmet has zero stretch.
+Try alternatives only in the requested order. A failed request leaves the
+current mesh, hair and choice in place. A form change suspends the fit
+outside the human form. Detachment releases the groom. The workshop
+checks the requested outfit against a candidate head before applying
+identity, head, age or preset edits. Preserve the recipe and requested
+policy, never the generated triangles or temporary tie.
 
 A supplied `HatAnchor` must be a local rigid Marker3D with positive
 handedness and finite coordinates. Its optional `hat_size` holds positive

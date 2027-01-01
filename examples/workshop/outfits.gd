@@ -15,6 +15,7 @@ var task := OptionButton.new()
 var tabs := []
 var clothes := Control.new()
 var tailoring := Control.new()
+var fitting := preload("fitting.gd").new()
 var layers := {}
 var fields := {}
 var readouts := {}
@@ -52,8 +53,11 @@ func build(app):
 		task.add_item(app.motion.get_item_text(i))
 	task.item_selected.connect(app.choose_motion)
 	app.put(self, task, 198, 100, 156, 42)
-	tabs.append(app.button(self, 32, 158, 156, 42, "Layers", select_tab.bind(0)))
-	tabs.append(app.button(self, 198, 158, 156, 42, "Tailoring", select_tab.bind(1)))
+	tabs.append(app.button(self, 32, 158, 98, 42, "Layers", select_tab.bind(0)))
+	tabs.append(app.button(self, 138, 158, 108, 42, "Tailoring", select_tab.bind(1)))
+	tabs.append(app.button(self, 254, 158, 100, 42, "Headwear", select_tab.bind(2)))
+	app.put(self, fitting, 32, 218, 322, 326)
+	fitting.build(app)
 	app.put(self, clothes, 32, 218, 322, 326)
 	app.put(self, tailoring, 32, 218, 322, 326)
 	build_layers()
@@ -134,6 +138,16 @@ func select_tab(index: int):
 	workshop.select(tabs, index)
 	clothes.visible = index == 0
 	tailoring.visible = index == 1
+	fitting.visible = index == 2
+	compare.disabled = index == 2
+	if wearer and visible:
+		if index == 2:
+			if comparing():
+				select_comparison(0)
+			fitting.refresh()
+		else:
+			fitting.display()
+		workshop.refresh()
 
 
 func fit(body: BTBodies.Body):
@@ -147,6 +161,7 @@ func fit(body: BTBodies.Body):
 			edits.erase(key)
 	if not changes.is_empty():
 		wearer.tailor(changes)
+	fitting.apply(wearer)
 	wearer.coat_motion = motion.button_pressed
 
 
@@ -156,6 +171,9 @@ func open():
 		task.set_item_disabled(i, workshop.motion.is_item_disabled(i))
 	refresh()
 	show()
+	if fitting.visible:
+		fitting.refresh()
+		workshop.refresh()
 
 
 func close():
@@ -166,6 +184,7 @@ func close():
 		inspect()
 		if changes.has("view"):
 			change(defaults.view, "view")
+		select_tab(0)
 		hide()
 
 
@@ -173,10 +192,13 @@ func reset_all():
 	cutaway.set_pressed_no_signal(false)
 	inspect()
 	select_recipe(recipe.selected)
+	if fitting.visible:
+		fitting.refresh()
 
 
 func select_recipe(index: int):
 	recipe.select(index)
+	fitting.request = {}
 	edits.clear()
 	changes.clear()
 	motion.set_pressed_no_signal(true)
@@ -184,10 +206,14 @@ func select_recipe(index: int):
 	if comparing():
 		select_comparison(compare.selected)
 	refresh()
+	if fitting.visible:
+		fitting.refresh()
 
 
 func equip(key: String, value: Variant):
 	if wearer.equip(key, value):
+		if key == "hat":
+			fitting.request = {}
 		edits.erase(key)
 		if value != original[key]:
 			edits[key] = value
@@ -250,6 +276,7 @@ func fit_other(other: BTBodies.Body):
 	other.dress(RECIPES[recipe.selected], workshop.person_for("outfit"))
 	for key in edits:
 		other.equip(key, edits[key])
+	fitting.apply(other)
 	other.tailor(options(true))
 	other.coat_motion = motion.button_pressed
 	other.cutaway = cutaway.button_pressed
@@ -305,7 +332,7 @@ func refresh():
 		compare.set_item_disabled(i + 1, wearer.tailoring.fabric == FIELDS.fabric[i])
 	for i in BTBodies.Motion.TYPES.size():
 		compare.set_item_disabled(i + 1 + FIELDS.fabric.size(), wearer.rig.type == i)
-	reset.disabled = edits.is_empty() and changes.is_empty() and motion.button_pressed and not cutaway.button_pressed
+	reset.disabled = fitting.request.is_empty() and edits.is_empty() and changes.is_empty() and motion.button_pressed and not cutaway.button_pressed
 	copy.text = "Copy example"
 
 
@@ -313,6 +340,9 @@ func example(variable: String, second: bool) -> String:
 	var code := '%s.dress("%s", outfit_person)\n' % [variable, RECIPES[recipe.selected]]
 	for key in edits:
 		code += '%s.equip("%s", %s)\n' % [variable, key, JSON.stringify(edits[key])]
+	if fitting.request:
+		var r := fitting.request
+		code += '%s.equip_headwear("%s", %s, %s)\n' % [variable, r.choice, str(r.restyle), JSON.stringify(r.alternatives)]
 	var values := options(second)
 	if not values.is_empty():
 		code += "%s.tailor(%s)\n" % [variable, JSON.stringify(values, "", true, true)]

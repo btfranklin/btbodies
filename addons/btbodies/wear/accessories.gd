@@ -1,5 +1,6 @@
 extends Node3D
 ## Independent footwear and headwear. All transforms are local to the +Z figure.
+const Headwear := preload("headwear.gd")
 const Last := preload("last.gd")
 const SURFACE := preload("accessories.gdshader")
 const Motion := preload("../motion.gd")
@@ -57,7 +58,7 @@ func apply(pose: Dictionary, level: int, head: Node3D, shoes: String, hat: bool,
 			fit_foot(item, pose.sides[i])
 	last_error = ""
 	crown.visible = hat and is_instance_valid(head) and fit_hat(head)
-	if crown.visible:
+	if crown.visible and not crown.get_child_count():
 		var block := Last.pattern("hat", level)
 		if crown.mesh != block:
 			crown.mesh = block
@@ -120,6 +121,17 @@ func fit_hat(head: Node3D) -> bool:
 			if head is MeshInstance3D and head.mesh:
 				var span: Vector3 = head.mesh.get_aabb().size
 				_size = Vector2(clampf(span.x * .4, .104, .113), clampf(span.z * .54, .121, .129))
+	if crown.get_child_count():
+		crown.transform = head.transform * mount
+		return true
 	var scale := _size / HAT
 	crown.transform = head.transform * mount.scaled_local(Vector3(scale.x, 1., scale.y))
 	return true
+
+
+func fit_layers(head: Node3D, result: Dictionary):
+	for layer in crown.get_children():
+		layer.free()
+	crown.mesh = null
+	if result:
+		Headwear.build(crown, head.call("get_head_fit"), result)

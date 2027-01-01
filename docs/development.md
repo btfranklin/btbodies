@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c3405a27af928556e2d41c888f5f47c42885abac.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/caea76b2e83a614882d5e34ee5715e6f9c7b91b8.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with distance-aware hair](https://github.com/btfranklin/btfaces/commit/c3405a27af928556e2d41c888f5f47c42885abac)
+[revision with headwear fitting](https://github.com/btfranklin/btfaces/commit/caea76b2e83a614882d5e34ee5715e6f9c7b91b8)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs portraits from age 6,
-`hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+`fit_headwear()`, `hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
 Setup reports when the installed files
 differ from the workshop revision. To use the workshop revision, keep a
 backup of `addons/btfaces` outside the project and rerun
@@ -688,3 +688,33 @@ same clothed person with long hair from four directions.
 godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/hats.gd -- "$out/hat"
 godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/hats.gd -- "$out/dressed" --long
 ```
+
+## Headwear review
+
+Use the same [cast driver](../tools/headwear_cast.gd) and
+[fixed cuts](../tools/headwear_cases.gd) in both checkouts. Set
+`before` and `after` to the corresponding BTFaces capture directories.
+Run the first command in the earlier BTBodies checkout with those two
+drivers copied in. Run the others in the candidate.
+
+```sh
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/headwear_cast.gd -- "$before/hats" 0 1 --reference
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/headwear_cast.gd -- "$after/hats" 0 2
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/headwear_cast.gd -- "$after/hats" 1 2
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/headwear_cast.gd -- "$after/orbit" --orbit
+godot --headless --script tools/measure_headwear.gd -- "$after"
+```
+
+For an individual diagnostic, choose a new output directory. Append
+`--style dust_cover` to the candidate orbit command to isolate the
+cover, including matching relaxed and open jaw profiles. On a cast run
+use `0 1 --style dust_cover --only 3 11` to isolate two people. Keep
+partial runs separate from the full capture.
+
+Each cast process writes one CSV. The last two numbers are the
+zero-based shard and shard count. Compare the free mesh and restored
+pixels for every outfit. The [measurement driver](../tools/measure_headwear.gd)
+records each decision, limiting section, room in millimetres, allowed
+contact and aperture samples. Stacks have a row per successful layer.
+The values describe the contact model. Check finished trim and cloth
+in the [rendered review](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#headwear-comparisons).

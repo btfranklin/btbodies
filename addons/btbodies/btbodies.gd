@@ -5,6 +5,7 @@ const Activity := preload("activity.gd")
 const Condition := preload("condition.gd")
 const Body := preload("body.gd")
 const HeadAttachment := Body.HeadAttachment
+const Headwear := preload("wear/headwear.gd")
 const Outfit := Body.Outfit
 const Structure := Body.Structure
 const Motion := preload("motion.gd")

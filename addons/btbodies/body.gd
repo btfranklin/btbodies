@@ -66,6 +66,9 @@ var _attachment: HeadAttachment
 const Wardrobe := preload("wear/wardrobe.gd")
 const Outfit := Wardrobe.Outfit
 var wardrobe: Wardrobe
+const Headwear := preload("wear/headwear.gd")
+var _choice := {}
+var _arrangement := {}
 var outfit: Dictionary
 var tailoring: Dictionary:
 	get:
@@ -91,6 +94,11 @@ func _init(motion: Motion, form: Figure.Form, cache := Cache.new()):
 	outfit = Outfit.recipe("base", rig.identity)
 	figure.rotation.y = PI
 	add_child(figure)
+	if form != figure.form and _arrangement and get_head():
+		if form == Figure.Form.HUMAN:
+			get_head().call("fit_headwear", _arrangement.patterns, _arrangement.restyle)
+		elif figure.form == Figure.Form.HUMAN:
+			get_head().call("fit_headwear", [])
 	figure.form = form
 	figure.identity = rig.identity
 	figure.machine = Structure.resolve(rig.seed, {})
@@ -273,6 +281,8 @@ func apply_condition(prepared: Dictionary) -> bool:
 			fit.clothes = null
 			figure.add_child(wardrobe)
 			wardrobe.configure(fit.skin.material, outfit, cutaway)
+			if _arrangement:
+				wardrobe.accessories.fit_layers(get_head(), _arrangement)
 		if human:
 			human.free()
 			human = fit.skin
@@ -428,13 +438,53 @@ func equip(slot: String, value: Variant) -> bool:
 	return _wear(Outfit.change(outfit, slot, value))
 
 
-func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null) -> bool:
+func get_headwear() -> Dictionary:
+	return _arrangement.duplicate(true)
+
+
+func equip_headwear(choice: String, restyle := false, alternatives := []) -> Dictionary:
+	if not get_head() or figure.form != Figure.Form.HUMAN:
+		return Headwear.refused("Fit headwear on an attached human head.")
+	var request := {"choice": choice, "restyle": restyle, "alternatives": alternatives.duplicate()}
+	var plan := _plan_hat(get_head(), request)
+	if plan.get("decision") == "incompatible":
+		last_error = plan.reason
+		return plan
+	if not _wear(Outfit.change(outfit, "hat", choice != "none"), false, null, request, plan):
+		return Headwear.refused("The outfit could not be fitted.")
+	return plan.duplicate(true)
+
+
+func _plan_hat(head: Node3D, request: Dictionary) -> Dictionary:
+	if request.is_empty():
+		if not Headwear.supports(head):
+			return {}
+		# A recipe's plain hat follows the measured band where available.
+		return Headwear.plan(head, "desert_hat", true)
+	return Headwear.plan(head, request.choice, request.restyle, request.alternatives)
+
+
+func _apply_hat(head: Node3D, plan: Dictionary):
+	if _arrangement or plan:
+		_arrangement = plan if plan.get("choice", "none") != "none" else {}
+		if Headwear.supports(head):
+			head.call("fit_headwear", plan.get("patterns", []), plan.get("restyle", false))
+		wardrobe.accessories.fit_layers(head, _arrangement)
+
+
+func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null, request := {}, plan := {}) -> bool:
 	if items.is_empty() or figure.form != Figure.Form.HUMAN:
 		return false
+	var changing: bool = reset or items.hat != outfit.hat or not request.is_empty()
 	if items.hat and get_head():
 		last_error = Wardrobe.Accessories.hat_error(get_head())
 		if not last_error.is_empty():
 			return false
+		if changing and plan.is_empty():
+			plan = _plan_hat(get_head(), request)
+			if plan.get("decision") == "incompatible":
+				last_error = plan.reason
+				return false
 	if not wardrobe or (source and not wardrobe.identity.equals(source)):
 		var fitted := Wardrobe.new(rig, human.data.sections, source)
 		if not fitted.fit(items, {}, reset):
@@ -447,6 +497,10 @@ func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null) -> b
 	elif not wardrobe.fit(items, {}, reset):
 		return false
 	outfit = items
+	if changing:
+		_choice = request if items.hat else {}
+		_apply_hat(get_head(), plan)
+		last_error = ""
 	wardrobe.configure(human.material, outfit, cutaway)
 	_refresh()
 	return true
@@ -462,6 +516,11 @@ func set_form(form: Figure.Form) -> void:
 	if form not in Figure.Form.values():
 		return
 	var reapply := _machine_plan and (figure.form == Figure.Form.ROBOT or form == Figure.Form.ROBOT)
+	if form != figure.form and _arrangement and get_head():
+		if form == Figure.Form.HUMAN:
+			get_head().call("fit_headwear", _arrangement.patterns, _arrangement.restyle)
+		elif figure.form == Figure.Form.HUMAN:
+			get_head().call("fit_headwear", [])
 	figure.form = form
 	_history = false
 	if reapply and activity:
@@ -482,10 +541,16 @@ func attach_head(head: Node3D, size := 1.) -> bool:
 		last_error = Wardrobe.Accessories.hat_error(head)
 		if not last_error.is_empty():
 			return false
+	var plan := _plan_hat(head, _choice) if outfit.hat and figure.form == Figure.Form.HUMAN else {}
+	if plan.get("decision") == "incompatible":
+		last_error = plan.reason
+		return false
 	_attachment = HeadAttachment.create(head, size)
 	if not _attachment:
 		return false
 	figure.add_child(head)
+	if plan:
+		_apply_hat(head, plan)
 	if head.has_signal("fittings_changed"):
 		head.connect("fittings_changed", _refit_hat)
 	_refresh()
@@ -506,6 +571,8 @@ func detach_head() -> Node3D:
 	if head:
 		if head.has_signal("fittings_changed") and head.is_connected("fittings_changed", _refit_hat):
 			head.disconnect("fittings_changed", _refit_hat)
+		if _arrangement:
+			_apply_hat(head, {})
 		figure.remove_child(head)
 		_attachment.release()
 		if wardrobe:

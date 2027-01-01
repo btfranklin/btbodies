@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
 # The head generators are in BTFaces source ahead of its first release.
-REVISION = "c3405a27af928556e2d41c888f5f47c42885abac"
+REVISION = "caea76b2e83a614882d5e34ee5715e6f9c7b91b8"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "92995c81b05ea29072fbf7c91572c66d2e723fcd813a4115ef63d91004d5837c"
+FACES_SHA256 = "c56c608591216435c1d6c2df28956abae47c9650444821e4ae31ee4f7536d2e1"
 
 
 def addon_digest(folder):
@@ -41,11 +41,12 @@ def install(name, script, url, archive):
                 or "const Hairstyles " not in source
                 or not portrait.is_file()
                 or "func hair_cost(" not in portrait.read_text()
+                or "func fit_headwear(" not in portrait.read_text()
                 or not age
                 or float(age[1]) > 6
             ):
                 raise SystemExit(
-                    "The workshop needs BTFaces with hair detail costs, portraits from age 6 and articulated heads. "
+                    "The workshop needs BTFaces with headwear fitting, portraits from age 6 and articulated heads. "
                     "Move addons/btfaces outside the project and rerun setup to install it."
                 )
             if addon_digest(target) != FACES_SHA256:

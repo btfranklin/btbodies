@@ -45,6 +45,16 @@ func run():
 		app.outfits.equip(layer, true)
 	app.outfits.equip("outer", "coat")
 	app.outfits.change("leather", "fabric")
+	app.outfits.select_tab(2)
+	var fitting = app.outfits.fitting
+	fitting.try_choice(BTBodies.Headwear.STYLES.find("braid_wrap"))
+	assert(fitting.request.choice == "braid_wrap")
+	fitting.sections.button_pressed = true
+	fitting.display()
+	assert(app.bodies[0].get_head().has_node("HatAnchor/Sections"))
+	fitting.hair.button_pressed = true
+	fitting.display()
+	assert(not app.bodies[0].get_head().get_node("scalp").visible)
 	app.outfits.motion.set_pressed_no_signal(false)
 	app.outfits.toggle_motion()
 	app.close_editor()
@@ -102,6 +112,12 @@ func run():
 	app.zoom = 1.7
 	app.scrub(.35)
 	app.refresh()
+	assert(person.get_headwear().choice == "braid_wrap")
+	var impossible := saved.duplicate(true)
+	impossible.head.hair_style = "high_tail"
+	impossible.headwear = {"choice":"helmet", "restyle":false, "alternatives":[]}
+	assert("tie" in app.restore_preset(impossible))
+	assert(app.capture_preset() == saved and person.get_head() == portrait)
 	var short := saved.duplicate(true)
 	short.head.hair_length = .02
 	assert("Increase" in app.restore_preset(short))

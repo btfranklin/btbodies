@@ -139,8 +139,8 @@ edits for every form. **Apply to head** commits the draft to the preview.
   and turn the body to see the ties. Hair too short for the cut blocks
   **Apply to head**. Set length explicitly to carry it to another identity.
   A saved preset keeps the cut, numeric edits and layer switches. Reset
-  the hair style field for automatic selection. Try the field hat with a
-  close crop. Tall styles can still cross the crown.
+  the hair style field for automatic selection. Try a high tail in
+  [Headwear](#headwear) to compare an open cap and a helmet.
 - For **Human**, edit face shape, features, hair, facial hair, grooming
   layers and portrait detail. Edit age once in **Proportions** for both
   body and face. In **Aging**, set onset and duration in years, then
@@ -525,3 +525,25 @@ follow it around the handle. From the side, follow the taper from the
 upper calf to the ankle as the heel lifts. The detachable portrait overlaps
 the collar. See [cast review](development.md#review-the-cast) for close-ups
 of the shoulder, hands and feet through their full range.
+
+## Headwear
+
+Open **Outfits** and select **Headwear**. The camera follows the head.
+Choose a hairstyle on the left and a pattern on the right. Choosing a
+cut here supplies at least the required length. Use **Head settings**
+for precise length and density. Drag to orbit or use **Orbit 45°**.
+Zoom with the wheel. Switch **Sections** on to compare amber head rings
+with green interior sections. Use **Hide hair** and the layer menu to
+isolate the inside and outside of a stack. Close the tab for normal play.
+
+Try **High tail** with **Cap**, then select **Helmet** with **Allow restyle**
+off. A refusal leaves the cap in place. Turn restyling on and select
+the helmet again. The message explains the lowered tie. Alternatively,
+choose an approved second pattern in the lower left menu before trying
+the helmet. **None** restores free hair. The neck scarf is independent.
+
+Presets save the requested pattern, restyling permission and ordered
+alternatives. Loading reconstructs the fit from the person and haircut.
+Conflicting edits leave the current character intact. **Reset all**
+returns to the selected recipe. Section lines, temporary hair visibility
+and layer isolation are workshop inspection aids.
