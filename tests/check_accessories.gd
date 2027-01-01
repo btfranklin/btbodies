@@ -1,6 +1,6 @@
 extends SceneTree
 ## Exercise the actual blocks and fitted frames, without a portrait dependency.
-const Accessories := preload("res://addons/btbodies/wear/accessories.gd")
+const Accessories := preload("res://addons/bthumanoids/wear/accessories.gd")
 const Last := Accessories.Last
 const Route := preload("res://examples/route.gd")
 
@@ -39,8 +39,8 @@ func _initialize():
 	for kind in ["shoes", "boots"]:
 		for level in range(1, 4):
 			tread(Last.pattern(kind, level))
-	for build in BTBodies.Motion.TYPES.size():
-		var rig := BTBodies.Motion.new(person, build)
+	for build in BTHumanoids.Motion.TYPES.size():
+		var rig := BTHumanoids.Motion.new(person, build)
 		var gear := Accessories.new(rig)
 		var pose := rig.stand()
 		var head := Node3D.new()
@@ -52,7 +52,7 @@ func _initialize():
 		var route := Route.build(rig)
 		for frame in 90:
 			pose = rig.walk(frame / 30.) if frame < 30 else route.sample(route.duration * (frame - 30) / 60.)
-			head.transform = BTBodies.Body.HeadAttachment.eyes(pose, 1.)
+			head.transform = BTHumanoids.Body.HeadAttachment.eyes(pose, 1.)
 			gear.apply(pose, 1 + frame % 3, head, "boots" if frame % 2 else "shoes", true, Color.BROWN, Color.TAN)
 			assert(gear.crown.visible)
 			assert(gear.crown.position.distance_to(head.transform * anchor.position) < .00001)

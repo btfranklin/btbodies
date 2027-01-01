@@ -1,8 +1,8 @@
 extends SceneTree
-const Structure := BTBodies.Structure
+const Structure := BTHumanoids.Structure
 const Route := preload("res://examples/route.gd")
 const WORLD := 2857927792
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var lost := []
 
 
@@ -15,7 +15,7 @@ func run():
 	parent.transform = Transform3D(Basis(Vector3.UP, .91), Vector3(-1., .1, 7.))
 	root.add_child(parent)
 	var seed := Seedpath.create(WORLD).child("person", "port/11")
-	var body := generator.generate(seed, BTBodies.Form.ROBOT)
+	var body := generator.generate_body(seed, BTHumanoids.Form.ROBOT)
 	parent.add_child(body)
 	body.set_process(false)
 	body.position = Vector3(1., 0., 2.)
@@ -31,7 +31,7 @@ func run():
 	quit()
 
 
-func choices(body: BTBodies.Body):
+func choices(body: BTHumanoids.Body):
 	var initial := body.machine
 	assert(initial.is_read_only())
 	for request in [{"frame":"linkage", "drive":"hub"}, {"hip":"fork"}, {"foot":3}, {"spare":"cap"}]:
@@ -56,7 +56,7 @@ func choices(body: BTBodies.Body):
 		print(frame, " produced ", designs.size(), " structural choices in 256 identities")
 	# A second body uses the same immutable meshes and its own choices.
 	for i in 12:
-		var other := generator.generate(body.rig.identity, BTBodies.Form.ROBOT)
+		var other := generator.generate_body(body.rig.identity, BTHumanoids.Form.ROBOT)
 		assert(other.configure_machine({"frame":Structure.FAMILIES.keys()[i%3]}))
 		assert(other.set_limb("left_arm", "skeletal", "missing_hand"))
 		assert(other.walk() and not other.lift())
@@ -64,8 +64,8 @@ func choices(body: BTBodies.Body):
 		other.free()
 
 
-func finishes(body: BTBodies.Body):
-	var other := generator.generate(body.rig.identity, BTBodies.Form.ROBOT)
+func finishes(body: BTHumanoids.Body):
+	var other := generator.generate_body(body.rig.identity, BTHumanoids.Form.ROBOT)
 	var coating := body.figure.finish
 	for channel in ["enamel", "indicator", "trim"]:
 		var pigment: Vector3 = coating.get_shader_parameter(channel)
@@ -75,7 +75,7 @@ func finishes(body: BTBodies.Body):
 			assert(body.configure_machine({"chest":chest}))
 			assert(other.configure_machine({"chest":chest}))
 			var previous := 0
-			for level in [BTBodies.Detail.FAR, BTBodies.Detail.MEDIUM, BTBodies.Detail.CLOSE]:
+			for level in [BTHumanoids.Detail.FAR, BTHumanoids.Detail.MEDIUM, BTHumanoids.Detail.CLOSE]:
 				assert(body.set_detail(level) and other.set_detail(level))
 				var triangles := 0
 				var found := false
@@ -88,18 +88,18 @@ func finishes(body: BTBodies.Body):
 						triangles += node.mesh.surface_get_array_index_len(0) / 3
 				assert(found and triangles > previous)
 				previous = triangles
-	body.set_form(BTBodies.Form.SKELETON)
+	body.set_form(BTHumanoids.Form.SKELETON)
 	for i in body.figure.cursor:
 		var node: MeshInstance3D = body.figure.pool[i]
 		assert(node.get_active_material(0) is StandardMaterial3D)
-	body.set_form(BTBodies.Form.ROBOT)
+	body.set_form(BTHumanoids.Form.ROBOT)
 	assert(body.configure_machine({}) and body.figure.finish == coating)
 	other.free()
 
 
 
-func contacts(body: BTBodies.Body):
-	var reference := generator.generate(body.rig.identity, BTBodies.Form.GUIDES)
+func contacts(body: BTHumanoids.Body):
+	var reference := generator.generate_body(body.rig.identity, BTHumanoids.Form.GUIDES)
 	for family in Structure.FAMILIES:
 		assert(body.configure_machine({"frame":family}))
 		for lifting in [false,true]:
@@ -125,7 +125,7 @@ func contacts(body: BTBodies.Body):
 	reference.free()
 
 
-func damage(body: BTBodies.Body):
+func damage(body: BTHumanoids.Body):
 	assert(not body.set_limb("back", "human") and body.limb_frame("back") == null)
 	assert(not body.set_limb("left_arm","native","missing_foot"))
 	assert(not body.set_limb("right_leg","spare"))
@@ -176,19 +176,19 @@ func damage(body: BTBodies.Body):
 	assert(lost.is_empty())
 
 
-func attachments(body: BTBodies.Body):
-	body.set_form(BTBodies.Form.HUMAN)
+func attachments(body: BTHumanoids.Body):
+	body.set_form(BTHumanoids.Form.HUMAN)
 	assert(body.walk() and body.dress("coat"))
 	var mount: Transform3D = body.equipment_frame("pack")
 	assert(body.set_limb("right_leg","mechanical") and body.set_limb("left_arm","skeletal"))
-	for level in [BTBodies.Detail.FAR,BTBodies.Detail.MEDIUM,BTBodies.Detail.CLOSE]:
+	for level in [BTHumanoids.Detail.FAR,BTHumanoids.Detail.MEDIUM,BTHumanoids.Detail.CLOSE]:
 		assert(body.set_detail(level))
 		assert(mount.is_equal_approx(body.equipment_frame("pack")))
 		assert(body.human.material.get_shader_parameter("coverage") == Vector4(2.,0.,0.,2.))
 		assert(not body.wardrobe.accessories.feet[0].visible)
 		assert(body.figure.actuators.size() == 1)
-		assert(body.figure.actuators[0].has("cable") == (level != BTBodies.Detail.FAR))
-	body.set_form(BTBodies.Form.ROBOT)
+		assert(body.figure.actuators[0].has("cable") == (level != BTHumanoids.Detail.FAR))
+	body.set_form(BTHumanoids.Form.ROBOT)
 	assert(body.set_limb("right_arm", "human"))
 	assert(body.figure.human_coverage() == Vector4(2.,0.,0.,0.) and not body.wardrobe.visible)
 	assert(body.set_limb("right_arm","human","missing_hand"))
@@ -207,14 +207,14 @@ func attachments(body: BTBodies.Body):
 			var t := route.duration*j/40.
 			body.seek_time(t)
 			assert(head.sample_at(t))
-			var expected := BTBodies.HeadAttachment.eyes(body.pose, body.rig.height/1.74)
+			var expected := BTHumanoids.HeadAttachment.eyes(body.pose, body.rig.height/1.74)
 			assert(head.transform.origin.is_equal_approx(expected.origin))
 			assert(head.rig.get_bone_pose(1).is_finite())
 		assert(body.detach_head() == head)
 		head.free()
 
 
-func machines(body: BTBodies.Body):
+func machines(body: BTHumanoids.Body):
 	var seed := body.rig.seed
 	for purpose in Structure.PURPOSES:
 		var request := {"purpose": purpose}
@@ -244,7 +244,7 @@ func machines(body: BTBodies.Body):
 				assert(rad_to_deg(g.angle) <= limits.travel_deg)
 				assert(g.has("secondary") == parts.redundant)
 			for j in 2:
-				var grip: Vector3 = pose.box + BTBodies.Motion.Grip.center(j * 2. - 1., body.rig.height / 1.74)
+				var grip: Vector3 = pose.box + BTHumanoids.Motion.Grip.center(j * 2. - 1., body.rig.height / 1.74)
 				assert(grip.distance_to(pose.sides[j].hand) < .00001)
 			assert(body.seek(body.phase) and body.pose == pose)
 		assert(body.seek_motion(.2))

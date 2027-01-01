@@ -1,5 +1,5 @@
 extends SceneTree
-const Patterns := preload("res://addons/btbodies/wear/patterns.gd")
+const Patterns := preload("res://addons/bthumanoids/wear/patterns.gd")
 const Limits := preload("profile_limits.gd")
 
 
@@ -21,14 +21,14 @@ func check_seams(draft: Patterns):
 
 
 func run():
-	var factory := BTBodies.new()
+	var factory := BTHumanoids.new()
 	var world := Seedpath.create(2857927792)
 	var reference := {}
 	for build in 6:
 		var person := world.child("person", "port/%02d" % build)
 		var high := build % 2 == 1
-		var pelvis := BTBodies.Pelvis.FEMALE if high else BTBodies.Pelvis.MALE
-		var body := factory.generate(person, BTBodies.Form.HUMAN, build, pelvis, Limits.sample(1. if high else -1.))
+		var pelvis := BTHumanoids.Pelvis.FEMALE if high else BTHumanoids.Pelvis.MALE
+		var body := factory.generate_body(person, BTHumanoids.Form.HUMAN, build, pelvis, Limits.sample(1. if high else -1.))
 		root.add_child(body)
 		for recipe in ["fitted", "jacket", "coat"]:
 			assert(body.dress(recipe))

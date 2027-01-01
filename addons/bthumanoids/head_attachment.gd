@@ -1,5 +1,5 @@
 extends RefCounted
-## Places a Godot head under a parent in BTBodies pose space (+Z forward).
+## Places a Godot head under a parent in BTHumanoids pose space (+Z forward).
 ## The optional HeadAnchor marker locates the eyes and facing in the model.
 const RADII := Vector2(.054, .050)
 const EYES := Vector3(0., .018, .065)

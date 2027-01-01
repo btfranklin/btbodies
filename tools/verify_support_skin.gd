@@ -1,9 +1,9 @@
 extends "verify_skin.gd"
 ## Read back deformed skin and footwear, then sample the actual rigid foot meshes.
-const Steps := preload("res://addons/btbodies/steps.gd")
-const Machine := preload("res://addons/btbodies/machine.gd")
-const Extremities := preload("res://addons/btbodies/extremities.gd")
-const Shoes := preload("res://addons/btbodies/wear/accessories.gd")
+const Steps := preload("res://addons/bthumanoids/steps.gd")
+const Machine := preload("res://addons/bthumanoids/machine.gd")
+const Extremities := preload("res://addons/bthumanoids/extremities.gd")
+const Shoes := preload("res://addons/bthumanoids/wear/accessories.gd")
 const SHOE_PROBE := preload("read_shoe.gdshader")
 const LABELS := ["close", "medium", "far"]
 const PITCHES := [-.53, -.17, 0., .22]
@@ -110,11 +110,11 @@ func run():
 		quit(1)
 		return
 	configure()
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for i in 6:
 		var id := "port/%02d" % i
 		var person := Seedpath.create(2857927792).child("person", id)
-		var body := generator.generate(person, BTBodies.Form.HUMAN, i, 1 + i % 2)
+		var body := generator.generate_body(person, BTHumanoids.Form.HUMAN, i, 1 + i % 2)
 		var reader := body.human
 		var rig := body.rig
 		var shoes := Shoes.new(rig)

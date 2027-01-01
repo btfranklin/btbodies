@@ -2,7 +2,7 @@ name: Review the workshop
 on:
     push:
         branches: [main]
-        paths: ["tools/capture.gd", "examples/**", ".github/workflows/review.yml", "addons/btbodies/**"]
+        paths: ["tools/capture.gd", "examples/**", ".github/workflows/review.yml", "addons/bthumanoids/**"]
 permissions:
     contents: read
 jobs:

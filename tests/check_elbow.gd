@@ -1,6 +1,6 @@
 extends SceneTree
-const Arm = preload("res://addons/btbodies/human/elbow.gd")
-const Motion = preload("res://addons/btbodies/motion.gd")
+const Arm = preload("res://addons/bthumanoids/human/elbow.gd")
+const Motion = preload("res://addons/bthumanoids/motion.gd")
 
 
 func section(points: PackedVector3Array) -> float:

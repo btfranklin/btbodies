@@ -1,6 +1,6 @@
 extends RefCounted
 ## Capped volume of six consecutive joint strips, in cubic millimetres.
-const Model := BTBodies.Body.Human.Binding.Model
+const Model := BTHumanoids.Body.Human.Binding.Model
 
 
 static func measure(points: PackedVector3Array, hinge: int) -> float:

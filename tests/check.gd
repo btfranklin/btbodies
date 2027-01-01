@@ -1,5 +1,5 @@
 extends SceneTree
-const Motion = preload("res://addons/btbodies/motion.gd")
+const Motion = preload("res://addons/bthumanoids/motion.gd")
 
 
 func _initialize():

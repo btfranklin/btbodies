@@ -1,8 +1,8 @@
 extends SceneTree
 ## Sample the full cast in route space, independently of rendering cadence.
 const Route := preload("res://examples/route.gd")
-const Activity := BTBodies.Activity
-const Grip := BTBodies.Motion.Grip
+const Activity := BTHumanoids.Activity
+const Grip := BTHumanoids.Motion.Grip
 const WORLD := 2857927792
 const JOINTS := ["hip", "knee", "ankle", "heel", "toe", "shoulder", "elbow", "wrist"]
 const BOUNDARY := .002
@@ -46,7 +46,7 @@ func boundary(plan: Activity, t: float):
 		maximum(kind + "_boundary_step_mm", 1000. * maxf(at[k].distance_to(before[k]), at[k].distance_to(after[k])), k)
 
 
-func review(rig: BTBodies.Motion, plan: Activity):
+func review(rig: BTHumanoids.Motion, plan: Activity):
 	var active := [{}, {}]
 	var flights := 0
 	var flight_height := 0.
@@ -135,10 +135,10 @@ func _initialize():
 	if args.size() > 1:
 		hz = maxi(24, args[1].to_int())
 	report.hz = hz
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for i in 25:
 		identity = "port/%02d" % i
-		var body := generator.generate(Seedpath.create(WORLD).child("person", identity), BTBodies.Form.GUIDES)
+		var body := generator.generate_body(Seedpath.create(WORLD).child("person", identity), BTHumanoids.Form.GUIDES)
 		review(body.rig, Route.build(body.rig))
 		body.free()
 	var output := FileAccess.open(args[0], FileAccess.WRITE)

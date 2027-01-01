@@ -1,4 +1,8 @@
-# BTBodies design and implementation plan
+# BTHumanoids design and implementation plan
+
+This historical plan predates the required BTFaces runtime dependency.
+See [resolved identities](../addons/bthumanoids/README.md#resolved-identities)
+for current generation and installation.
 
 **Status — implemented.** [Human anatomy](../spec/BEHAVIOR.md#full-body-surface),
 [runtime skinning](../spec/BEHAVIOR.md#runtime-skinning),
@@ -8,7 +12,7 @@
 [mechanical and skeletal refinement](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies)
 are complete. This page preserves the original implementation brief and
 acceptance criteria. The [generation contract](../spec/BEHAVIOR.md) and
-[add-on guide](../addons/btbodies/README.md) describe what ships today.
+[add-on guide](../addons/bthumanoids/README.md) describe what ships today.
 
 The goal is a reusable Godot character library. A developer should be able
 to generate a recognizable person, dress them, put a case in their hands,
@@ -19,10 +23,10 @@ reveal convincing joints and contact. A distant crowd should be affordable.
 ## Goal prompt
 
 This prompt is historical. For current [review instructions](development.md#review-the-cast)
-start in the development guide. The [next five tranches](BTBODIES_EVOLUTION.md)
+start in the development guide. The [next five tranches](BTHUMANOIDS_EVOLUTION.md)
 have their own proposal.
 
-> Implement all six tranches of BTBodies `docs/BTBODIES_DESIGN.md` in order.
+> Implement all six tranches of BTHumanoids `docs/BTHUMANOIDS_DESIGN.md` in order.
 > Work directly on `main`. Own the library, workshop, examples, tests, docs,
 > measurements and visual review. Capture the starting baseline before
 > changing the generator. For each tranche, implement its full scope, run
@@ -32,7 +36,7 @@ have their own proposal.
 > Commit and push each tested tranche to `main` separately, verify GitHub
 > checks, and share the commit, findings and downloadable comparisons before
 > advancing. Resume at the first unfinished tranche. Finish with a review of
-> the starting baseline and all six accepted stages. Keep BTBodies usable
+> the starting baseline and all six accepted stages. Keep BTHumanoids usable
 > without BTFaces. Do not publish a release or change a game in this Goal.
 
 | Order | Tranche | Evidence needed to advance |
@@ -50,11 +54,11 @@ establish that a moving joint works.
 
 ## Starting point
 
-At [the planning revision](https://github.com/btfranklin/btbodies/commit/85cdc3acc9245e8982f47c91d978c9b996f30182),
-the [public generator](../addons/btbodies/btbodies.gd) creates a joint
-guide, skeleton or robot. The [motion solver](../addons/btbodies/motion.gd)
+At [the planning revision](https://github.com/btfranklin/bthumanoids/commit/85cdc3acc9245e8982f47c91d978c9b996f30182),
+the [public generator](../addons/bthumanoids/bthumanoids.gd) creates a joint
+guide, skeleton or robot. The [motion solver](../addons/bthumanoids/motion.gd)
 supports a two-step walking cycle and a four-second case lift. The workshop
-adds a [human surface](../addons/btbodies/human/body.gd) evaluated on the CPU.
+adds a [human surface](../addons/bthumanoids/human/body.gd) evaluated on the CPU.
 It samples the joint studies at reduced resolution. The shirt and shorts
 are vertex colors. The fingers and toes are separate patches.
 
@@ -71,7 +75,7 @@ concerns the body below the head.
   licenses and credits. Use original geometry and redistributable inputs.
 - Keep Seedpath as the only required external runtime library. The workshop
   can use BTFaces. A clean exported game must support a bare neck and
-  caller-supplied heads. Follow [attachment ownership](../addons/btbodies/README.md#head-attachments),
+  caller-supplied heads. Follow [attachment ownership](../addons/bthumanoids/README.md#head-attachments),
   including detach, reuse, size and optional neck fitting.
 - Generate a person once from `Seedpath.create(world).child("person", id)`.
   Keep `rig.identity` for other libraries. Name new streams below `body`
@@ -173,8 +177,8 @@ and the bottom of a squat. Establish the cost of that quality.
 
 ### Implementation
 
-1. Measure the current [body assembly](../addons/btbodies/human/body.gd) and
-   [skin updates](../addons/btbodies/human/skin.gd) before changing them. Record
+1. Measure the current [body assembly](../addons/bthumanoids/human/body.gd) and
+   [skin updates](../addons/bthumanoids/human/skin.gd) before changing them. Record
    vertex and triangle counts by region, generation time, per-frame pose,
    deformation, normal calculation and upload costs. Repeat on the finished
    surface using the [performance protocol](#performance-protocol).
@@ -287,7 +291,7 @@ a hardware frame rate.
    stable bounds, offscreen behavior and clean camera removal. Preserve the
    pose, clock, grip, sole, collar and equipment frames through a switch.
    Coordinate head and body detail without forcing both to switch together.
-5. Add `BTBodies.Form.HUMAN` to the [public generator](../addons/btbodies/btbodies.gd).
+5. Add `BTHumanoids.Form.HUMAN` to the [public generator](../addons/bthumanoids/bthumanoids.gd).
    Support generated and explicit builds, pelvis options, an independent
    skin tone, head attachment, form switching and the existing motion calls.
    Expose detail selection and inspection. Move reusable code under the
@@ -569,7 +573,7 @@ task performed by the human, skeleton and machine with animated heads.
    Test geometry and motion numerically where possible. Avoid tests whose
    only purpose is to assert that an old implementation has disappeared.
 3. Update the [generation contract](../spec/BEHAVIOR.md), self-contained
-   [add-on guide](../addons/btbodies/README.md), [workshop guide](workshop.md),
+   [add-on guide](../addons/bthumanoids/README.md), [workshop guide](workshop.md),
    [development guide](development.md) and [index](README.md) as affected.
    Move delivered behavior out of [future work](future.md). Update the
    status at the top of this plan and link each completed row to its

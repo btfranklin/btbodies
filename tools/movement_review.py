@@ -40,7 +40,7 @@ def pair_sheet(root, action):
     board = Image.new("RGB", (2 * margin + 5 * tile_width + 4 * gutter,
                               heading + 5 * tile_height + 4 * gutter + margin), INK)
     draw = ImageDraw.Draw(board)
-    draw.text((margin, 17), f"BTBodies  /  {action.capitalize()} · All 25 identities",
+    draw.text((margin, 17), f"BTHumanoids  /  {action.capitalize()} · All 25 identities",
               fill=WHITE, font=font(24))
     draw.text((margin, 51), "Left in each pair: accepted baseline   •   Right: movement profile",
               fill=SUBTLE, font=font(15))
@@ -65,7 +65,7 @@ def pair_sheet(root, action):
 
 
 def write_movie(target, input_options, pixels=None):
-    with tempfile.TemporaryDirectory(prefix="btbodies-review-") as folder:
+    with tempfile.TemporaryDirectory(prefix="bthumanoids-review-") as folder:
         working = Path(folder) / target.name
         subprocess.run([
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *input_options,
@@ -252,9 +252,9 @@ def index_page(root):
     (root / "index.html").write_text(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BTBodies movement personalities</title>
+<title>BTHumanoids movement personalities</title>
 <style>{STYLE}</style></head><body>
-<div class="eyebrow">BTBodies movement review</div>
+<div class="eyebrow">BTHumanoids movement review</div>
 <h1>Movement personalities</h1>
 <p>Compare how the same person idles, starts, walks, turns and handles a case with different movement traits.
 The silhouette pass hides surface detail. The camera follows each actor to keep the rig in its cell.

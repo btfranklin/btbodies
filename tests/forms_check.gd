@@ -1,6 +1,6 @@
 extends SceneTree
-const Motion := preload("res://addons/btbodies/motion.gd")
-const Figure := preload("res://addons/btbodies/anatomy.gd")
+const Motion := preload("res://addons/bthumanoids/motion.gd")
+const Figure := preload("res://addons/bthumanoids/anatomy.gd")
 
 
 # The shoulder pieces share a pivot. Measure the blade and anchor relative

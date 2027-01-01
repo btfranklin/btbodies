@@ -1,8 +1,8 @@
 extends SceneTree
 ## Follow a condition timeline in the workshop and restore it in a fresh scene.
 const Workshop := preload("res://examples/workshop/main.tscn")
-const HUMAN := BTBodies.Form.HUMAN
-const ROBOT := BTBodies.Form.ROBOT
+const HUMAN := BTHumanoids.Form.HUMAN
+const ROBOT := BTHumanoids.Form.ROBOT
 var path := "user://test-condition-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 
@@ -39,7 +39,7 @@ func run():
 	assert(example.reload() == OK)
 	var consumer: Node3D = example.new()
 	root.add_child(consumer)
-	var copy: BTBodies.Body = consumer.get_child(0)
+	var copy: BTHumanoids.Body = consumer.get_child(0)
 	assert(copy.condition == app.condition_actor().condition)
 	assert(copy.machine == app.condition_actor().machine)
 	consumer.free()
@@ -54,7 +54,7 @@ func check_people(app):
 	app.apply_overrides({"age_years": 43., "muscle": .2})
 	app.apply_head({"hair_style": "swept", "beard_style": "clean", "face_detail": "Medium"})
 	app.open_outfits()
-	app.outfits.select_recipe(BTBodies.Outfit.RECIPES.find("coat"))
+	app.outfits.select_recipe(BTHumanoids.Outfit.RECIPES.find("coat"))
 	app.outfits.equip("hat", false)
 	app.close_editor()
 	var base: Dictionary = app.capture_preset()

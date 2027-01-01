@@ -4,7 +4,7 @@ extends "measure_route.gd"
 const Course := preload("res://examples/gangway/course.gd")
 
 
-func survey(course: Course, rig: BTBodies.Motion):
+func survey(course: Course, rig: BTHumanoids.Motion):
 	var plan := course.plan
 	assert(plan.supports != null, plan.last_error)
 	var active := [{}, {}]
@@ -77,7 +77,7 @@ func _initialize():
 	for i in count:
 		identity = "port/%02d" % i
 		var person := Seedpath.create(WORLD).child("person", identity)
-		var body := BTBodies.new().generate(person, BTBodies.Form.GUIDES)
+		var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.GUIDES)
 		survey(Course.new(body.rig), body.rig)
 		body.free()
 	report.hz = hz

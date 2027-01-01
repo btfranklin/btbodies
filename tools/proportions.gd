@@ -1,10 +1,10 @@
 extends SceneTree
 ## Review explicit pelvis selections independently of seed and build.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://addons/btbodies/human/body.gd")
+const Human := preload("res://addons/bthumanoids/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
 const CAST := [5, 11, 3, 18]
-const BUILDS := [BTBodies.Build.COMPACT, BTBodies.Build.BALANCED, BTBodies.Build.LONG_LEGS, BTBodies.Build.BROAD]
+const BUILDS := [BTHumanoids.Build.COMPACT, BTHumanoids.Build.BALANCED, BTHumanoids.Build.LONG_LEGS, BTHumanoids.Build.BROAD]
 const PANEL := Vector2i(392, 772)
 const TEAL := Color("83e4d1")
 const WHITE := Color("ebf3fc")
@@ -66,11 +66,11 @@ func build(walking: bool):
 	for i in 4:
 		var index := 1 if walking else i
 		var female := not walking or i % 2 == 1
-		var selection := BTBodies.Pelvis.FEMALE if female else BTBodies.Pelvis.MALE
+		var selection := BTHumanoids.Pelvis.FEMALE if female else BTHumanoids.Pelvis.MALE
 		var id := "port/%02d" % CAST[index]
 		var person := Seedpath.create(2857927792).child("person", id)
 		var overrides := traits(index, female, walking and not paired)
-		var rig := BTBodies.Motion.new(person, BUILDS[index], selection, overrides)
+		var rig := BTHumanoids.Motion.new(person, BUILDS[index], selection, overrides)
 		var controls := BTFaces.Controls.new()
 		controls.beard_style = "clean"
 		controls.hair_style = ["parted","swept","curly","crop"][index]
@@ -113,15 +113,15 @@ func build(walking: bool):
 func pose(walking: bool, frame: int):
 	var phase := float(frame) / 30.
 	if walking:
-		title.text = "BTBodies     /     Walk cycle     ·     %02d%%" % roundi(100. * fposmod(phase, 1.))
+		title.text = "BTHumanoids     /     Walk cycle     ·     %02d%%" % roundi(100. * fposmod(phase, 1.))
 		detail.text = "Same person, height, speed and phase. Only the pelvis setting differs."
 		if paired:
 			detail.text = "Two example profiles at the same height, speed and phase. Shoulders, trunk and legs are independently adjustable."
 	elif upper:
-		title.text = "BTBodies     /     Female profiles     ·     " + ["Front", "Three-quarter", "Profile"][frame]
+		title.text = "BTHumanoids     /     Female profiles     ·     " + ["Front", "Three-quarter", "Profile"][frame]
 		detail.text = "Fitted jersey     /     shoulder, chest and waist     /     scaled to stature"
 	else:
-		title.text = "BTBodies     /     Female profiles     ·     " + ["Front", "Profile", "Back"][frame]
+		title.text = "BTHumanoids     /     Female profiles     ·     " + ["Front", "Profile", "Back"][frame]
 		detail.text = "Four builds at one scale. The hip measurement is the distance between joint centers."
 	for i in views.size():
 		var model := models[i]

@@ -6,7 +6,7 @@ const PANEL := Vector2i(350, 632)
 const SIZES := [[0, 530], [36, 320], [51, 304], [66, 336], [81, 304], [115, 100],
 	[130, 95], [145, 105], [160, 95], [184, 65], [214, 125], [246, 365], [271, 530],
 	[300, 65], [315, 65], [316, 530], [345, 530]]
-var models: Array[BTBodies.Body] = []
+var models: Array[BTHumanoids.Body] = []
 var views: Array[View] = []
 var status: Label
 var selected: Label
@@ -34,7 +34,7 @@ func build():
 	bg.size = root.size
 	root.add_child(bg)
 	var person := Seedpath.create(2857927792).child("person", "port/11")
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	var faces := BTFaces.new()
 	status = label(12, 699, "")
 	for i in 4:
@@ -53,7 +53,7 @@ func build():
 		viewport.add_child(camera)
 		var view := View.new(camera, null, null)
 		viewport.add_child(view)
-		var body := generator.generate(person, BTBodies.Form.HUMAN, BTBodies.Build.BALANCED)
+		var body := generator.generate_body(person, BTHumanoids.Form.HUMAN, BTHumanoids.Build.BALANCED)
 		view.add_child(body)
 		body.rotation.y = PI
 		body.set_detail((i + 1) % 4)
@@ -89,8 +89,8 @@ func sample(frame: int):
 		body.seek(phase)
 		body.get_head().sample_at(time)
 		view.draw_stage(body.pose, 1., 0. if lift else phase * body.rig.stride)
-	var auto := models.back() as BTBodies.Body
-	selected.text = "Automatic    /    " + BTBodies.Detail.find_key(auto.active_detail).capitalize()
+	var auto := models.back() as BTHumanoids.Body
+	selected.text = "Automatic    /    " + BTHumanoids.Detail.find_key(auto.active_detail).capitalize()
 	status.text = "port/11    ·    Balanced     /     %s     /     %03d px     /     %.2f s     /     frame %03d" % [
 		"Lift" if lift else "Walk", auto.projected_height(views[3].camera), time, frame]
 

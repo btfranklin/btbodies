@@ -3,7 +3,7 @@ extends Control
 signal closed
 
 const Life := preload("life.gd")
-const SOCKETS := BTBodies.Structure.SOCKETS
+const SOCKETS := BTHumanoids.Structure.SOCKETS
 const BODY_FIELDS := ["age_years", "training", "weight", "fatigue", "effort", "endurance", "recovery"]
 const LIMB_FIELDS := ["joint", "injury", "wear", "kind", "state", "replacement", "coordination"]
 const DEMOS := {
@@ -164,7 +164,7 @@ func refresh_clock():
 	clock.text = "%.2f / %.2f s" % [time, end]
 	if workshop.bodies.is_empty():
 		return
-	var actor: BTBodies.Body = workshop.condition_actor()
+	var actor: BTHumanoids.Body = workshop.condition_actor()
 	var limits := actor.condition_limits()
 	var capacity: float = limits.get("capacity_kg", INF)
 	var load := "  ·  %.1f kg" % capacity if is_finite(capacity) else ""
@@ -185,7 +185,7 @@ func refresh_clock():
 		var notes := PackedStringArray()
 		for i in 2 if workshop.history_pair() else 1:
 			var result := Life.resolve(workshop.person_for("body"),workshop.history,i,workshop.condition_sample)
-			var subject: BTBodies.Body = workshop.bodies[i]
+			var subject: BTHumanoids.Body = workshop.bodies[i]
 			if subject.rig.profile.limited:
 				var fields := PackedStringArray()
 				for key in subject.rig.profile.limited:
@@ -221,7 +221,7 @@ func load_demo(index: int):
 	if not DEMOS.has(name):
 		return
 	var data: Array = DEMOS[name]
-	var next_form := BTBodies.Form.ROBOT if name == "Machine service" else BTBodies.Form.HUMAN
+	var next_form := BTHumanoids.Form.ROBOT if name == "Machine service" else BTHumanoids.Form.HUMAN
 	selection = 0
 	if submit(data[0], data[1], 0.):
 		workshop.set_form(next_form)
@@ -334,9 +334,9 @@ func refresh_field():
 	var options := []
 	match key:
 		"kind":
-			options = BTBodies.Structure.KINDS
+			options = BTHumanoids.Structure.KINDS
 		"state":
-			options = BTBodies.Structure.STATES + ["missing_hand" if socket.ends_with("arm") else "missing_foot"]
+			options = BTHumanoids.Structure.STATES + ["missing_hand" if socket.ends_with("arm") else "missing_foot"]
 		"joint":
 			options = ["shoulder", "elbow", "wrist", "hand"] if socket.ends_with("arm") else ["hip", "knee", "ankle", "foot"]
 	choices.clear()
@@ -351,8 +351,8 @@ func refresh_field():
 	if identifier.visible:
 		identifier.text = "" if value == null else value
 	elif amount.visible:
-		amount.min_value = BTBodies.Profile.MIN_AGE if key == "age_years" else (-1. if key in ["training", "weight"] else 0.)
-		amount.max_value = BTBodies.Profile.MAX_AGE if key == "age_years" else 1.
+		amount.min_value = BTHumanoids.Profile.MIN_AGE if key == "age_years" else (-1. if key in ["training", "weight"] else 0.)
+		amount.max_value = BTHumanoids.Profile.MAX_AGE if key == "age_years" else 1.
 		amount.step = .1 if key == "age_years" else .01
 		var default := 0.
 		if key == "age_years" and not workshop.bodies.is_empty():

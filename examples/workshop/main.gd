@@ -34,7 +34,7 @@ const MUTED := Color("a3b8ca")
 const GREEN := Color("75e2c6")
 const AMBER := Color("ffc17f")
 const FORMS := ["Joint guide", "Skeleton", "Robot", "Human", "Compare"]
-const VIEWS := [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT, BTBodies.Form.HUMAN]
+const VIEWS := [BTHumanoids.Form.GUIDES, BTHumanoids.Form.SKELETON, BTHumanoids.Form.ROBOT, BTHumanoids.Form.HUMAN]
 const COMPARE := 4
 const CYCLES := ["Walk", "Lift case"]
 const ACTIONS := {
@@ -47,11 +47,7 @@ const VIEW_ANGLES := {
 	"Full route": .94, "Walk and run": -.92, "Carry case": .75,
 	"Sit and stand": 1.20, "Stairs": 1.23, "Ladder": 1.94
 }
-const HEAD_TYPES := {
-	BTBodies.Form.HUMAN: BTFaces.HeadType.HUMAN,
-	BTBodies.Form.SKELETON: BTFaces.HeadType.SKULL,
-	BTBodies.Form.ROBOT: BTFaces.HeadType.ROBOT,
-}
+const HEAD_TYPES := BTHumanoids.HEAD_TYPES
 const AREA := Vector2i(1052, 708)
 var ui := Control.new()
 var settings := Control.new()
@@ -60,7 +56,7 @@ var head_editor := HeadEditor.new()
 var head_edits := {}
 var history := {}
 var condition_editor := ConditionEditor.new()
-var condition_timeline := BTBodies.Condition.new()
+var condition_timeline := BTHumanoids.Condition.new()
 var condition_initial := {}
 var condition_changes: Array = []
 var condition_sample := {}
@@ -116,7 +112,7 @@ var zoom := 1.
 var dragging := false
 var sequence := 0
 var identity := "port/00"
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var faces := BTFaces.new()
 
 
@@ -188,7 +184,7 @@ func select(buttons: Array, index: int):
 func _ready():
 	panel(self, 0, 0, 1440, 900, BASE)
 	# Header and navigation stay available in both studies.
-	var brand := label(self, 32, 12, 184, 50, "BTBodies", 32, GREEN)
+	var brand := label(self, 22, 12, 174, 50, "BTHumanoids", 24, GREEN)
 	brand.add_theme_constant_override("outline_size", 1)
 	panel(self, 200, 25, 1, 26, LINE)
 	for i in Tab.size():
@@ -293,7 +289,7 @@ func create_controls():
 	label(settings, 32, 162, 320, 24, "Build", 15, MUTED)
 	decorate(build)
 	build.add_item("From seed")
-	for shape in BTBodies.Motion.TYPES:
+	for shape in BTHumanoids.Motion.TYPES:
 		build.add_item(shape[0])
 	build.select(1)
 	build.item_selected.connect(func(_i): rebuild())
@@ -397,7 +393,7 @@ func open_history():
 
 
 func history_pair() -> bool:
-	return form == BTBodies.Form.HUMAN and history.get("paired",false)
+	return form == BTHumanoids.Form.HUMAN and history.get("paired",false)
 
 
 func apply_history(data: Dictionary) -> String:
@@ -410,7 +406,7 @@ func apply_history(data: Dictionary) -> String:
 		return error
 	history = data.duplicate(true)
 	if history:
-		form = BTBodies.Form.HUMAN
+		form = BTHumanoids.Form.HUMAN
 		movement_comparison = ""
 		outfits.compare.select(0)
 	rebuild()
@@ -429,7 +425,7 @@ func open_condition():
 	condition_editor.open()
 
 
-func condition_actor() -> BTBodies.Body:
+func condition_actor() -> BTHumanoids.Body:
 	return bodies[1 if form == COMPARE else 0]
 
 
@@ -440,11 +436,11 @@ func condition_end() -> float:
 func set_condition_timeline(initial: Dictionary, changes: Array, seconds: float) -> String:
 	if not is_finite(seconds):
 		return "Invalid condition playhead."
-	var timeline := BTBodies.Condition.new(initial, changes)
-	var limbs := BTBodies.Structure.STANDARD
+	var timeline := BTHumanoids.Condition.new(initial, changes)
+	var limbs := BTHumanoids.Structure.STANDARD
 	for socket in structure.edits:
 		var part: Dictionary = structure.edits[socket]
-		limbs = BTBodies.Structure.change(limbs, socket, part.kind, part.state)
+		limbs = BTHumanoids.Structure.change(limbs, socket, part.kind, part.state)
 	var error := Character.condition_error(timeline, changes, limbs)
 	if not error.is_empty():
 		return error
@@ -473,11 +469,11 @@ func seek_condition(seconds: float) -> String:
 func apply_condition_sample(sample: Dictionary) -> String:
 	if sample == condition_sample:
 		return ""
-	for body: BTBodies.Body in bodies:
+	for body: BTHumanoids.Body in bodies:
 		if not body.validate_condition(state_for(bodies.find(body),sample)):
 			return body.last_error
 	var requested := motion.selected if condition_task < 0 else condition_task
-	var shape_changed := BTBodies.Condition.shape(sample) != BTBodies.Condition.shape(condition_sample)
+	var shape_changed := BTHumanoids.Condition.shape(sample) != BTHumanoids.Condition.shape(condition_sample)
 	if shape_changed:
 		var reason := fit_error(head_edits, overrides, sample)
 		if reason:
@@ -490,11 +486,11 @@ func apply_condition_sample(sample: Dictionary) -> String:
 		motion.select(requested)
 		rebuild()
 	else:
-		for body: BTBodies.Body in bodies:
+		for body: BTHumanoids.Body in bodies:
 			if not body.set_condition(state_for(bodies.find(body),sample)):
 				condition_sample = previous
 				condition_task = previous_task
-				for actor: BTBodies.Body in bodies:
+				for actor: BTHumanoids.Body in bodies:
 					if actor == body:
 						break
 					actor.set_condition(state_for(bodies.find(actor),previous))
@@ -512,7 +508,7 @@ func apply_condition_sample(sample: Dictionary) -> String:
 
 
 func all_routes_active() -> bool:
-	for body: BTBodies.Body in bodies:
+	for body: BTHumanoids.Body in bodies:
 		if body.visible and body.activity == null:
 			return false
 	return true
@@ -571,8 +567,8 @@ func person_for(domain: String) -> Seedpath.Seed:
 
 func movement_for(index: int) -> Dictionary:
 	if index == 1 and not movement_comparison.is_empty():
-		return BTBodies.Movement.PRESETS[movement_comparison]
-	return BTBodies.Movement.new(person_for("movement"), movement_edits).values
+		return BTHumanoids.Movement.PRESETS[movement_comparison]
+	return BTHumanoids.Movement.new(person_for("movement"), movement_edits).values
 
 
 func set_identity_lock(domain: String, locked: bool):
@@ -591,7 +587,7 @@ func compare_movement(preset: String):
 	if preset and history:
 		history.paired = false
 	if not preset.is_empty() and form == COMPARE:
-		form = BTBodies.Form.HUMAN
+		form = BTHumanoids.Form.HUMAN
 	rebuild()
 
 
@@ -607,9 +603,9 @@ func view_silhouette(enabled: bool):
 	refresh()
 
 
-func resolve_profile(proposed: Dictionary) -> BTBodies.Profile:
-	var rig: BTBodies.Motion = bodies[0].rig
-	return BTBodies.Motion.new(rig.identity, rig.type, pelvis.selected, proposed).profile
+func resolve_profile(proposed: Dictionary) -> BTHumanoids.Profile:
+	var rig: BTHumanoids.Motion = bodies[0].rig
+	return BTHumanoids.Motion.new(rig.identity, rig.type, pelvis.selected, proposed).profile
 
 
 func open_targets():
@@ -620,8 +616,8 @@ func open_targets():
 func open_outfits():
 	if not movement_comparison.is_empty():
 		compare_movement("")
-	if form != BTBodies.Form.HUMAN:
-		set_form(BTBodies.Form.HUMAN)
+	if form != BTHumanoids.Form.HUMAN:
+		set_form(BTHumanoids.Form.HUMAN)
 	settings.hide()
 	outfits.open()
 
@@ -630,8 +626,8 @@ func compare_outfits(other_build: int):
 	# Keep the primary wearer, pose and camera while changing the right pane.
 	if bodies[1].rig.type != other_build:
 		bodies[1].free()
-		var other := generator.generate(
-			bodies[0].rig.identity, BTBodies.Form.SKELETON, other_build, pelvis.selected, overrides,
+		var other := generator.generate_body(
+			bodies[0].rig.identity, BTHumanoids.Form.SKELETON, other_build, pelvis.selected, overrides,
 			movement_for(1)
 		)
 		frames[1].add_child(other)
@@ -640,7 +636,7 @@ func compare_outfits(other_build: int):
 			other.set_condition(state_for(1,condition_sample))
 		bodies[1] = other
 		prepare_motion()
-	set_form(BTBodies.Form.HUMAN)
+	set_form(BTHumanoids.Form.HUMAN)
 
 
 func open_structure():
@@ -670,7 +666,7 @@ func apply_overrides(proposed: Dictionary):
 	rebuild()
 
 
-func age_controls(profile: BTBodies.Profile, index := 0) -> BTFaces.Controls:
+func age_controls(profile: BTHumanoids.Profile, index := 0) -> BTFaces.Controls:
 	var age_edited := overrides.has("age_years") or condition_sample.has("age_years")
 	return Heads.controls(head_edits, profile.values.age_years if age_edited or history else null,
 		Life.sample(history,index,condition_sample))
@@ -730,39 +726,57 @@ func next_id():
 	change_id("port/%02d" % sequence)
 
 
+func resolve_head(person: Seedpath.Seed, variant: BTHumanoids.Form, index: int) -> BTFaces.Identity:
+	if variant == BTHumanoids.Form.GUIDES:
+		return null
+	var age: Variant = condition_sample.get("age_years", history.get("age", overrides.get("age_years")))
+	var controls := Heads.controls(head_edits, age, Life.sample(history, index, condition_sample))
+	var layout := BTFaces.RobotLayout.GENERATED
+	if variant == BTHumanoids.Form.ROBOT:
+		layout = BTFaces.RobotLayout[head_edits.get("layout", "GENERATED")]
+	return faces.resolve(person, controls, HEAD_TYPES[variant], layout)
+
+
 func rebuild():
 	for body in bodies:
 		body.free()
 	bodies.clear()
 	var person := person_for("body")
+	var identities: Array[BTFaces.Identity] = []
 	for i in 2:
-		var body := generator.generate(
-			person, BTBodies.Form.SKELETON, build.selected - 1, pelvis.selected, overrides, movement_for(i)
+		var resolved := resolve_head(person, VIEWS[i + 1 if form == COMPARE else form], i)
+		identities.append(resolved)
+		var shape := overrides.duplicate()
+		# Keep the original shape when the timeline supplies a temporary age.
+		if resolved and not history and not condition_sample.has("age_years"):
+			shape.age_years = resolved.age_years
+		var body := generator.generate_body(
+			person, BTHumanoids.Form.SKELETON, build.selected - 1, pelvis.selected, shape, movement_for(i)
 		)
 		frames[i].add_child(body)
 		structure.fit(body)
 		if history or not condition_sample.is_empty():
 			body.set_condition(state_for(i,condition_sample))
 		bodies.append(body)
-	var rig: BTBodies.Motion = bodies[0].rig
+	var rig: BTHumanoids.Motion = bodies[0].rig
 	stats[0].text = "%d cm" % roundi(rig.height * 100.)
 	stats[1].text = "%.1f cm" % (rig.span * 100.)
 	stats[2].text = "%.2f m" % rig.stride
 	stats[3].text = "%.2f s" % rig.period
 	stats[4].text = "%.1f cm" % (rig.width * 100.)
-	set_form(form, false)
+	set_form(form, false, identities)
 	prepare_motion()
 	if movement_editor.visible:
 		movement_editor.refresh()
 
 
-func set_form(index: int, update := true):
+func set_form(index: int, update := true, identities: Array[BTFaces.Identity] = []):
 	form = index
 	if form == COMPARE and not movement_comparison.is_empty():
 		compare_movement("")
 		return
 	select(form_buttons, form)
-	detail.disabled = form != BTBodies.Form.HUMAN
+	detail.disabled = form != BTHumanoids.Form.HUMAN
 	for i in 2:
 		var shown := i == 0 or form == COMPARE or history_pair() or outfits.comparing() or not movement_comparison.is_empty()
 		var variant: int = i + 1 if form == COMPARE else form
@@ -772,8 +786,8 @@ func set_form(index: int, update := true):
 		names[i].visible = shown and not silhouette
 		names[i].text = FORMS[variant].to_upper()
 		if shown:
-			dress(bodies[i], VIEWS[variant])
-			if i == 1 and (history_pair() or outfits.comparing() or (variant == BTBodies.Form.HUMAN and not movement_comparison.is_empty())):
+			dress(bodies[i], VIEWS[variant], identities[i] if identities else null)
+			if i == 1 and (history_pair() or outfits.comparing() or (variant == BTHumanoids.Form.HUMAN and not movement_comparison.is_empty())):
 				outfits.fit_other(bodies[i])
 	if update:
 		if not history and condition_sample.is_empty():
@@ -784,7 +798,7 @@ func set_form(index: int, update := true):
 			prepare_motion()
 
 
-func dress(body: BTBodies.Body, variant: BTBodies.Form):
+func dress(body: BTHumanoids.Body, variant: BTHumanoids.Form, resolved: BTFaces.Identity = null):
 	if body.figure.form == variant and body.get_head():
 		return
 	var previous := body.detach_head()
@@ -792,26 +806,26 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 		previous.free()
 	body.set_form(variant)
 	if variant in HEAD_TYPES:
+		if not resolved:
+			resolved = resolve_head(body.rig.identity, variant, bodies.find(body))
 		var head: MeshInstance3D
-		if variant == BTBodies.Form.HUMAN:
+		if variant == BTHumanoids.Form.HUMAN:
 			var level := Heads.DETAILS.find(head_edits.get("face_detail", "Automatic"))
 			body.auto_head_detail = level == Heads.DETAILS.find("Automatic")
-			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile,bodies.find(body)),
+			head = faces.generate_resolved(resolved,
 					1 if body.auto_head_detail else level)
 			body.skin_color = head.get("skin_color")
 			body.set_detail(detail.selected)
 			Heads.style(head, head_edits, camera)
-		elif variant == BTBodies.Form.ROBOT:
-			head = faces.generate_robot(body.rig.identity, BTFaces.RobotLayout[head_edits.get("layout", "GENERATED")])
 		else:
-			head = faces.generate_head(body.rig.identity, HEAD_TYPES[variant])
-		if variant != BTBodies.Form.HUMAN and not Heads.automatic(variant, head_edits):
+			head = faces.generate_resolved(resolved)
+		if variant != BTHumanoids.Form.HUMAN and not Heads.automatic(variant, head_edits):
 			Heads.direct(head, variant, head_edits)
 		if not body.attach_head(head):
 			if head:
 				head.free()
 			push_error("Could not attach the generated head.")
-		if variant == BTBodies.Form.HUMAN and body == bodies[0]:
+		if variant == BTHumanoids.Form.HUMAN and body == bodies[0]:
 			outfits.fit(body)
 
 
@@ -838,7 +852,7 @@ func update_motion_choices():
 	for i in motion.item_count - 1:
 		var action_name: String = ACTIONS[motion.get_item_text(i)]
 		var available := true
-		for actor: BTBodies.Body in bodies:
+		for actor: BTHumanoids.Body in bodies:
 			if actor.visible and not actor.supports(action_name):
 				available = false
 		motion.set_item_disabled(i, not available)
@@ -861,7 +875,7 @@ func prepare_motion():
 			props.free()
 		supports.clear()
 	for i in bodies.size():
-		var body: BTBodies.Body = bodies[i]
+		var body: BTHumanoids.Body = bodies[i]
 		body.transform = Transform3D.IDENTITY
 		stages[i].visible = body.visible and not on_route()
 		if on_route():
@@ -888,7 +902,7 @@ func prepare_motion():
 
 func duration() -> float:
 	var actor := condition_actor()
-	if history or not condition_sample.is_empty() or (actor.figure.form == BTBodies.Form.ROBOT and actor.machine.has("purpose")):
+	if history or not condition_sample.is_empty() or (actor.figure.form == BTHumanoids.Form.ROBOT and actor.machine.has("purpose")):
 		return actor.motion_duration()
 	if on_route():
 		return bodies[0].activity.duration
@@ -900,14 +914,14 @@ func refresh():
 	if bodies.is_empty():
 		return
 	action.visible = not silhouette
-	var rig: BTBodies.Motion = bodies[0].rig
+	var rig: BTHumanoids.Motion = bodies[0].rig
 	camera.position.x = 0.
 	camera.size = 2.49 * rig.height / 1.74 / zoom
 	camera.position.y = (
 		.646 + (.91 if zoom <= 1. else lerpf(.91, 1.38, (zoom - 1.) / 1.35)) * rig.height / 1.74
 	)
 	for i in 2:
-		var body: BTBodies.Body = bodies[i]
+		var body: BTHumanoids.Body = bodies[i]
 		if not body.visible:
 			continue
 		names[i].visible = not silhouette
@@ -923,13 +937,13 @@ func refresh():
 
 
 func pose(i: int):
-	var body: BTBodies.Body = bodies[i]
+	var body: BTHumanoids.Body = bodies[i]
 	var unit := body.rig.height / 1.74
 	if not parked():
 		if not movement_comparison.is_empty():
 			var progress := phase if shared_phase else phase * duration() / body.motion_duration()
 			body.seek_motion(clampf(progress, 0., 1.) if on_route() else fposmod(progress, 1.))
-		elif history or not condition_sample.is_empty() or (body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose")):
+		elif history or not condition_sample.is_empty() or (body.figure.form == BTHumanoids.Form.ROBOT and body.machine.has("purpose")):
 			body.seek_motion(phase)
 		elif on_route():
 			body.seek_time(phase * bodies[0].activity.duration)
@@ -946,8 +960,8 @@ func pose(i: int):
 	if body.supported_only:
 		var platform: Stage = supports[i].props if on_route() else stages[i]
 		platform.draw_support(body.pose.pelvis, unit)
-	if body.figure.form == BTBodies.Form.HUMAN:
-		names[i].text = outfits.caption(body) + "   /   " + BTBodies.Detail.find_key(body.active_detail)
+	if body.figure.form == BTHumanoids.Form.HUMAN:
+		names[i].text = outfits.caption(body) + "   /   " + BTHumanoids.Detail.find_key(body.active_detail)
 	if history_pair():
 		names[i].text = "%s   /   Age %.2f" % [Life.Editor.SIDES[i].to_upper(),body.rig.profile.values.age_years]
 	if not movement_comparison.is_empty():
@@ -1050,7 +1064,7 @@ func open_lab(tab: Tab):
 	elif not ui.visible:
 		lab = [Elbow, Shoulder, Reach, Leg, Hand, Foot, Full][tab - 1].instantiate()
 		lab.rig = bodies[0].rig
-		lab.subject = BTBodies.Motion.TYPES[lab.rig.type][0].to_upper()
+		lab.subject = BTHumanoids.Motion.TYPES[lab.rig.type][0].to_upper()
 		if tab == Tab.LEG:
 			lab.person = lab.rig.identity
 			lab.overrides = overrides
@@ -1068,7 +1082,7 @@ func example() -> String:
 		'var person := Seedpath.create(%d).child("person", %s)\n'
 		% [source.world, JSON.stringify(source.person)]
 	)
-	if form == BTBodies.Form.HUMAN:
+	if form == BTHumanoids.Form.HUMAN:
 		code += 'var outfit_person := Seedpath.create(%d).child("person", %s)\n' % [
 			outfit_source.world, JSON.stringify(outfit_source.person)
 		]
@@ -1083,22 +1097,22 @@ func example() -> String:
 		proportions = "proportions"
 	var has_condition := not condition_initial.is_empty() or not condition_changes.is_empty()
 	if has_condition:
-		code += "var timeline := BTBodies.Condition.new(%s, %s)\n" % [
+		code += "var timeline := BTHumanoids.Condition.new(%s, %s)\n" % [
 			JSON.stringify(condition_initial, "", false, true),
 			JSON.stringify(condition_changes, "", false, true),
 		]
 		code += "var condition := timeline.sample(%s)\n" % JSON.stringify(condition_seconds, "", false, true)
-	var build_name: String = BTBodies.Build.find_key(build.selected - 1)
-	var profile: String = BTBodies.Pelvis.find_key(pelvis.selected)
+	var build_name: String = BTHumanoids.Build.find_key(build.selected - 1)
+	var profile: String = BTHumanoids.Pelvis.find_key(pelvis.selected)
 	for i in 2 if paired else 1:
-		var variant: BTBodies.Form = VIEWS[1 + i if form == COMPARE else form]
-		var key: String = BTBodies.Form.find_key(variant)
+		var variant: BTHumanoids.Form = VIEWS[1 + i if form == COMPARE else form]
+		var key: String = BTHumanoids.Form.find_key(variant)
 		var variable := key.to_lower()
 		if i == 1 and (history_pair() or outfits.comparing() or not movement_comparison.is_empty()):
 			variable = "other"
-			build_name = BTBodies.Build.find_key(bodies[i].rig.type)
+			build_name = BTHumanoids.Build.find_key(bodies[i].rig.type)
 		code += (
-			"var %s := BTBodies.new().generate(person, BTBodies.Form.%s, BTBodies.Build.%s, BTBodies.Pelvis.%s, %s, %s)\n"
+			"var %s := BTHumanoids.new().generate_body(person, BTHumanoids.Form.%s, BTHumanoids.Build.%s, BTHumanoids.Pelvis.%s, %s, %s)\n"
 			% [variable, key, build_name, profile, proportions, JSON.stringify(movement_for(i), "", true, true)]
 		)
 		code += structure.example(variable)
@@ -1109,9 +1123,9 @@ func example() -> String:
 		if variant in HEAD_TYPES:
 			var age_edited := overrides.has("age_years") or condition_sample.has("age_years")
 			code += Heads.example(variable, variant, head_edits, age_edited or not history.is_empty(), not parked(), 1., not history.is_empty())
-		if variant == BTBodies.Form.HUMAN:
+		if variant == BTHumanoids.Form.HUMAN:
 			code += '%s.skin_color = %s.get_head().get("skin_color")\n' % [variable, variable]
-			code += "%s.set_detail(BTBodies.Detail.%s)\n" % [variable, BTBodies.Detail.find_key(detail.selected)]
+			code += "%s.set_detail(BTHumanoids.Detail.%s)\n" % [variable, BTHumanoids.Detail.find_key(detail.selected)]
 			code += outfits.example(variable, i == 1)
 		if not on_route():
 			code += "add_child(%s)\n" % variable

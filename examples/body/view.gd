@@ -1,13 +1,13 @@
 extends Node3D
 ## One moving figure, case and ground in an orthographic viewport.
-const Human := preload("res://addons/btbodies/human/body.gd")
+const Human := preload("res://addons/bthumanoids/human/body.gd")
 const Stage := preload("../workshop/stage.gd")
 const FloorShader := preload("floor.gdshader")
 const MaterialShader := preload("skin.gdshader")
 var head: Node3D
 var animate_head := true
 var automatic_detail := true
-var attachment: BTBodies.HeadAttachment
+var attachment: BTHumanoids.HeadAttachment
 var camera: Camera3D
 var skin: MeshInstance3D
 var props := Stage.new()
@@ -45,7 +45,7 @@ func _init(cam: Camera3D, surface: MeshInstance3D, portrait: Node3D, size := 1.)
 		skin.material_override = material
 	head = portrait
 	if head:
-		attachment = BTBodies.HeadAttachment.create(head, size)
+		attachment = BTHumanoids.HeadAttachment.create(head, size)
 		add_child(head)
 		if head is BTFaces.Portrait:
 			head.set_pose("resting")

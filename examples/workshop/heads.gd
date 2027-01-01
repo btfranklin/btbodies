@@ -119,17 +119,17 @@ static func style(head: Portrait, edits: Dictionary, camera: Camera3D):
 
 static func automatic(variant: int, edits: Dictionary) -> bool:
 	match variant:
-		BTBodies.Form.ROBOT:
+		BTHumanoids.Form.ROBOT:
 			for key in OPTICS:
 				if edits.has(key):
 					return false
 			return true
-		BTBodies.Form.SKELETON: return not edits.has("skull_jaw")
+		BTHumanoids.Form.SKELETON: return not edits.has("skull_jaw")
 	return edits.get("idle", true)
 
 
 static func direct(head: BTFaces.Articulated, variant: int, edits: Dictionary):
-	if variant == BTBodies.Form.SKELETON:
+	if variant == BTHumanoids.Form.SKELETON:
 		head.set_jaw(edits.skull_jaw)
 	else:
 		head.set_controls(Vector2(edits.get("aim_x", 0.), edits.get("aim_y", 0.)),
@@ -139,7 +139,7 @@ static func direct(head: BTFaces.Articulated, variant: int, edits: Dictionary):
 static func example(variable: String, variant: int, edits: Dictionary, age: bool, play: bool, size := 1., history := false) -> String:
 	var code := ""
 	var head := variable + ".get_head()"
-	if variant == BTBodies.Form.HUMAN:
+	if variant == BTHumanoids.Form.HUMAN:
 		var traits := anatomy(edits)
 		var args := "person"
 		if age or not traits.is_empty():
@@ -164,7 +164,7 @@ static func example(variable: String, variant: int, edits: Dictionary, age: bool
 				code += '%s.set_layer("%s", %s)\n' % [head, key, edits[key]]
 		if edits.has("expression") or not channels(edits).is_empty():
 			code += '%s.set_pose("%s", %s)\n' % [head, edits.get("expression", "neutral"), JSON.stringify(channels(edits), "", true, true)]
-	elif variant == BTBodies.Form.ROBOT:
+	elif variant == BTHumanoids.Form.ROBOT:
 		code += "%s.attach_head(BTFaces.new().generate_robot(person, BTFaces.RobotLayout.%s))\n" % [variable, edits.get("layout", "GENERATED")]
 		if not automatic(variant, edits):
 			code += "%s.set_controls(Vector2(%s, %s), %s, %s)\n" % [head, edits.get("aim_x", 0.), edits.get("aim_y", 0.), edits.get("focus", 0.), edits.get("signal", 0.)]

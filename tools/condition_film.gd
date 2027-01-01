@@ -3,7 +3,7 @@ extends "res://tools/gangway_film.gd"
 ## recorded deck's plan seconds are separate, just as in a game.
 const Floor := preload("res://examples/workshop/stage.gd")
 const TRIALS := preload("res://tools/condition_cast.gd").TRIALS
-var actors: Array[BTBodies.Body] = []
+var actors: Array[BTHumanoids.Body] = []
 var marks: Array[Floor] = []
 
 
@@ -11,13 +11,13 @@ func prepare(index: int) -> bool:
 	actor = "port/%02d" % index
 	var person := Seedpath.create(WORLD).child("person", actor)
 	for cam in cameras:
-		var model := bodies.generate(person, BTBodies.Form.HUMAN)
+		var model := bodies.generate_body(person, BTHumanoids.Form.HUMAN)
 		var head := heads.generate_portrait(person, null, 1)
 		model.skin_color = head.skin_color
 		if not model.attach_head(head, .91):
 			return false
 		cam.get_parent().add_child(model)
-		model.set_detail(BTBodies.Detail.CLOSE)
+		model.set_detail(BTHumanoids.Detail.CLOSE)
 		actors.append(model)
 		var floor_marks := Floor.new()
 		marks.append(floor_marks)
@@ -64,7 +64,7 @@ func cycles():
 func deck():
 	var trial := Course.new(actors[0].rig)
 	var seam: float = trial.marks.seam
-	var timeline := BTBodies.Condition.new({"limbs": {"left_arm": {"kind": "mechanical", "replacement": "M7",
+	var timeline := BTHumanoids.Condition.new({"limbs": {"left_arm": {"kind": "mechanical", "replacement": "M7",
 		"coordination": .72}}}, [
 		{"time": 0., "duration": 2., "effort": .9, "fatigue": .65},
 		{"time": 3., "duration": 3., "effort": .25, "recovery": .6, "limbs": {"left_arm": {"coordination": 1.}}},

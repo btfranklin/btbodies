@@ -18,7 +18,7 @@ const MEASURES := {
 }
 var draft := {}
 var saved := {}
-var baseline: BTBodies.Profile
+var baseline: BTHumanoids.Profile
 var resolve: Callable
 var traits := ItemList.new()
 var title: Label
@@ -45,7 +45,7 @@ func build(workshop):
 	traits.add_theme_color_override("font_color", workshop.BRIGHT)
 	traits.add_theme_color_override("font_selected_color", workshop.GREEN)
 	traits.add_theme_constant_override("v_separation", 5)
-	for key in BTBodies.Profile.KEYS:
+	for key in BTHumanoids.Profile.KEYS:
 		traits.add_item(trait_label(key))
 	traits.item_selected.connect(select_trait)
 	workshop.put(self, traits, 32, 109, 322, 393)
@@ -86,12 +86,12 @@ func select_trait(index: int):
 
 func refresh():
 	syncing = true
-	var key: String = BTBodies.Profile.KEYS[selection]
-	var profile: BTBodies.Profile = resolve.call(draft)
+	var key: String = BTHumanoids.Profile.KEYS[selection]
+	var profile: BTHumanoids.Profile = resolve.call(draft)
 	var years := key == "age_years"
 	for field: Range in [slider, number]:
-		field.min_value = BTBodies.Profile.MIN_AGE if years else -1.
-		field.max_value = BTBodies.Profile.MAX_AGE if years else 1.
+		field.min_value = BTHumanoids.Profile.MIN_AGE if years else -1.
+		field.max_value = BTHumanoids.Profile.MAX_AGE if years else 1.
 		field.step = .1 if years else .01
 	slider.set_value_no_signal(profile.values[key])
 	number.value = draft.get(key, profile.values[key])
@@ -108,8 +108,8 @@ func refresh():
 		var value: float = profile.measurements[measure[0]]
 		var units := "%.1f steps/min" % value if key == "cadence" else "%.1f cm" % (value * 100.)
 		readout.text += "\n%s   %s" % [measure[1], units]
-	for i in BTBodies.Profile.KEYS.size():
-		var trait_key: String = BTBodies.Profile.KEYS[i]
+	for i in BTHumanoids.Profile.KEYS.size():
+		var trait_key: String = BTHumanoids.Profile.KEYS[i]
 		var suffix := ""
 		if draft.has(trait_key):
 			suffix = "   ·   " + display_value(trait_key, profile.values[trait_key])
@@ -135,12 +135,12 @@ func number_typed(text: String):
 
 func edit(value: float):
 	if not syncing:
-		draft[BTBodies.Profile.KEYS[selection]] = value
+		draft[BTHumanoids.Profile.KEYS[selection]] = value
 		refresh()
 
 
 func reset_trait():
-	draft.erase(BTBodies.Profile.KEYS[selection])
+	draft.erase(BTHumanoids.Profile.KEYS[selection])
 	refresh()
 
 

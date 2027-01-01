@@ -1,7 +1,7 @@
 extends SceneTree
-const Shoulder := preload("res://addons/btbodies/human/shoulder.gd")
+const Shoulder := preload("res://addons/bthumanoids/human/shoulder.gd")
 const Reach := preload("res://examples/shoulder/reach.gd")
-const Motion := preload("res://addons/btbodies/motion.gd")
+const Motion := preload("res://addons/bthumanoids/motion.gd")
 
 
 # Projected area of the material loop halfway across the shoulder cap.

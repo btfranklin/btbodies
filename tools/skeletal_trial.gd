@@ -2,7 +2,7 @@ extends SceneTree
 ## Compare Godot's weighted skeleton and bind-space corrective shapes with the
 ## human reference. Run on GL Compatibility with -- followed by an output folder.
 const Volume := preload("joint_volume.gd")
-const Renderer := preload("res://addons/btbodies/human/renderer.gd")
+const Renderer := preload("res://addons/bthumanoids/human/renderer.gd")
 const Binding := Renderer.Binding
 const Model := Binding.Model
 const MM := .001

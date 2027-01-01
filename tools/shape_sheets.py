@@ -198,7 +198,7 @@ def build(candidate, output, baseline):
     payload = json.dumps(manifests, ensure_ascii=False).replace("<", "\\u003c")
     (output / "index.html").write_text(
         f'<!doctype html><html lang="en"><meta charset="utf-8">'
-        f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>{label} · BTBodies</title>'
+        f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>{label} · BTHumanoids</title>'
         f'<style>{CSS}</style><h1>{label}</h1><p>{pose} · {cast["ortho_height_m"]:.2f} m vertical field</p>'
         f'<nav aria-label="Gallery controls">{"".join(controls)}</nav><p id="sheets"></p>'
         f'<main id="gallery"></main><script id="data" type="application/json">{payload}</script>'

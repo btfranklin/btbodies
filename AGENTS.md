@@ -1,4 +1,4 @@
-# Working on BTBodies
+# Working on BTHumanoids
 
 - Start with the [guide index](docs/README.md) and [generation contract](spec/BEHAVIOR.md).
 - Work on main. Keep runtime code and the workshop in GDScript and Godot

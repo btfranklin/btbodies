@@ -1,5 +1,5 @@
 extends SceneTree
-const Attachment := BTBodies.HeadAttachment
+const Attachment := BTHumanoids.HeadAttachment
 
 
 class FlexibleHead extends Node3D:
@@ -18,24 +18,24 @@ class FlexibleHead extends Node3D:
 
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	check_hat(person)
-	for build in BTBodies.Build.values():
-		var body := generator.generate(person, BTBodies.Form.ROBOT, build)
+	for build in BTHumanoids.Build.values():
+		var body := generator.generate_body(person, BTHumanoids.Form.ROBOT, build)
 		check_attachment(body)
 		body.free()
 	for side in [-1., 1.]:
 		var traits := preload("profile_limits.gd").sample(side)
-		var extreme := generator.generate(person, BTBodies.Form.GUIDES, 5, 2, traits)
+		var extreme := generator.generate_body(person, BTHumanoids.Form.GUIDES, 5, 2, traits)
 		check_attachment(extreme)
 		check_portrait(extreme)
 		extreme.free()
 	for years in [6., 13., 15.5, 17.]:
-		var child := generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
-			BTBodies.Pelvis.GENERATED, {"age_years": years})
+		var child := generator.generate_body(person, BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED,
+			BTHumanoids.Pelvis.GENERATED, {"age_years": years})
 		check_portrait(child)
 		child.free()
-	var body := generator.generate(person)
+	var body := generator.generate_body(person)
 	check_ownership(body)
 	check_rigid_heads(body)
 	check_portrait(body)
@@ -44,7 +44,7 @@ func _initialize():
 	quit()
 
 
-func check_attachment(body: BTBodies.Body):
+func check_attachment(body: BTHumanoids.Body):
 	var head := FlexibleHead.new()
 	head.position = Vector3(1., 2., 3.)
 	var original := head.transform
@@ -57,7 +57,7 @@ func check_attachment(body: BTBodies.Body):
 	var unit := body.rig.height / 1.74
 	var size := .86
 	assert(body.attach_head(head, size))
-	for form in BTBodies.Form.values():
+	for form in BTHumanoids.Form.values():
 		body.set_form(form)
 		for lift in [false, true]:
 			if lift:
@@ -82,7 +82,7 @@ func check_attachment(body: BTBodies.Body):
 	head.free()
 
 
-func check_ownership(body: BTBodies.Body):
+func check_ownership(body: BTHumanoids.Body):
 	var head := Node3D.new()
 	assert(Attachment.create(head).skin_color(Color.TAN) == Color.TAN)
 	assert(not body.attach_head(head, NAN))
@@ -110,11 +110,11 @@ func check_ownership(body: BTBodies.Body):
 	assert(body.get_head() == null)
 
 
-func check_rigid_heads(body: BTBodies.Body):
+func check_rigid_heads(body: BTHumanoids.Body):
 	var faces := BTFaces.new()
 	for kind in [BTFaces.HeadType.SKULL, BTFaces.HeadType.ROBOT]:
 		var skull: bool = kind == BTFaces.HeadType.SKULL
-		body.set_form(BTBodies.Form.SKELETON if skull else BTBodies.Form.ROBOT)
+		body.set_form(BTHumanoids.Form.SKELETON if skull else BTHumanoids.Form.ROBOT)
 		var head := faces.generate_head(body.rig.identity, kind)
 		assert(body.attach_head(head))
 		assert(head.get_parent() == body.figure)
@@ -133,7 +133,7 @@ func check_rigid_heads(body: BTBodies.Body):
 		head.free()
 
 
-func check_portrait(body: BTBodies.Body):
+func check_portrait(body: BTHumanoids.Body):
 	var traits := BTFaces.Controls.new()
 	traits.age_years = body.rig.profile.values.age_years
 	var faces := BTFaces.new()
@@ -159,7 +159,7 @@ func check_portrait(body: BTBodies.Body):
 
 
 func check_hat(person: Seedpath.Seed):
-	var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
+	var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.HUMAN)
 	assert(body.dress("fitted") and body.equip("hat", true))
 	var crown := body.wardrobe.accessories.crown
 	assert(not crown.visible)
@@ -221,9 +221,9 @@ func check_hat(person: Seedpath.Seed):
 		var target: Transform3D = portrait.transform * portrait.get_node("HatAnchor").transform
 		assert(crown.position.distance_to(target.origin) < .001)
 		assert(crown.basis.orthonormalized().is_equal_approx(target.basis.orthonormalized()))
-	body.set_form(BTBodies.Form.ROBOT)
+	body.set_form(BTHumanoids.Form.ROBOT)
 	assert(not body.wardrobe.visible and portrait.get_headwear().is_empty())
-	body.set_form(BTBodies.Form.HUMAN)
+	body.set_form(BTHumanoids.Form.HUMAN)
 	assert(body.wardrobe.visible and crown.visible and portrait.get_headwear() == preview)
 	assert(body.detach_head() == portrait and portrait._depth == 0.)
 	assert(portrait.get_headwear().is_empty())

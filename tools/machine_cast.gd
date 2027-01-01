@@ -7,18 +7,18 @@ var floor_marks := Stage.new()
 var folder: String
 
 
-func save_frame(name: String, model: BTBodies.Body, yaw := .51, target := Vector3(0., .99, -.025), height := 2.29) -> bool:
+func save_frame(name: String, model: BTHumanoids.Body, yaw := .51, target := Vector3(0., .99, -.025), height := 2.29) -> bool:
 	frame_camera(cameras[0], Transform3D.IDENTITY, target, height, yaw, .105)
 	floor_marks.draw_stage(model.pose, 0. if model.lifting else model.phase * model.rig.stride, model.rig.height / 1.74)
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image().save_png(folder.path_join(name + ".png")) == OK
 
 
-func setup(i: int, job: String) -> BTBodies.Body:
+func setup(i: int, job: String) -> BTHumanoids.Body:
 	var person := Seedpath.create(WORLD).child("person", "port/%02d" % i)
-	var model := generator.generate(person, BTBodies.Form.ROBOT)
+	var model := generator.generate_body(person, BTHumanoids.Form.ROBOT)
 	viewport.add_child(model)
-	model.set_detail(BTBodies.Detail.CLOSE)
+	model.set_detail(BTHumanoids.Detail.CLOSE)
 	if job != "baseline" and not model.configure_machine({"purpose": job}):
 		printerr(model.last_error)
 		model.free()

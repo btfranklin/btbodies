@@ -1,7 +1,7 @@
 extends SceneTree
 const Route := preload("res://examples/route.gd")
-const Motion := BTBodies.Motion
-const Activity := BTBodies.Activity
+const Motion := BTHumanoids.Motion
+const Activity := BTHumanoids.Activity
 const Grip := Motion.Grip
 var received := []
 
@@ -10,7 +10,7 @@ func remember(kind: StringName, side: int, time: float):
 	received.append({"kind": kind, "side": side, "time": time})
 
 
-func check_replay(body: BTBodies.Body):
+func check_replay(body: BTHumanoids.Body):
 	var plan := Route.build(body.rig)
 	assert(plan.clips.size() == 10)
 	var parent := Node3D.new()
@@ -224,7 +224,7 @@ func check_turn(rig: Motion, angle: float, loaded: bool):
 func _initialize():
 	for build in [4, 5]:
 		var person := Seedpath.create(2857927792).child("person", "port/%02d" % build)
-		var body := BTBodies.new().generate(person, BTBodies.Form.GUIDES, build)
+		var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.GUIDES, build)
 		check_supports(body.rig)
 		check_targets(body.rig)
 		for angle in [-TAU, -PI, -.45, PI / 2., PI, TAU]:

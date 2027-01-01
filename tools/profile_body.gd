@@ -7,7 +7,7 @@ const SAMPLE_RATE := 60.
 const STAGES := ["pose", "deformation", "normals", "mesh_submission", "total"]
 
 
-class ProfiledBody extends "res://addons/btbodies/human/body.gd":
+class ProfiledBody extends "res://addons/bthumanoids/human/body.gd":
 	var collect_regions := true
 	var regions := {}
 	var normal_us := 0
@@ -179,7 +179,7 @@ func run():
 		target.mesh = null
 		var start := Time.get_ticks_usec()
 		var person := Seedpath.create(WORLD).child("person", PERSON)
-		var rig := BTBodies.Motion.new(person, BTBodies.Build.BALANCED)
+		var rig := BTHumanoids.Motion.new(person, BTHumanoids.Build.BALANCED)
 		var model := ProfiledBody.new(rig, Color("ce8862"))
 		var generation_us := Time.get_ticks_usec() - start
 		var first_walk := time_frame(model, target, "walk", 0., config.correct)

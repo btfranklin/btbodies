@@ -1,9 +1,9 @@
 extends SceneTree
 ## Survey the corrected human surface at one shared phase and hand pose.
 ## godot --headless --script tools/measure_profiles.gd -- OUTPUT.json REVISION
-const Model := preload("res://addons/btbodies/human/body.gd")
-const Binding := preload("res://addons/btbodies/human/binding.gd")
-const Sleeve := preload("res://addons/btbodies/human/shoulder_surface.gd")
+const Model := preload("res://addons/bthumanoids/human/body.gd")
+const Binding := preload("res://addons/bthumanoids/human/binding.gd")
+const Sleeve := preload("res://addons/bthumanoids/human/shoulder_surface.gd")
 const WORLD := 2857927792
 const CAST_SIZE := 25
 const PHASE := .25
@@ -43,7 +43,7 @@ func limb_girth(points: PackedVector3Array, start: int) -> float:
 	return perimeter(points.slice(start, start + Model.N))
 
 
-func measure(rig: BTBodies.Motion) -> Dictionary:
+func measure(rig: BTHumanoids.Motion) -> Dictionary:
 	var pose := rig.walk(PHASE)
 	for limb in pose.sides:
 		limb.curl = 0.
@@ -104,13 +104,13 @@ func _initialize():
 		quit(1)
 		return
 	var world := Seedpath.create(WORLD)
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	var samples: Array[Dictionary] = []
-	for selection in BTBodies.Build.values():
+	for selection in BTHumanoids.Build.values():
 		for i in CAST_SIZE:
 			var id := "port/%02d" % i
 			var person := world.child("person", id)
-			var body := generator.generate(person, BTBodies.Form.GUIDES, selection)
+			var body := generator.generate_body(person, BTHumanoids.Form.GUIDES, selection)
 			var rig := body.rig
 			var dimensions := measure(rig)
 			var stature_mm := 1000. * rig.height
@@ -124,12 +124,12 @@ func _initialize():
 					return
 				relative[key] = length / stature_mm
 			samples.append({
-				"id": id, "seed": person.hex, "selection": BTBodies.Build.find_key(selection),
-				"build": BTBodies.Build.find_key(rig.type), "stature_mm": stature_mm,
+				"id": id, "seed": person.hex, "selection": BTHumanoids.Build.find_key(selection),
+				"build": BTHumanoids.Build.find_key(rig.type), "stature_mm": stature_mm,
 				"cadence_steps_min": 120. / rig.period, "mm": dimensions, "ratio": relative,
 			})
 			body.free()
-		print("Measured ", BTBodies.Build.find_key(selection))
+		print("Measured ", BTHumanoids.Build.find_key(selection))
 	file.store_string(JSON.stringify({
 		"world": WORLD, "revision": args[1], "engine": Engine.get_version_info().string,
 		"phase": PHASE, "pelvis": "GENERATED", "curl": 0., "spread": 1., "samples": samples,

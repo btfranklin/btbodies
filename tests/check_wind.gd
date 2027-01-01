@@ -1,7 +1,7 @@
 extends SceneTree
 ## Replay a complete angular reversal and compare the same stop at three
 ## display rates. Use bone and accessory data without a rendering device.
-const Air := BTBodies.Body.Air
+const Air := BTHumanoids.Body.Air
 const Cases := preload("res://tools/headwear_cases.gd")
 
 
@@ -17,13 +17,13 @@ func check_corner():
 func _initialize():
 	check_corner()
 	var seed := Seedpath.create(2857927792).child("person","port/09")
-	var body := BTBodies.new().generate(seed, BTBodies.Form.HUMAN)
+	var body := BTHumanoids.new().generate_body(seed, BTHumanoids.Form.HUMAN)
 	var head := BTFaces.new().generate_portrait(seed, Cases.controls("high_tail",35.,9), 2)
 	body.auto_head_detail = false
-	body.set_detail(BTBodies.Detail.MEDIUM)
+	body.set_detail(BTHumanoids.Detail.MEDIUM)
 	assert(body.dress("coat") and body.attach_head(head,.91))
 	assert(body.equip_headwear("cap",true).decision != "incompatible")
-	var plan := BTBodies.Activity.new(body.rig)
+	var plan := BTHumanoids.Activity.new(body.rig)
 	assert(plan.turn(PI))
 	var turn := plan.duration
 	assert(plan.idle(1.25))

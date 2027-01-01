@@ -1,7 +1,7 @@
 extends "surface.gd"
 ## Right shoulder study in millimetres. +X is lateral, +Y up and +Z anterior.
 ## Zero is the resting arm. All elevations are measured from vertical.
-const Girdle := preload("res://addons/btbodies/shoulder.gd")
+const Girdle := preload("res://addons/bthumanoids/shoulder.gd")
 const SIDES := 80
 const STEPS := 10
 const RINGS := 12 * STEPS + 1

@@ -2,8 +2,8 @@ extends RefCounted
 ## The common route for comparing movement at the same task targets.
 
 
-static func build(rig: BTBodies.Motion) -> BTBodies.Activity:
-	var plan := BTBodies.Activity.new(rig)
+static func build(rig: BTHumanoids.Motion) -> BTHumanoids.Activity:
+	var plan := BTHumanoids.Activity.new(rig)
 	var case_position := Vector3(0., .43, -.445) * (rig.height / 1.74)
 	plan.idle(7., Vector3(.8, rig.height * .87, -1.2))
 	plan.travel([.72, 1., 1.12, 1.12, 1.4, 1.57, 1.57, 1.28, .8])

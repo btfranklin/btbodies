@@ -1,5 +1,5 @@
 extends Control
-const Motion := preload("res://addons/btbodies/motion.gd")
+const Motion := preload("res://addons/bthumanoids/motion.gd")
 const SkinShader := preload("skin.gdshader")
 const INK := Color("0e1825")
 const DIM := Color("9dB2c5")

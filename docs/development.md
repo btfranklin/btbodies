@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c415e93be073f6248d697dfbe7b08bb78ea4e3bf.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c88bc8226b2e36f11eeb97434c57078f220ef31f.zip).
 
 ```sh
 python3 tools/setup.py
@@ -24,16 +24,18 @@ fail the check.
 Run `godot --headless --script tests/check_heads.gd` after import to
 check eye placement, skull and robot attachments, collar fitting,
 portrait reuse and node ownership.
-The package check installs the ZIP, Seedpath and the head example
-into a clean game without BTFaces. It compares body and eye transforms
-and a moving coat before and after exporting and running a pack. The add-on ZIP contains
-only the runtime, its guide and the license. Install Seedpath separately.
+The [identity check](../tests/check_humanoids.gd) covers shared age,
+history, skin, ownership and independent instances. The package check
+installs the ZIP and a custom head example into a clean project. It
+checks the attached heads and compares the pose signature before and
+after export. The ZIP includes all three runtime add-ons and notices.
 
 Use a graphical display to refresh the workshop images and social preview.
 
 ```sh
 godot --headless --import
 godot --audio-driver Dummy --script tools/capture.gd
+godot --audio-driver Dummy --resolution 1280x640 --script tools/banner.gd
 ```
 
 To render the 15-second shoulder comparison at 30 frames per second,
@@ -145,7 +147,7 @@ The eight skeletal assemblies and 32 machine assemblies are built by
 and writes triangles, normals and vertex colors. The [packer](../tools/model/pack.gd)
 saves the named surfaces in metres. Each machine part has close, medium
 and far geometry. Reserve pure red, green and blue vertex colors for the
-enamel, trim and signal masks in the [finish shader](../addons/btbodies/machine.gdshader).
+enamel, trim and signal masks in the [finish shader](../addons/bthumanoids/machine.gdshader).
 Use stock sRGB colors for the remaining surfaces. Rebuild only when
 changing geometry.
 Use a Python environment with NumPy, SciPy, scikit-image and fast-simplification.
@@ -161,17 +163,19 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with life history](https://github.com/btfranklin/btfaces/commit/c415e93be073f6248d697dfbe7b08bb78ea4e3bf)
+[revision with resolved identities](https://github.com/btfranklin/btfaces/commit/c88bc8226b2e36f11eeb97434c57078f220ef31f)
 by hashing the extracted add-on files. It preserves installed copies.
-An existing BTFaces installation needs portraits from age 6,
-`BTFaces.History`, `history_editor.gd`, `pigment_age`, `sample_hair_motion()`, `fit_headwear()`, `hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+BTHumanoids requires `BTFaces.Identity`, `resolve`, `generate_resolved`
+and `seeded_age` for both the game and the workshop. The setup script
+accepts compatible local copies and checks the tested download against
+its content digest.
 Setup reports when the installed files
-differ from the workshop revision. To use the workshop revision, keep a
+differ from the tested revision. To use the tested revision, keep a
 backup of `addons/btfaces` outside the project and rerun
 `python3 tools/setup.py` with the add-on directory absent. This preserves
 local edits in the backup.
 Keep the MIT licenses and ICT credits in `addons/btfaces` when sharing
-the workshop. The runtime BTBodies ZIP needs only Seedpath.
+the workshop or a game. The package includes the notices for all three add-ons.
 
 To compare four people, render the [cast](../tools/people.gd) on a
 graphical display. The first four seconds show the faces up close.
@@ -315,7 +319,7 @@ The package workflow tests Godot 4.8 and the latest 4.8 patch. The review
 workflow renders the workshop on a virtual display. A maintainer with
 GitHub CLI admin access can apply the repository defaults with
 `python3 tools/configure_github.py`. Upload the
-[social preview](../.github/social%20preview/btbodies_social_preview.jpg)
+[social preview](../.github/social%20preview/bthumanoids_social_preview.jpg)
 in the repository settings.
 
 Before tagging a release, set the Actions secret `OPENAI_API_KEY` to the
@@ -373,7 +377,7 @@ The aggregate runs the [activity tests](../tests/check_activity.gd) and
 [skin tests](../tests/check_action_skin.gd) with the other suites. They
 cover different update intervals, direct seeks, interruptions, a rotated
 start, carrying on steps, event order, skin bindings and digit controls.
-The exported game follows a curved travel plan without BTFaces.
+The exported game follows a curved travel plan with the bundled add-ons.
 
 To measure the generated cast and capture the exercise films, run these
 commands from the project root with FFmpeg and a graphical display.
@@ -456,7 +460,7 @@ stride phase, natural pace and during a lift. Use port/11 for complete
 cycles, inspection modes, light and heavy fabric, stops and deck braking.
 
 The [workshop](workshop.md#outfits) and the exported consumer both use
-the [public outfit API](../addons/btbodies/README.md#clothing-and-equipment).
+the [public outfit API](../addons/bthumanoids/README.md#clothing-and-equipment).
 The aggregate tests exercise slot changes, gear mounts, layer dependencies,
 the moving hem, three levels of detail, a custom hat marker and both feet.
 Use a graphical display, FFmpeg, FFprobe and Python with Pillow for the
@@ -577,7 +581,7 @@ measures update work only.
 ## Gangway review
 
 The aggregate includes [support tests](../tests/check_supports.gd) and
-runs a moving platform in the exported Seedpath-only game. For the full
+runs a moving platform in the exported game. For the full
 [workshop trial](workshop.md#gangway), start with the two sets of rows
 from [Review the cast](#review-the-cast). Use a new output directory,
 Pillow, FFmpeg and a graphical Godot session for the captures.
@@ -644,7 +648,7 @@ The package check covers [state and refits](../tests/check_condition.gd),
 ## Collar review
 
 Run the [collar driver](../tools/collar.gd) against each pair of
-BTBodies and BTFaces revisions. Copy the same driver into the earlier
+BTHumanoids and BTFaces revisions. Copy the same driver into the earlier
 checkout when needed. Use the corresponding absolute BTFaces capture
 directory as `out`. Add `--preview` after the path in a separate
 directory for five sample poses per age.
@@ -678,7 +682,7 @@ to assemble the pairs.
 
 ## Hat and hair review
 
-Install the paired BTFaces first. Use [the hat driver](../tools/hats.gd)
+Run setup first. Use [the hat driver](../tools/hats.gd)
 with an absolute output path and an active display. The first command
 captures a turn with an independently moving portrait, checking the
 distance between the hat and its live marker. The second captures the
@@ -694,7 +698,7 @@ godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/h
 Use the same [cast driver](../tools/headwear_cast.gd) and
 [fixed cuts](../tools/headwear_cases.gd) in both checkouts. Set
 `before` and `after` to the corresponding BTFaces capture directories.
-Run the first command in the earlier BTBodies checkout with those two
+Run the first command in the earlier BTHumanoids checkout with those two
 drivers copied in. Run the others in the candidate.
 
 ```sh

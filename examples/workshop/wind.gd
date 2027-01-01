@@ -87,7 +87,7 @@ func _ready():
 
 
 func _process(_delta: float):
-	var body: BTBodies.Body = app.outfits.wearer
+	var body: BTHumanoids.Body = app.outfits.wearer
 	if not is_instance_valid(body):
 		return
 	if not is_instance_valid(drawing) or drawing.get_parent() != body.figure:

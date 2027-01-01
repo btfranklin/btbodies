@@ -9,7 +9,7 @@ func _initialize():
 
 
 func trial(shared: bool):
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	var actors := Node3D.new()
 	root.add_child(actors)
 	var name := "shared" if shared else "unique"
@@ -18,7 +18,7 @@ func trial(shared: bool):
 	for i in 32:
 		var id := "port/%02d" % (0 if shared else i)
 		var person := Seedpath.create(Lifetime.WORLD).child("person", id)
-		var actor := generator.generate(person, BTBodies.Form.HUMAN)
+		var actor := generator.generate_body(person, BTHumanoids.Form.HUMAN)
 		actors.add_child(actor)
 		actor.seek(i / 32.)
 		shapes[actor.human.data.get_instance_id()] = true

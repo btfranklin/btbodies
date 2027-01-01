@@ -28,16 +28,16 @@ func capture(i: int, job: String) -> bool:
 		await RenderingServer.frame_post_draw
 	var person := Seedpath.create(WORLD).child("person", "port/" + key)
 	var robot := job == "service"
-	var model := generator.generate(person, BTBodies.Form.ROBOT if robot else BTBodies.Form.HUMAN)
+	var model := generator.generate_body(person, BTHumanoids.Form.ROBOT if robot else BTHumanoids.Form.HUMAN)
 	viewport.add_child(model)
-	model.set_detail(BTBodies.Detail.CLOSE)
+	model.set_detail(BTHumanoids.Detail.CLOSE)
 	var trials: Dictionary = {"before": {}}
 	var traits := faces.get_traits(person)
 	var grooming := {}
 	for field in Heads.GROOM:
 		grooming[field] = traits[field]
 	if robot:
-		if not model.configure_machine({"purpose": BTBodies.Structure.PURPOSES.keys()[i % 6]}):
+		if not model.configure_machine({"purpose": BTHumanoids.Structure.PURPOSES.keys()[i % 6]}):
 			return false
 		var head := faces.generate_robot(person, i % 10)
 		if not model.attach_head(head, .91):

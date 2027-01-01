@@ -4,13 +4,13 @@ const Stage := preload("res://examples/workshop/stage.gd")
 const CANVAS := Vector2i(1152, 656)
 const LAYERS := ["base", "fitted", "gear", "coat"]
 const STUDIES := {
-	"walk": ["Walking", "port/11", BTBodies.Build.BALANCED, LAYERS],
-	"lift": ["Lifting", "port/11", BTBodies.Build.BALANCED, LAYERS],
-	"contacts": ["Pick up and carry", "port/05", BTBodies.Build.COMPACT, ["coat"]],
-	"tails": ["Turn, run and stop", "port/03", BTBodies.Build.LONG_LEGS, ["coat", "coat"]],
-	"seat": ["Sit and stand", "port/00", BTBodies.Build.BROAD, ["coat"]],
-	"ladder": ["Climb", "port/03", BTBodies.Build.LONG_LEGS, ["coat"]],
-	"layers": ["Layer inspection", "port/05", BTBodies.Build.COMPACT, ["coat", "coat", "coat"]],
+	"walk": ["Walking", "port/11", BTHumanoids.Build.BALANCED, LAYERS],
+	"lift": ["Lifting", "port/11", BTHumanoids.Build.BALANCED, LAYERS],
+	"contacts": ["Pick up and carry", "port/05", BTHumanoids.Build.COMPACT, ["coat"]],
+	"tails": ["Turn, run and stop", "port/03", BTHumanoids.Build.LONG_LEGS, ["coat", "coat"]],
+	"seat": ["Sit and stand", "port/00", BTHumanoids.Build.BROAD, ["coat"]],
+	"ladder": ["Climb", "port/03", BTHumanoids.Build.LONG_LEGS, ["coat"]],
+	"layers": ["Layer inspection", "port/05", BTHumanoids.Build.COMPACT, ["coat", "coat", "coat"]],
 }
 var floors: Array[Stage] = []
 var panel_names: Array[String] = []
@@ -28,7 +28,7 @@ func wearer(viewport: SubViewport) -> bool:
 	var spec: Array = STUDIES[shot]
 	var person := Seedpath.create(WORLD).child("person", spec[1])
 	var i := models.size()
-	var body := generator.generate(person, BTBodies.Form.HUMAN, spec[2])
+	var body := generator.generate_body(person, BTHumanoids.Form.HUMAN, spec[2])
 	viewport.add_child(body)
 	var head := faces.generate_portrait(person)
 	head.set_pose("resting")
@@ -52,9 +52,9 @@ func wearer(viewport: SubViewport) -> bool:
 		floor_marks.rotation.y = PI
 		floors.append(floor_marks)
 	else:
-		var plan: BTBodies.Activity
+		var plan: BTHumanoids.Activity
 		if shot == "tails":
-			plan = BTBodies.Activity.new(body.rig)
+			plan = BTHumanoids.Activity.new(body.rig)
 			plan.turn(1.25)
 			plan.travel([1.1, 1.82, 2.66, 2.86, 2.72, 1.92, 1.15], -.32)
 			plan.idle(.95)
@@ -84,8 +84,8 @@ func compose() -> bool:
 	bg.size = CANVAS
 	root.add_child(bg)
 	var spec: Array = STUDIES[shot]
-	label(16, 9, "BTBodies    /    " + spec[0], TEAL, 22)
-	label(509, 13, "%s     ·     %s" % [spec[1], BTBodies.Motion.TYPES[spec[2]][0]])
+	label(16, 9, "BTHumanoids    /    " + spec[0], TEAL, 22)
+	label(509, 13, "%s     ·     %s" % [spec[1], BTHumanoids.Motion.TYPES[spec[2]][0]])
 	clock = label(929, 13, "")
 	caption = label(16, 605, "", TEAL, 17)
 	if shot in ["walk", "lift"]:
@@ -119,7 +119,7 @@ func compose() -> bool:
 	return true
 
 
-func direct(body: BTBodies.Body, i: int, t: float):
+func direct(body: BTHumanoids.Body, i: int, t: float):
 	var unit := body.rig.height / 1.74
 	var focus := body.transform * (Vector3(0., .93, -.05) * unit)
 	var yaw := .7
@@ -224,7 +224,7 @@ func run():
 		quit(1)
 		return
 	file.store_string(JSON.stringify({
-		"world": WORLD, "person": spec[1], "build": BTBodies.Motion.TYPES[spec[2]][0],
+		"world": WORLD, "person": spec[1], "build": BTHumanoids.Motion.TYPES[spec[2]][0],
 		"pelvis": "generated", "overrides": {}, "task": spec[0], "outfits": recipes,
 		"panels": panel_names, "events": events, "duration": duration, "fps": FPS,
 		"resolution": [CANVAS.x, CANVAS.y], "preview": preview, "engine": Engine.get_version_info().string,

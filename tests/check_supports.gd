@@ -1,6 +1,6 @@
 extends SceneTree
 const Course := preload("res://examples/gangway/course.gd")
-const Activity := BTBodies.Activity
+const Activity := BTHumanoids.Activity
 const UP := Vector3.UP
 const WORLD := 2857927792
 var contacts := []
@@ -19,7 +19,7 @@ func _lost(socket: String, prop: Variant):
 	losses.append([socket, prop])
 
 
-func crossing(b: BTBodies.Body):
+func crossing(b: BTHumanoids.Body):
 	var course := Course.new(b.rig)
 	var plan := course.plan
 	assert(plan.supports, plan.last_error)
@@ -50,7 +50,7 @@ func crossing(b: BTBodies.Body):
 			if planted[i].has(key):
 				assert(point.distance_to(planted[i][key]) < .001)
 			planted[i][key] = point
-	for level in [BTBodies.Detail.CLOSE, BTBodies.Detail.MEDIUM, BTBodies.Detail.FAR]:
+	for level in [BTHumanoids.Detail.CLOSE, BTHumanoids.Detail.MEDIUM, BTHumanoids.Detail.FAR]:
 		b.set_detail(level)
 		b.seek_time(seam)
 		assert(b.pose.sides[0].ankle == center.sides[0].ankle)
@@ -94,7 +94,7 @@ func crossing(b: BTBodies.Body):
 	assert(brace.balance > .99 and not brace.sides[1].rail)
 
 
-func obstruction(rig: BTBodies.Motion, width: float, loaded: bool) -> bool:
+func obstruction(rig: BTHumanoids.Motion, width: float, loaded: bool) -> bool:
 	var plan := Activity.new(rig)
 	if loaded:
 		assert(plan.pick_up(Transform3D(Basis.IDENTITY, Vector3(0., .43, -.445) * (rig.height / 1.74))))
@@ -104,7 +104,7 @@ func obstruction(rig: BTBodies.Motion, width: float, loaded: bool) -> bool:
 			"obstacles":[AABB(Vector3(-1., .4, -width - .15), Vector3(2., .9, .15))]}])
 
 
-func hazards(b: BTBodies.Body):
+func hazards(b: BTHumanoids.Body):
 	assert(obstruction(b.rig, .37, false))
 	assert(not obstruction(b.rig, .37, true))
 	assert(obstruction(b.rig, .80, true))
@@ -152,7 +152,7 @@ func hazards(b: BTBodies.Body):
 	b.support_lost.disconnect(_lost)
 
 
-func terrain(rig: BTBodies.Motion):
+func terrain(rig: BTHumanoids.Motion):
 	var plan := Activity.new(rig)
 	assert(plan.stairs(4, .10, .36))
 	var steps := []
@@ -178,7 +178,7 @@ func terrain(rig: BTBodies.Motion):
 	assert(over > 0)
 
 
-func more_trials(b: BTBodies.Body):
+func more_trials(b: BTHumanoids.Body):
 	for carry in [true, false]:
 		var yard := Course.new(b.rig, true, true, carry, Course.Trial.YARD)
 		assert(yard.plan.supports, yard.plan.last_error)
@@ -199,7 +199,7 @@ func more_trials(b: BTBodies.Body):
 	assert(Course.drill_state(7.59) == "Sheltering" and Course.drill_state(7.61) == "Clear")
 
 
-func split_stance(rig: BTBodies.Motion):
+func split_stance(rig: BTHumanoids.Motion):
 	var plan := Activity.new(rig)
 	assert(plan.idle(2.))
 	var floor_tiles := func(t: float):
@@ -215,7 +215,7 @@ func profiles():
 		var person := Seedpath.create(WORLD).child("person", "port/%02d" % i)
 		for preset in [1, 2]:
 			var edits := preload("profile_limits.gd").sample(-1. if preset == 1 else 1.)
-			var rig := BTBodies.Motion.new(person, i, preset, edits)
+			var rig := BTHumanoids.Motion.new(person, i, preset, edits)
 			var route := Course.new(rig)
 			assert(route.plan.supports, route.plan.last_error)
 			assert(route.plan.sample(route.marks.seam).held)
@@ -227,7 +227,7 @@ func profiles():
 					assert(absf(leg.hip.distance_to(leg.knee) - rig.thigh) < .001)
 
 
-func brace_pose(rig: BTBodies.Motion, acceleration: Vector3, cue: float) -> Dictionary:
+func brace_pose(rig: BTHumanoids.Motion, acceleration: Vector3, cue: float) -> Dictionary:
 	var plan := Activity.new(rig)
 	assert(plan.idle(2.))
 	var deck := func(t: float):
@@ -237,7 +237,7 @@ func brace_pose(rig: BTBodies.Motion, acceleration: Vector3, cue: float) -> Dict
 	return plan.sample(1.)
 
 
-func directional_brace(rig: BTBodies.Motion):
+func directional_brace(rig: BTHumanoids.Motion):
 	var rest := brace_pose(rig, Vector3.ZERO, 0.)
 	var ready := brace_pose(rig, Vector3.ZERO, 1.)
 	assert(ready.balance > .99 and ready.pelvis.y < rest.pelvis.y)
@@ -258,7 +258,7 @@ func directional_brace(rig: BTBodies.Motion):
 			assert(absf(hand.x) > absf(other.x))
 
 
-func stop_trial(rig: BTBodies.Motion, direction: Vector3, speed: float, load: bool,
+func stop_trial(rig: BTHumanoids.Motion, direction: Vector3, speed: float, load: bool,
 		width := 3., obstacles := [], warning := false) -> float:
 	var plan := Activity.new(rig)
 	if load:
@@ -313,7 +313,7 @@ func stop_trial(rig: BTBodies.Motion, direction: Vector3, speed: float, load: bo
 	return offset.dot(direction)
 
 
-func recovery_steps(rig: BTBodies.Motion):
+func recovery_steps(rig: BTHumanoids.Motion):
 	var normal := stop_trial(rig, Vector3.RIGHT, .85, false)
 	var loaded := stop_trial(rig, Vector3.RIGHT, .85, true)
 	assert(loaded > normal and normal > .12)
@@ -328,7 +328,7 @@ func recovery_steps(rig: BTBodies.Motion):
 	assert(stop_trial(rig, Vector3.RIGHT, .85, true, 3., [beam]) == 0.)
 
 
-func pause_steps(rig: BTBodies.Motion):
+func pause_steps(rig: BTHumanoids.Motion):
 	var plan := Activity.new(rig)
 	assert(plan.travel([.8, .8, .8, .8], 0., 2, 3.))
 	var start: float = plan.clips[0].path.pause_at
@@ -347,7 +347,7 @@ func pause_steps(rig: BTBodies.Motion):
 			assert(plan.sample(e.time).sides[e.side].planted == (e.kind == &"plant"))
 
 
-func pivot_on_deck(rig: BTBodies.Motion):
+func pivot_on_deck(rig: BTHumanoids.Motion):
 	var plan := Activity.new(rig)
 	assert(plan.turn(PI))
 	var deck := func(t: float):
@@ -377,7 +377,7 @@ func pivot_on_deck(rig: BTBodies.Motion):
 		assert(p.sides[0].planted or p.sides[1].planted)
 
 
-func step_out_on_deck(rig: BTBodies.Motion):
+func step_out_on_deck(rig: BTHumanoids.Motion):
 	var plan := Activity.new(rig)
 	assert(plan.turn(-PI * .5))
 	var seam := plan.duration
@@ -398,8 +398,8 @@ func step_out_on_deck(rig: BTBodies.Motion):
 
 
 func _initialize():
-	var body := BTBodies.new().generate(Seedpath.create(WORLD).child("person", "port/00"),
-		BTBodies.Form.GUIDES, BTBodies.Build.BALANCED)
+	var body := BTHumanoids.new().generate_body(Seedpath.create(WORLD).child("person", "port/00"),
+		BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED)
 	hazards(body)
 	split_stance(body.rig)
 	directional_brace(body.rig)

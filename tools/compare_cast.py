@@ -165,11 +165,11 @@ def write_page(bundle, args, notes, links):
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html(args.title)} · BTBodies</title>
+<title>{html(args.title)} · BTHumanoids</title>
 <style>{STYLE}</style>
 <main>
 <header>
-  <p class="brand">BTBodies</p>
+  <p class="brand">BTHumanoids</p>
   <h1>{html(args.title)}</h1>
   <p>25 seeded people in the same light, at the same scale.</p>
   <div class="revisions"><span>Before <code>{html(args.before)}</code></span>
@@ -331,7 +331,7 @@ def build(args):
         raise ValueError(f"Choose a new output directory. {args.output} already exists")
     validate(args.baseline)
     validate(args.candidate)
-    with TemporaryDirectory(prefix="btbodies-compare-") as temporary:
+    with TemporaryDirectory(prefix="bthumanoids-compare-") as temporary:
         bundle = Path(temporary) / "review"
         for folder in ("sheets", "people", "motion"):
             (bundle / folder).mkdir(parents=True, exist_ok=True)

@@ -3,10 +3,10 @@ extends "res://tools/verify_skin.gd"
 const Limits := preload("res://tests/profile_limits.gd")
 const Grip := Model.Grip
 var records := {}
-var factory := BTBodies.new()
+var factory := BTHumanoids.new()
 
 
-func scan(body: BTBodies.Body, label: String, count: int, recipe: String):
+func scan(body: BTHumanoids.Body, label: String, count: int, recipe: String):
 	var material := body.human.material
 	var unit := body.rig.height / 1.74
 	var hands := PackedVector3Array([body.pose.sides[0].hand, body.pose.sides[1].hand])
@@ -53,15 +53,15 @@ func run():
 	for index in total:
 		var id := "port/%02d" % (index % 25)
 		var person := Seedpath.create(2857927792).child("person", id)
-		var body: BTBodies.Body
+		var body: BTHumanoids.Body
 		if index < 25:
-			body = factory.generate(person, BTBodies.Form.HUMAN)
+			body = factory.generate_body(person, BTHumanoids.Form.HUMAN)
 		else:
 			var build := (index - 25) / 2
 			var high := index % 2 == 0
 			id += " build %d %s" % [build, "high" if high else "low"]
-			var pelvis := BTBodies.Pelvis.FEMALE if high else BTBodies.Pelvis.MALE
-			body = factory.generate(person, BTBodies.Form.HUMAN, build, pelvis, Limits.sample(1. if high else -1.))
+			var pelvis := BTHumanoids.Pelvis.FEMALE if high else BTHumanoids.Pelvis.MALE
+			body = factory.generate_body(person, BTHumanoids.Form.HUMAN, build, pelvis, Limits.sample(1. if high else -1.))
 		prepare(body.human, true)
 		var count: int = body.human.mesh.surface_get_array_len(0)
 		for recipe in ["fitted", "gear", "jacket", "coat"]:

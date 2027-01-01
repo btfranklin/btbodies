@@ -1,7 +1,7 @@
 extends Control
 ## Keep just the edits to replay on another build of the same person.
 signal closed
-const Outfit := BTBodies.Outfit
+const Outfit := BTHumanoids.Outfit
 const RECIPES := Outfit.RECIPES
 const OPTIONS := {"outer": ["none", "jacket", "coat"], "footwear": ["bare", "shoes", "boots"]}
 const FIELDS := {
@@ -26,7 +26,7 @@ var cutaway := Button.new()
 var compare := OptionButton.new()
 var reset := Button.new()
 var copy := Button.new()
-var wearer: BTBodies.Body
+var wearer: BTHumanoids.Body
 var locked: StyleBoxFlat
 var hint: Label
 var original := {}
@@ -78,7 +78,7 @@ func build(app):
 	compare.add_item("Single view")
 	for fabric in FIELDS.fabric:
 		compare.add_item("Fabric   /   " + fabric.capitalize())
-	for shape in BTBodies.Motion.TYPES:
+	for shape in BTHumanoids.Motion.TYPES:
 		compare.add_item("Build   /   " + shape[0])
 	compare.item_selected.connect(select_comparison)
 	app.put(self, compare, 32, 658, 322, 42)
@@ -155,7 +155,7 @@ func select_tab(index: int):
 		workshop.refresh()
 
 
-func fit(body: BTBodies.Body):
+func fit(body: BTHumanoids.Body):
 	wearer = body
 	wearer.dress(RECIPES[recipe.selected], workshop.person_for("outfit"))
 	original = wearer.outfit
@@ -281,7 +281,7 @@ func select_comparison(index: int):
 	refresh()
 
 
-func fit_other(other: BTBodies.Body):
+func fit_other(other: BTHumanoids.Body):
 	other.set_detail(wearer.detail)
 	other.dress(RECIPES[recipe.selected], workshop.person_for("outfit"))
 	for key in edits:
@@ -300,11 +300,11 @@ func options(second: bool) -> Dictionary:
 	return result
 
 
-func caption(body: BTBodies.Body) -> String:
+func caption(body: BTHumanoids.Body) -> String:
 	if comparing_fabric():
 		return body.tailoring.fabric.to_upper()
 	if comparing():
-		return BTBodies.Motion.TYPES[body.rig.type][0].to_upper()
+		return BTHumanoids.Motion.TYPES[body.rig.type][0].to_upper()
 	return "HUMAN"
 
 
@@ -341,7 +341,7 @@ func refresh():
 	motion.disabled = outfit.outer != "coat" and not outfit.scarf
 	for i in FIELDS.fabric.size():
 		compare.set_item_disabled(i + 1, wearer.tailoring.fabric == FIELDS.fabric[i])
-	for i in BTBodies.Motion.TYPES.size():
+	for i in BTHumanoids.Motion.TYPES.size():
 		compare.set_item_disabled(i + 1 + FIELDS.fabric.size(), wearer.rig.type == i)
 	reset.disabled = wind.values == wind.DEFAULT and fitting.request.is_empty() and edits.is_empty() and changes.is_empty() and motion.button_pressed and not cutaway.button_pressed
 	copy.text = "Copy example"

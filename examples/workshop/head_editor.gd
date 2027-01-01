@@ -70,7 +70,7 @@ func build(app):
 func open(app):
 	initial = app.head_edits.duplicate()
 	draft = initial.duplicate()
-	var rig: BTBodies.Motion = app.bodies[0].rig
+	var rig: BTHumanoids.Motion = app.bodies[0].rig
 	identity = rig.identity
 	shared_age = rig.profile.values.age_years
 	generator = app.faces
@@ -85,9 +85,9 @@ func open(app):
 		cost_label = "At open   ·   %s\nHair   ·   %d triangles   ·   %d strands" % [
 				Heads.DETAILS[head.detail_level], cost.triangles, cost.strands]
 	var page := "Face"
-	if app.form in [BTBodies.Form.ROBOT, app.COMPARE]:
+	if app.form in [BTHumanoids.Form.ROBOT, app.COMPARE]:
 		page = "Robot"
-	elif app.form == BTBodies.Form.SKELETON:
+	elif app.form == BTHumanoids.Form.SKELETON:
 		page = "Skull"
 	show()
 	select_group(groups.keys().find(page))

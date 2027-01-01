@@ -3,7 +3,7 @@ extends SceneTree
 ## Selection accepts title, pose (matched or rest) and an array of people.
 ## Each person has an id and optional label, build, pelvis and profile overrides.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://addons/btbodies/human/body.gd")
+const Human := preload("res://addons/bthumanoids/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
 const WORLD := 2857927792
 const PIXELS := Vector2i(368, 704)
@@ -44,23 +44,23 @@ func selection(args: PackedStringArray) -> Array:
 	return spec.people
 
 
-func make_motion(person: Seedpath.Seed, entry: Dictionary) -> BTBodies.Motion:
+func make_motion(person: Seedpath.Seed, entry: Dictionary) -> BTHumanoids.Motion:
 	var build_name: String = entry.get("build", "GENERATED")
 	var pelvis_name: String = entry.get("pelvis", "GENERATED")
-	if build_name not in BTBodies.Build or pelvis_name not in BTBodies.Pelvis:
+	if build_name not in BTHumanoids.Build or pelvis_name not in BTHumanoids.Pelvis:
 		printerr("Unknown build or pelvis selection for ", entry.id)
 		return null
-	var build_index: int = BTBodies.Build[build_name]
-	if build_index == BTBodies.Build.GENERATED:
-		build_index = person.child("body", "build").random().below(BTBodies.Motion.TYPES.size())
-	var pelvis: int = BTBodies.Pelvis[pelvis_name]
+	var build_index: int = BTHumanoids.Build[build_name]
+	if build_index == BTHumanoids.Build.GENERATED:
+		build_index = person.child("body", "build").random().below(BTHumanoids.Motion.TYPES.size())
+	var pelvis: int = BTHumanoids.Pelvis[pelvis_name]
 	var overrides = entry.get("overrides", {})
 	if not overrides is Dictionary:
 		printerr("Profile overrides must be a dictionary for ", entry.id)
 		return null
 	if overrides.is_empty():
-		return BTBodies.Motion.new(person, build_index, pelvis)
-	var motion_script: GDScript = BTBodies.Motion
+		return BTHumanoids.Motion.new(person, build_index, pelvis)
+	var motion_script: GDScript = BTHumanoids.Motion
 	var profile_script: GDScript = motion_script.get_script_constant_map().get("Profile")
 	if not profile_script or not profile_script.call("valid", overrides):
 		printerr("Invalid profile overrides for ", entry.id, " on the selected revision.")
@@ -68,7 +68,7 @@ func make_motion(person: Seedpath.Seed, entry: Dictionary) -> BTBodies.Motion:
 	return motion_script.call("new", person, build_index, pelvis, overrides)
 
 
-func take_pose(rig: BTBodies.Motion) -> Dictionary:
+func take_pose(rig: BTHumanoids.Motion) -> Dictionary:
 	if pose_name == "rest":
 		if rig.has_method("stand"):
 			return rig.call("stand")
@@ -127,7 +127,7 @@ func capture(index: int, entry: Dictionary) -> bool:
 				return false
 	records.append({
 		"slot": prefix, "id": id, "label": entry.get("label", id), "seed": person.hex,
-		"build": BTBodies.Motion.TYPES[rig.type][0], "pelvis": entry.get("pelvis", "GENERATED"),
+		"build": BTHumanoids.Motion.TYPES[rig.type][0], "pelvis": entry.get("pelvis", "GENERATED"),
 		"height_m": rig.height, "shoulder_m": rig.span, "hip_m": rig.width,
 		"overrides": overrides
 	})

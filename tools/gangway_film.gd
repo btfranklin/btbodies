@@ -7,7 +7,7 @@ const FPS := 24.
 const WORLD := 2857927792
 var stages: Array[Stage] = []
 var cameras: Array[Camera3D] = []
-var bodies := BTBodies.new()
+var bodies := BTHumanoids.new()
 var heads := BTFaces.new()
 var out: String
 var caption: Label
@@ -72,7 +72,7 @@ func cast(index: int, rail: bool):
 	actor = "port/%02d" % index
 	var person := Seedpath.create(WORLD).child("person", actor)
 	for i in 2:
-		var body := bodies.generate(person, BTBodies.Form.HUMAN)
+		var body := bodies.generate_body(person, BTHumanoids.Form.HUMAN)
 		body.dress("fitted")
 		body.equip("footwear", "boots")
 		var head := heads.generate_portrait(person, null, 1)

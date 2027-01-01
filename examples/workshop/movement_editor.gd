@@ -43,14 +43,14 @@ func build(app):
 		locks[domain] = field
 	app.decorate(preset)
 	preset.add_item("From seed")
-	for name in BTBodies.Movement.PRESETS:
+	for name in BTHumanoids.Movement.PRESETS:
 		preset.add_item(name)
 	preset.add_item("Custom")
 	preset.set_item_disabled(preset.item_count - 1, true)
 	preset.item_selected.connect(pick_preset)
 	app.put(self, preset, 32, 145, 322, 40)
-	for i in BTBodies.Movement.KEYS.size():
-		var key: String = BTBodies.Movement.KEYS[i]
+	for i in BTHumanoids.Movement.KEYS.size():
+		var key: String = BTHumanoids.Movement.KEYS[i]
 		var y := 204 + i * 46
 		app.label(self, 32, y, 138, 34, LABELS[key], 15, app.BRIGHT)
 		var slider := HSlider.new()
@@ -66,7 +66,7 @@ func build(app):
 	readout = app.label(self, 32, 530, 322, 65, "", 15, app.MUTED)
 	app.decorate(compare)
 	compare.add_item("Single preview")
-	for name in BTBodies.Movement.PRESETS:
+	for name in BTHumanoids.Movement.PRESETS:
 		compare.add_item("vs. " + name)
 	compare.item_selected.connect(select_comparison)
 	app.put(self, compare, 32, 609, 195, 39)
@@ -94,7 +94,7 @@ func open():
 
 
 func pick_preset(index: int):
-	draft = BTBodies.Movement.PRESETS[preset.get_item_text(index)].duplicate() if index else {}
+	draft = BTHumanoids.Movement.PRESETS[preset.get_item_text(index)].duplicate() if index else {}
 	refresh_controls()
 
 
@@ -114,7 +114,7 @@ func submit():
 
 
 func select_comparison(index: int):
-	var names := BTBodies.Movement.PRESETS.keys()
+	var names := BTHumanoids.Movement.PRESETS.keys()
 	workshop.compare_movement(names[index - 1] if index else "")
 
 
@@ -126,11 +126,11 @@ func refresh():
 		locks[domain].set_pressed_no_signal(workshop.identity_locks.has(domain))
 		var entry: Dictionary = workshop.source_for(domain)
 		locks[domain].tooltip_text = "Lock %s identity at %s / %s." % [domain, entry.world, entry.person]
-	compare.select(BTBodies.Movement.PRESETS.keys().find(workshop.movement_comparison) + 1)
+	compare.select(BTHumanoids.Movement.PRESETS.keys().find(workshop.movement_comparison) + 1)
 	timing.select(int(workshop.shared_phase))
 	timing.disabled = workshop.movement_comparison.is_empty()
 	silhouette.set_pressed_no_signal(workshop.silhouette)
-	var rig: BTBodies.Motion = workshop.bodies[0].rig
+	var rig: BTHumanoids.Motion = workshop.bodies[0].rig
 	var hand := rig.movement.preferred_hand()
 	var twist := 0.
 	var reach := Vector2(INF, -INF)
@@ -148,15 +148,15 @@ func refresh():
 
 
 func refresh_controls():
-	var generated := BTBodies.Movement.new(workshop.person_for("movement"))
-	var resolved := BTBodies.Movement.new(workshop.person_for("movement"), draft)
-	var names := BTBodies.Movement.PRESETS.keys()
+	var generated := BTHumanoids.Movement.new(workshop.person_for("movement"))
+	var resolved := BTHumanoids.Movement.new(workshop.person_for("movement"), draft)
+	var names := BTHumanoids.Movement.PRESETS.keys()
 	preset.select(0 if draft.is_empty() else preset.item_count - 1)
 	for i in names.size():
-		if draft == BTBodies.Movement.PRESETS[names[i]]:
+		if draft == BTHumanoids.Movement.PRESETS[names[i]]:
 			preset.select(i + 1)
 			break
-	for key in BTBodies.Movement.KEYS:
+	for key in BTHumanoids.Movement.KEYS:
 		edits[key].set_value_no_signal(resolved.values[key])
 		values[key].text = "%+.2f" % resolved.values[key]
 		resets[key].disabled = not draft.has(key)

@@ -1,5 +1,5 @@
 extends "../study.gd"
-const Arm := preload("res://addons/btbodies/human/elbow.gd")
+const Arm := preload("res://addons/bthumanoids/human/elbow.gd")
 @onready var arm := Arm.new(rig.arm * 1000.)
 
 

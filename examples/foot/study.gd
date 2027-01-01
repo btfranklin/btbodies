@@ -1,5 +1,5 @@
 extends "../study.gd"
-const Foot := preload("res://addons/btbodies/human/foot.gd")
+const Foot := preload("res://addons/bthumanoids/human/foot.gd")
 const FloorShader := preload("floor.gdshader")
 var meters: Array[Label] = []
 var patch: Foot

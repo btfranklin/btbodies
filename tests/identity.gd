@@ -2,12 +2,12 @@ extends SceneTree
 
 
 func _initialize():
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for i in 25:
 		var person := Seedpath.create(2857927792).child("person", "port/%02d" % i)
-		var bones := generator.generate(person)
+		var bones := generator.generate_body(person)
 		person.child("face", "detail", 0).random().random()
-		var robot := generator.generate(Seedpath.from_hash(person.hex), BTBodies.Form.ROBOT)
+		var robot := generator.generate_body(Seedpath.from_hash(person.hex), BTHumanoids.Form.ROBOT)
 		assert(bones.rig.seed.equals(person.child("body")))
 		assert(bones.rig.type == robot.rig.type)
 		assert(bones.pose == robot.pose)
@@ -15,7 +15,7 @@ func _initialize():
 		bones._process(.16)
 		robot.seek(bones.phase)
 		assert(bones.pose == robot.pose)
-		bones.set_form(BTBodies.Form.GUIDES)
+		bones.set_form(BTHumanoids.Form.GUIDES)
 		assert(bones.pose == robot.pose)
 		robot.lift()
 		robot.seek(.38)

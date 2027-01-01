@@ -1,7 +1,7 @@
 extends SceneTree
-const Condition := BTBodies.Condition
+const Condition := BTHumanoids.Condition
 const Course := preload("res://examples/gangway/course.gd")
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var person := Seedpath.create(2857927792).child("person", "port/11")
 
 
@@ -47,8 +47,8 @@ func check_timeline():
 
 func check_profiles():
 	for build in 6:
-		for pelvis in [BTBodies.Pelvis.MALE, BTBodies.Pelvis.FEMALE]:
-			var body := generator.generate(person, BTBodies.Form.GUIDES, build, pelvis, {"age_years": 31., "stride": 1.})
+		for pelvis in [BTHumanoids.Pelvis.MALE, BTHumanoids.Pelvis.FEMALE]:
+			var body := generator.generate_body(person, BTHumanoids.Form.GUIDES, build, pelvis, {"age_years": 31., "stride": 1.})
 			var base := body.rig
 			var pose := body.pose
 			assert(body.set_condition({"age_years": 31.}) and body.pose == pose)
@@ -73,7 +73,7 @@ func check_profiles():
 
 
 func check_service():
-	var body := generator.generate(person, BTBodies.Form.ROBOT)
+	var body := generator.generate_body(person, BTHumanoids.Form.ROBOT)
 	assert(body.configure_machine({"purpose": "industrial"}))
 	var parts := body.machine
 	var initial := body.machine_limits()
@@ -99,7 +99,7 @@ func check_service():
 
 
 func check_route():
-	var body := generator.generate(person, BTBodies.Form.SKELETON)
+	var body := generator.generate_body(person, BTHumanoids.Form.SKELETON)
 	var course := Course.new(body.rig)
 	var lost := []
 	body.support_lost.connect(func(socket, prop): lost.append([socket, prop]))
@@ -141,8 +141,8 @@ func check_route():
 
 
 func check_refit():
-	var a := generator.generate(person, BTBodies.Form.HUMAN)
-	var b := generator.generate(person, BTBodies.Form.HUMAN)
+	var a := generator.generate_body(person, BTHumanoids.Form.HUMAN)
+	var b := generator.generate_body(person, BTHumanoids.Form.HUMAN)
 	assert(a.human.data == b.human.data and a.dress("coat") and a.equip("scarf", true))
 	assert(a.tailor({"ease": .48, "fabric": "canvas", "pattern": 11}))
 	var original := a.rig
@@ -173,7 +173,7 @@ func check_refit():
 	assert(a.human.data != b.human.data and a.outfit.scarf and a.tailoring.pattern == 12)
 	assert(head.scale.x < adult_size and head.scale.x / a.rig.height > adult_size / original.height)
 	assert(a.condition_limits().capacity_kg < capacity)
-	for level in [BTBodies.Detail.CLOSE, BTBodies.Detail.MEDIUM, BTBodies.Detail.FAR]:
+	for level in [BTHumanoids.Detail.CLOSE, BTHumanoids.Detail.MEDIUM, BTHumanoids.Detail.FAR]:
 		assert(a.set_detail(level) and a.lift(1.) and a.seek(.32))
 		assert(a.active_detail == level and head.transform.is_finite())
 	a.park()

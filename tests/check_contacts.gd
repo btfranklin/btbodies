@@ -1,7 +1,7 @@
 extends SceneTree
 ## Sample the final assembled vertices. Report the seed, side and phase for
 ## the worst contact on each support in the same units as the skin studies.
-const Human := preload("res://addons/btbodies/human/body.gd")
+const Human := preload("res://addons/bthumanoids/human/body.gd")
 var worst := {}
 
 
@@ -68,8 +68,8 @@ func _initialize():
 	for i in 25:
 		var id := "port/%02d" % i
 		var person := Seedpath.create(2857927792).child("person", id)
-		var build := person.child("body", "build").random().below(BTBodies.Motion.TYPES.size())
-		var model := Human.new(BTBodies.Motion.new(person, build), Color.WHITE)
+		var build := person.child("body", "build").random().below(BTHumanoids.Motion.TYPES.size())
+		var model := Human.new(BTHumanoids.Motion.new(person, build), Color.WHITE)
 		for phase in [0., .055, .10, .115, .32, .46, .50, .55, .60, .615, .82, .96]:
 			feet(model, id, phase)
 		for phase in [.0, .14, .27, .38, .5, .72, .91]:

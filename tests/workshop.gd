@@ -17,13 +17,13 @@ func run():
 		assert(app.bodies[1].visible == (form == app.COMPARE))
 		if form == 0:
 			assert(app.bodies[0].get_head() == null)
-		elif form == BTBodies.Form.HUMAN:
-			var human: BTBodies.Body = app.bodies[0]
+		elif form == BTHumanoids.Form.HUMAN:
+			var human: BTHumanoids.Body = app.bodies[0]
 			assert(human.get_head() is BTFaces.Portrait)
 			assert(human.skin_color == human.get_head().get("skin_color"))
-			app.detail.select(BTBodies.Detail.FAR)
-			app.detail.item_selected.emit(BTBodies.Detail.FAR)
-			assert(human.active_detail == BTBodies.Detail.FAR)
+			app.detail.select(BTHumanoids.Detail.FAR)
+			app.detail.item_selected.emit(BTHumanoids.Detail.FAR)
+			assert(human.active_detail == BTHumanoids.Detail.FAR)
 			var example := GDScript.new()
 			example.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
 			assert(example.reload() == OK)
@@ -55,7 +55,7 @@ func run():
 		assert(app.bodies[0].pose == app.bodies[1].pose)
 		if build:
 			assert(app.bodies[0].rig.type == build - 1)
-	app.pelvis.select(BTBodies.Pelvis.FEMALE)
+	app.pelvis.select(BTHumanoids.Pelvis.FEMALE)
 	app.change_id('Ada "J"')
 	var script := GDScript.new()
 	script.source_code = "extends Node3D\nfunc _ready():\n" + app.example().indent("\t")
@@ -162,7 +162,7 @@ func run():
 		var head: BTFaces.Portrait = app.lab.views[0].head
 		var material: ShaderMaterial = head.get_active_material(0)
 		var opening: Transform3D = head.transform * material.get_shader_parameter("collar")
-		var collar: Transform3D = BTBodies.HeadAttachment.collar(app.lab.rig.lift(.5))
+		var collar: Transform3D = BTHumanoids.HeadAttachment.collar(app.lab.rig.lift(.5))
 		assert(opening.origin.is_equal_approx(collar.origin))
 		assert(opening.basis.z.normalized().dot(-collar.basis.z) > .999)
 	var original: ArrayMesh = app.lab.views[0].head.mesh
@@ -196,12 +196,12 @@ func run():
 
 
 func check_profile_editor(app):
-	app.set_form(BTBodies.Form.HUMAN)
+	app.set_form(BTHumanoids.Form.HUMAN)
 	app.open_editor()
 	var editor = app.editor
-	var age: int = BTBodies.Profile.KEYS.find("age_years")
-	var shoulder: int = BTBodies.Profile.KEYS.find("shoulder_breadth")
-	var source: BTBodies.Body = app.bodies[0]
+	var age: int = BTHumanoids.Profile.KEYS.find("age_years")
+	var shoulder: int = BTHumanoids.Profile.KEYS.find("shoulder_breadth")
+	var source: BTHumanoids.Body = app.bodies[0]
 	var seed_traits: Dictionary = source.rig.profile.values
 	assert(editor.traits.item_count == seed_traits.size())
 	assert(editor.visible and app.bodies[0].visible and not app.settings.visible)
@@ -217,7 +217,7 @@ func check_profile_editor(app):
 	assert(editor.readout.text.contains("Limited to 85"))
 	assert(app.bodies[0] == source and not editor.apply.disabled)
 	editor.apply.pressed.emit()
-	var body: BTBodies.Body = app.bodies[0]
+	var body: BTHumanoids.Body = app.bodies[0]
 	assert(app.settings.visible and body.rig.profile.values.age_years == 85.)
 	assert(is_equal_approx(body.rig.profile.values.shoulder_breadth, .76))
 	assert(body.rig.profile.values.rib_width == seed_traits.rib_width)
@@ -226,7 +226,7 @@ func check_profile_editor(app):
 	assert(script.reload() == OK)
 	var consumer: Node3D = script.new()
 	root.add_child(consumer)
-	var copy: BTBodies.Body = consumer.get_child(0)
+	var copy: BTHumanoids.Body = consumer.get_child(0)
 	assert(copy.rig.profile.values == body.rig.profile.values)
 	var shown: BTFaces.Portrait = body.get_head()
 	var copied: BTFaces.Portrait = copy.get_head()
@@ -256,20 +256,20 @@ func check_profile_editor(app):
 
 func check_target_ranges(app):
 	var person: Seedpath.Seed = app.bodies[0].rig.identity
-	for build in [BTBodies.Build.COMPACT, BTBodies.Build.TALL]:
-		var rig := BTBodies.Motion.new(person, build)
+	for build in [BTHumanoids.Build.COMPACT, BTHumanoids.Build.TALL]:
+		var rig := BTHumanoids.Motion.new(person, build)
 		for limit in ["min_value", "max_value"]:
 			var settings := {}
 			for name in app.targets.sliders:
 				settings[name] = app.targets.sliders[name].get(limit)
 			for task in app.Route.TASKS:
-				var plan: BTBodies.Activity = app.Route.build(rig, task, settings)
+				var plan: BTHumanoids.Activity = app.Route.build(rig, task, settings)
 				assert(plan.duration > 0. and plan.sample(plan.duration).displacement.is_finite())
 
 
 func check_routes(app):
 	check_target_ranges(app)
-	var human: BTBodies.Body = app.bodies[0]
+	var human: BTHumanoids.Body = app.bodies[0]
 	for task in app.Route.TASKS:
 		var index: int = app.Route.TASKS.find(task) + app.CYCLES.size()
 		app.motion.item_selected.emit(index)
@@ -306,7 +306,7 @@ func check_routes(app):
 	var consumer: Node3D = script.new()
 	root.add_child(consumer)
 	for i in 2:
-		var actor: BTBodies.Body = consumer.get_child(i).get_child(0)
+		var actor: BTHumanoids.Body = consumer.get_child(i).get_child(0)
 		assert(actor.playing)
 		actor.seek_time(.32 * app.duration())
 		assert(actor.pose == app.bodies[i].pose)
@@ -333,9 +333,9 @@ func check_routes(app):
 func check_outfits(app):
 	app.open_outfits()
 	var editor = app.outfits
-	var human: BTBodies.Body = app.bodies[0]
+	var human: BTHumanoids.Body = app.bodies[0]
 	assert(editor.visible and not app.settings.visible)
-	assert(human.figure.form == BTBodies.Form.HUMAN)
+	assert(human.figure.form == BTHumanoids.Form.HUMAN)
 	var face := human.get_head()
 	var phase := human.phase
 	var pose := human.pose
@@ -362,7 +362,7 @@ func check_outfits(app):
 	assert(script.reload() == OK)
 	var scene: Node3D = script.new()
 	root.add_child(scene)
-	var actor: BTBodies.Body = scene.get_child(0)
+	var actor: BTHumanoids.Body = scene.get_child(0)
 	assert(actor.outfit == human.outfit and actor.coat_motion == human.coat_motion)
 	assert(actor.lifting and actor.playing)
 	scene.free()
@@ -386,14 +386,14 @@ func check_outfits(app):
 	assert(not app.paused and app.phase == moving)
 	app.close_editor()
 	app.set_form(app.COMPARE)
-	app.set_form(BTBodies.Form.HUMAN)
+	app.set_form(BTHumanoids.Form.HUMAN)
 	assert(human.outfit == outfit and human.phase == moving)
 
 
 func check_tailoring(app):
 	app.open_outfits()
 	var editor = app.outfits
-	var human: BTBodies.Body = app.bodies[0]
+	var human: BTHumanoids.Body = app.bodies[0]
 	editor.recipe.item_selected.emit(editor.RECIPES.find("coat"))
 	var generated := human.tailoring
 	assert(human.outfit.scarf)
@@ -414,7 +414,7 @@ func check_tailoring(app):
 	editor.task.item_selected.emit(1)
 	app.scrub(.46)
 	editor.compare.item_selected.emit(1 + editor.FIELDS.fabric.find("leather"))
-	var other: BTBodies.Body = app.bodies[1]
+	var other: BTHumanoids.Body = app.bodies[1]
 	assert(other.visible and other.pose == human.pose and other.outfit == human.outfit)
 	assert(other.tailoring == human.tailoring.merged({"fabric": "leather"}, true))
 	assert(app.names[0].text.begins_with("LIGHT") and app.names[1].text.begins_with("LEATHER"))
@@ -425,9 +425,9 @@ func check_tailoring(app):
 	editor.cutaway.pressed.emit()
 	assert(other.tailoring.roll == human.tailoring.roll and not other.outfit.scarf and other.cutaway)
 	check_outfit_example(app)
-	editor.compare.item_selected.emit(1 + editor.FIELDS.fabric.size() + BTBodies.Build.BROAD)
+	editor.compare.item_selected.emit(1 + editor.FIELDS.fabric.size() + BTHumanoids.Build.BROAD)
 	other = app.bodies[1]
-	assert(other.rig.type == BTBodies.Build.BROAD and other.rig.type != human.rig.type)
+	assert(other.rig.type == BTHumanoids.Build.BROAD and other.rig.type != human.rig.type)
 	assert(other.rig.identity.equals(human.rig.identity) and other.tailoring == human.tailoring)
 	assert(other.phase == human.phase and human.phase == .46 and app.paused)
 	check_outfit_example(app)
@@ -453,8 +453,8 @@ func check_outfit_example(app):
 	root.add_child(scene)
 	assert(scene.get_child_count() == 2)
 	for i in 2:
-		var actor: BTBodies.Body = scene.get_child(i)
-		var shown: BTBodies.Body = app.bodies[i]
+		var actor: BTHumanoids.Body = scene.get_child(i)
+		var shown: BTHumanoids.Body = app.bodies[i]
 		assert(actor.rig.type == shown.rig.type and actor.outfit == shown.outfit)
 		assert(actor.tailoring == shown.tailoring and actor.cutaway == shown.cutaway)
 	scene.free()
@@ -466,7 +466,7 @@ func check_structure(app):
 	app.open_structure()
 	var editor = app.structure
 	assert(editor.visible and not app.settings.visible)
-	var human: BTBodies.Body = app.bodies[0]
+	var human: BTHumanoids.Body = app.bodies[0]
 	var outfit := human.outfit
 	editor.kinds.right_arm.item_selected.emit(editor.KINDS.find("mechanical"))
 	editor.states.right_arm.item_selected.emit(editor.STATES.find("locked"))
@@ -475,8 +475,8 @@ func check_structure(app):
 	editor.reset.pressed.emit()
 	editor.motion.item_selected.emit(1)
 	app.scrub(.39)
-	editor.forms.item_selected.emit(BTBodies.Form.ROBOT)
-	var robot: BTBodies.Body = app.bodies[0]
+	editor.forms.item_selected.emit(BTHumanoids.Form.ROBOT)
+	var robot: BTHumanoids.Body = app.bodies[0]
 	var head := robot.get_head()
 	var pose := robot.pose
 	editor.machine.item_selected.emit(editor.FRAMES.find("rotary"))
@@ -511,8 +511,8 @@ func check_structure(app):
 	var scene: Node3D = script.new()
 	root.add_child(scene)
 	for i in 2:
-		var shown: BTBodies.Body = app.bodies[i]
-		var copy: BTBodies.Body = scene.get_child(i)
+		var shown: BTHumanoids.Body = app.bodies[i]
+		var copy: BTHumanoids.Body = scene.get_child(i)
 		assert(shown.machine.frame == "rotary" and shown.limbs.left_arm.kind == "skeletal")
 		assert(copy.machine == shown.machine and copy.limbs == shown.limbs)
 		assert(copy.supported_only and copy.pose == shown.pose)
@@ -523,7 +523,7 @@ func check_structure(app):
 	assert(app.on_route() and app.bodies[0].pose.action == "idle")
 	editor.reset.pressed.emit()
 	for body in app.bodies:
-		assert(body.limbs == BTBodies.Structure.STANDARD and body.supports("route"))
+		assert(body.limbs == BTHumanoids.Structure.STANDARD and body.supports("route"))
 	assert(editor.reset.disabled and not editor.motion.is_item_disabled(carry))
 	check_design(app)
 	var key := InputEventKey.new()
@@ -535,12 +535,12 @@ func check_structure(app):
 
 func check_design(app):
 	var editor = app.structure
-	editor.forms.item_selected.emit(BTBodies.Form.ROBOT)
+	editor.forms.item_selected.emit(BTHumanoids.Form.ROBOT)
 	editor.motion.item_selected.emit(0)
 	editor.tabs[1].pressed.emit()
 	assert(editor.design.visible)
 	editor.purpose.item_selected.emit(1 + editor.purposes.find("industrial"))
-	var robot: BTBodies.Body = app.bodies[0]
+	var robot: BTHumanoids.Body = app.bodies[0]
 	var initial := robot.machine
 	assert(initial.purpose == "industrial" and editor.sliders.load.editable)
 	var target := .79 if is_equal_approx(editor.sliders.load.value, .78) else .78
@@ -570,7 +570,7 @@ func check_design(app):
 
 func check_gangway(app):
 	app.build.select(0)
-	app.pelvis.select(BTBodies.Pelvis.GENERATED)
+	app.pelvis.select(BTHumanoids.Pelvis.GENERATED)
 	app.change_id("port/00")
 	var workshop_phase: float = app.phase
 	app.open_lab(app.Tab.GANGWAY)
@@ -599,7 +599,7 @@ func check_gangway(app):
 	view._toggle_rail(false)
 	assert(not stage.course.rail and not stage.supports.rail.visible)
 	view._select_detail(3)
-	assert(stage.body.active_detail == BTBodies.Detail.FAR)
+	assert(stage.body.active_detail == BTHumanoids.Detail.FAR)
 	view._toggle_motion(true)
 	view._toggle_rail(true)
 	view._select_trial(view.Course.Trial.DISTANT_RAIL)

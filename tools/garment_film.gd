@@ -5,7 +5,7 @@ const Course := preload("res://examples/gangway/course.gd")
 const Deck := preload("res://examples/gangway/stage.gd")
 const PANEL := Vector2i(352, 512)
 var viewport: SubViewport
-var body: BTBodies.Body
+var body: BTHumanoids.Body
 var props := Stage.new()
 var supports := Supports.new()
 var directory: String
@@ -15,9 +15,9 @@ var tailored := false
 
 func prepare(index: int) -> bool:
 	var person := Seedpath.create(WORLD).child("person", "port/%02d" % index)
-	body = generator.generate(person, BTBodies.Form.HUMAN)
+	body = generator.generate_body(person, BTHumanoids.Form.HUMAN)
 	viewport.add_child(body)
-	body.set_detail(BTBodies.Detail.CLOSE)
+	body.set_detail(BTHumanoids.Detail.CLOSE)
 	var head := faces.generate_portrait(person, null, 1)
 	head.set_pose("resting")
 	body.skin_color = head.skin_color
@@ -47,7 +47,7 @@ func cycle(phase: float, lift: bool, time: float):
 	body.get_head().call("sample_at", time)
 
 
-func route(plan: BTBodies.Activity, time: float):
+func route(plan: BTHumanoids.Activity, time: float):
 	props.hide()
 	supports.show()
 	if body.activity != plan:
@@ -72,7 +72,7 @@ func save_frame(key: String, time: float, yaw: float, focus := Vector3(0., .94, 
 
 func stills() -> bool:
 	var unit := body.rig.height / 1.74
-	var idle := BTBodies.Activity.new(body.rig)
+	var idle := BTHumanoids.Activity.new(body.rig)
 	idle.idle(1.)
 	route(idle, .5)
 	if not await save_frame("rest", .5, .45):
@@ -93,7 +93,7 @@ func stills() -> bool:
 	if not await save_frame("lift", 2., .87, Vector3(0., .94, -.17)):
 		return false
 	for i in 2:
-		var wrist: Vector3 = BTBodies.Activity.FLIP * body.pose.sides[i].wrist
+		var wrist: Vector3 = BTHumanoids.Activity.FLIP * body.pose.sides[i].wrist
 		if not await save_frame("wrist%d" % i, 2., (i * 2. - 1.) * 1.12, wrist / unit, .42, .2):
 			return false
 	var seat := Route.build(body.rig, "Sit and stand")
@@ -119,7 +119,7 @@ func stills() -> bool:
 	if not await save_frame("climb", t, 1.94, Vector3(0., .82, -.06), 2.75):
 		return false
 	for i in 2:
-		var shoulder: Vector3 = BTBodies.Activity.FLIP * body.pose.sides[i].shoulder
+		var shoulder: Vector3 = BTHumanoids.Activity.FLIP * body.pose.sides[i].shoulder
 		var focus := shoulder / unit - Vector3.UP * .055
 		if not await save_frame("armhole%d" % i, t, (i * 2. - 1.) * 2.23, focus, .64, -.22):
 			return false
@@ -141,7 +141,7 @@ func standard(index: int) -> bool:
 
 
 func inspection() -> bool:
-	var idle := BTBodies.Activity.new(body.rig)
+	var idle := BTHumanoids.Activity.new(body.rig)
 	idle.idle(1.)
 	route(idle, .5)
 	var center := Vector3(0., 1.06, -.05)
@@ -155,7 +155,7 @@ func inspection() -> bool:
 
 
 func disturbance() -> bool:
-	var stop := BTBodies.Activity.new(body.rig)
+	var stop := BTHumanoids.Activity.new(body.rig)
 	stop.travel([1.5, 2.85, 2.85, 2.85, 2.85])
 	var halt := stop.duration
 	stop.idle(1.)

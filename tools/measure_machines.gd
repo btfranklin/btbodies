@@ -2,7 +2,7 @@ extends SceneTree
 ## godot --headless --script tools/measure_machines.gd -- /absolute/path/machines.json
 ## Each extreme names a cast member and a phase suitable for Body.seek().
 const WORLD := 2857927792
-const Structure := BTBodies.Structure
+const Structure := BTHumanoids.Structure
 const STEPS := 24
 const CAST := 25
 const TOLERANCES := {
@@ -117,7 +117,7 @@ func feed(g: Dictionary, hose: Dictionary, socket: String):
 	record("chord_loss_mm", 1000. * absf(length - hose.length), socket)
 
 
-func measure(body: BTBodies.Body):
+func measure(body: BTHumanoids.Body):
 	var u := body.rig.height / 1.74
 	var limits := body.machine_limits()
 	action = "assembly"
@@ -139,7 +139,7 @@ func measure(body: BTBodies.Body):
 				var low := minf(limb.heel.y, minf(limb.ball.y, limb.toe.y))
 				support = minf(support, low)
 				if lifting:
-					var target: Vector3 = body.pose.box + BTBodies.Motion.Grip.center(side * 2. - 1., u)
+					var target: Vector3 = body.pose.box + BTHumanoids.Motion.Grip.center(side * 2. - 1., u)
 					record("grip_mm", 1000. * target.distance_to(limb.hand), Structure.SOCKETS[side])
 					record("sole_mm", 1000. * absf(low), Structure.SOCKETS[side + 2])
 				for arm in [false, true]:
@@ -164,7 +164,7 @@ func bounds(head: MeshInstance3D) -> Dictionary:
 	return boxes
 
 
-func fit(body: BTBodies.Body, head: Node3D, boxes: Dictionary):
+func fit(body: BTHumanoids.Body, head: Node3D, boxes: Dictionary):
 	var label: String = head.mesh.resource_name if head is MeshInstance3D else "custom"
 	if not body.attach_head(head, .91):
 		report.errors.append(person + " cannot fit " + label)
@@ -183,7 +183,7 @@ func fit(body: BTBodies.Body, head: Node3D, boxes: Dictionary):
 			anchor *= head.get_node("HeadAnchor").transform
 		else:
 			head.call("sample_at", phase * 6.)
-		var eyes := BTBodies.HeadAttachment.eyes(body.pose, u)
+		var eyes := BTHumanoids.HeadAttachment.eyes(body.pose, u)
 		record("eye_anchor_mm", eyes.origin.distance_to(anchor.origin) * 1000., label)
 		for id in boxes:
 			var box: AABB = boxes[id]
@@ -221,7 +221,7 @@ func _initialize():
 		printerr("Pass an output path after --")
 		quit(1)
 		return
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	var faces := BTFaces.new()
 	for purpose in Structure.PURPOSES:
 		report.purposes[purpose] = survey(purpose)
@@ -237,7 +237,7 @@ func _initialize():
 	for i in CAST:
 		person = "port/%02d" % i
 		var identity := world.child("person", person)
-		var body := generator.generate(identity, BTBodies.Form.ROBOT)
+		var body := generator.generate_body(identity, BTHumanoids.Form.ROBOT)
 		var head := faces.generate_robot(identity, i % 10)
 		var boxes := bounds(head)
 		for purpose in Structure.PURPOSES:

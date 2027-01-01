@@ -1,6 +1,6 @@
 extends SceneTree
-const Foot := preload("res://addons/btbodies/human/foot.gd")
-const Motion := BTBodies.Motion
+const Foot := preload("res://addons/bthumanoids/human/foot.gd")
+const Motion := BTHumanoids.Motion
 
 
 func verify_surface(patch: Foot, points: PackedVector3Array):

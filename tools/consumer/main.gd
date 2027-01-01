@@ -4,19 +4,24 @@ const Surveyor := preload("res://examples/heads/surveyor.tscn")
 
 func _ready():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
-	var bodies := BTBodies.new()
+	var bodies := BTHumanoids.new()
 	var traits := {"hand_span": .82, "cadence": -.34, "shoulder_breadth": .24}
-	var build := BTBodies.Build.GENERATED
-	var pelvis := BTBodies.Pelvis.GENERATED
+	var build := BTHumanoids.Build.GENERATED
+	var pelvis := BTHumanoids.Pelvis.GENERATED
 	if not bodies.prepare_human(person, build, pelvis, traits):
 		get_tree().quit(1)
 		return
 	var data := PackedVector3Array()
-	for form in BTBodies.Form.values():
+	for form in BTHumanoids.Form.values():
 		var body := bodies.generate(person, form, build, pelvis, traits)
 		if not body or body.rig.profile.values.cadence != traits.cadence:
 			get_tree().quit(1)
 			return
+		if form != BTHumanoids.Form.GUIDES:
+			if not body.get_head() or body.identity.type != BTHumanoids.HEAD_TYPES[form]:
+				get_tree().quit(1)
+				return
+			body.detach_head().free()
 		add_child(body)
 		body.walk()
 		body.seek(.34)
@@ -47,29 +52,29 @@ func _ready():
 		if eyes.basis.z.y <= 0. or body.get_head() != head or body.detach_head() != head:
 			get_tree().quit(1)
 			return
-		if form == BTBodies.Form.HUMAN:
-			var walker := bodies.generate(person, BTBodies.Form.HUMAN, build, pelvis, traits)
+		if form == BTHumanoids.Form.HUMAN:
+			var walker := bodies.generate_body(person, BTHumanoids.Form.HUMAN, build, pelvis, traits)
 			add_child(walker)
 			walker.skin_color = Color.SIENNA
 			walker.walk()
 			walker.seek(.125)
-			walker.set_detail(BTBodies.Detail.FAR)
-			body.set_detail(BTBodies.Detail.CLOSE)
+			walker.set_detail(BTHumanoids.Detail.FAR)
+			body.set_detail(BTHumanoids.Detail.CLOSE)
 			if (not walker.attach_head(head) or body.attach_head(head)
 					or walker.human.data != body.human.data or walker.human.mesh == body.human.mesh
 					or walker.human.material == body.human.material or body.skin_color == walker.skin_color
 					or body.phase != .5 or walker.phase != .125 or not body.lifting or walker.lifting):
 				get_tree().quit(1)
 				return
-			walker.set_form(BTBodies.Form.SKELETON)
-			walker.set_form(BTBodies.Form.HUMAN)
+			walker.set_form(BTHumanoids.Form.SKELETON)
+			walker.set_form(BTHumanoids.Form.HUMAN)
 			if walker.get_head() != head or not walker.human.visible or not walker.human.mesh:
 				get_tree().quit(1)
 				return
 			data.append(walker.pose.pelvis)
 			data.append(Vector3(walker.human.mesh.surface_get_array_len(0),
 				body.human.mesh.surface_get_array_len(0), walker.active_detail))
-			walker.set_detail(BTBodies.Detail.CLOSE)
+			walker.set_detail(BTHumanoids.Detail.CLOSE)
 			if not walker.dress("coat") or not walker.wardrobe.accessories.crown.visible:
 				get_tree().quit(1)
 				return
@@ -86,8 +91,8 @@ func _ready():
 				return
 		else:
 			head.free()
-		if form == BTBodies.Form.ROBOT:
-			for frame in BTBodies.Structure.FAMILIES:
+		if form == BTHumanoids.Form.ROBOT:
+			for frame in BTHumanoids.Structure.FAMILIES:
 				if not body.configure_machine({"frame":frame}) or not body.set_limb("left_arm","skeletal"):
 					get_tree().quit(1)
 					return
@@ -99,14 +104,14 @@ func _ready():
 			if not body.set_limb("right_arm", "mechanical", "missing_hand") or body.lift():
 				get_tree().quit(1)
 				return
-		var activity := BTBodies.Activity.new(body.rig)
+		var activity := BTHumanoids.Activity.new(body.rig)
 		if not activity.travel([.85, 1.6, 2.28, 1.12], .43) or not body.follow(activity):
 			get_tree().quit(1)
 			return
 		body.seek_time(.74 * activity.duration)
 		data.append(body.displacement.origin)
 		data.append(body.pose.sides[0].toe)
-		var crossing := BTBodies.Activity.new(body.rig)
+		var crossing := BTHumanoids.Activity.new(body.rig)
 		crossing.travel([.72, .89, .70])
 		if not crossing.ground(platform) or not body.follow(crossing):
 			get_tree().quit(1)
@@ -119,7 +124,7 @@ func _ready():
 	var context := HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)
 	context.update(data.to_byte_array())
-	print("BTBodies pose ", context.finish().hex_encode())
+	print("BTHumanoids pose ", context.finish().hex_encode())
 	get_tree().quit()
 
 

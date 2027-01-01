@@ -4,7 +4,7 @@ extends "res://tools/collar.gd"
 const Cases := preload("headwear_cases.gd")
 var stage: SubViewport
 var cam: Camera3D
-var body: BTBodies.Body
+var body: BTHumanoids.Body
 var head: BTFaces.Portrait
 var folder: String
 var table: FileAccess
@@ -50,11 +50,11 @@ func run() -> void:
 
 func model(id: int, detail: int):
 	var seed := Seedpath.create(2857927792).child("person", "port/%02d" % id)
-	body = generator.generate(seed, BTBodies.Form.HUMAN, BTBodies.Build.GENERATED,
-			BTBodies.Pelvis.GENERATED, {"age_years": 35.})
+	body = generator.generate_body(seed, BTHumanoids.Form.HUMAN, BTHumanoids.Build.GENERATED,
+			BTHumanoids.Pelvis.GENERATED, {"age_years": 35.})
 	head = faces.generate_portrait(seed, Cases.controls(Cases.CUTS[id], 35., id), detail)
 	body.auto_head_detail = false
-	body.set_detail(BTBodies.Detail.CLOSE)
+	body.set_detail(BTHumanoids.Detail.CLOSE)
 	body.skin_color = head.skin_color
 	assert(body.dress("fitted") and body.attach_head(head, .91))
 	stage.add_child(body)
@@ -140,7 +140,7 @@ func section_shell(answer: Dictionary):
 	var crown := body.wardrobe.accessories.crown
 	for child in crown.get_children():
 		child.free()
-	var hats = load("res://addons/btbodies/wear/headwear.gd")
+	var hats = load("res://addons/bthumanoids/wear/headwear.gd")
 	hats.build(crown, head.get_head_fit(), answer, true)
 
 

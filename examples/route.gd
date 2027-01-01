@@ -4,10 +4,10 @@ const TASKS := ["Full route", "Idle and look", "Walk and run", "Turn", "Carry ca
 const DEFAULTS := {"speed": 2.35, "turn": 72., "gaze": .8, "seat": .44, "rise": .155, "depth": .35, "rung": .26, "reach": 0.}
 
 
-static func build(rig: BTBodies.Motion, task := "Full route", settings := {}) -> BTBodies.Activity:
+static func build(rig: BTHumanoids.Motion, task := "Full route", settings := {}) -> BTHumanoids.Activity:
 	var v := DEFAULTS.duplicate()
 	v.merge(settings, true)
-	var route := BTBodies.Activity.new(rig)
+	var route := BTHumanoids.Activity.new(rig)
 	var all := task == TASKS[0]
 	var unit := rig.height / 1.74
 	var speed := rig.stride / rig.period

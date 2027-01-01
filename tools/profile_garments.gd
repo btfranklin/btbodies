@@ -1,10 +1,10 @@
 extends SceneTree
 ## Time pose sampling and both moving garments without rendering or skinning.
-const Wardrobe := BTBodies.Body.Wardrobe
+const Wardrobe := BTHumanoids.Body.Wardrobe
 const Route := preload("res://examples/route.gd")
 const FRAMES := 24
 var actors: Array[Wardrobe] = []
-var plans: Array[BTBodies.Activity] = []
+var plans: Array[BTHumanoids.Activity] = []
 
 
 func _initialize():
@@ -12,7 +12,7 @@ func _initialize():
 	var world := Seedpath.create(2857927792)
 	for i in 64:
 		var seed := world.child("person", "port/%02d" % i)
-		var rig := BTBodies.Motion.new(seed, seed.child("body", "build").random().below(6))
+		var rig := BTHumanoids.Motion.new(seed, seed.child("body", "build").random().below(6))
 		actors.append(Wardrobe.new(rig, {}))
 		if route:
 			plans.append(Route.build(rig))

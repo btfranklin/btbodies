@@ -3,11 +3,11 @@ extends Control
 ## Native parts follow the selected form when the wearer changes.
 signal closed
 const FRAMES := ["", "hydraulic", "rotary", "linkage"]
-const FIELDS := BTBodies.Structure.REQUIREMENTS
+const FIELDS := BTHumanoids.Structure.REQUIREMENTS
 const LOCKS := ["spine", "chest", "shoulder", "hip", "arm", "leg", "drive", "hand", "foot"]
-const KINDS := BTBodies.Structure.KINDS
-const SOCKETS := BTBodies.Structure.SOCKETS
-const STATES := BTBodies.Structure.STATES
+const KINDS := BTHumanoids.Structure.KINDS
+const SOCKETS := BTHumanoids.Structure.SOCKETS
+const STATES := BTHumanoids.Structure.STATES
 var workshop
 var forms := OptionButton.new()
 var machine := OptionButton.new()
@@ -15,7 +15,7 @@ var tabs := []
 var sockets := Control.new()
 var design := Control.new()
 var inspection := RichTextLabel.new()
-var purposes := BTBodies.Structure.PURPOSES.keys()
+var purposes := BTHumanoids.Structure.PURPOSES.keys()
 var purpose := OptionButton.new()
 var lock := OptionButton.new()
 var reroll := Button.new()
@@ -133,7 +133,7 @@ func end_part(socket: String) -> String:
 	return "missing_hand" if socket.ends_with("_arm") else "missing_foot"
 
 
-func fit(body: BTBodies.Body):
+func fit(body: BTHumanoids.Body):
 	if not frame.is_empty() and not body.configure_machine(frame):
 		# The next identity may need a different variant to fit a pinned part.
 		frame = next_variant(body.rig.seed)
@@ -173,8 +173,8 @@ func select_purpose(index: int):
 		request.frame = frame.frame
 	if index:
 		request["purpose"] = purposes[index - 1]
-		if workshop.form not in [BTBodies.Form.ROBOT, workshop.COMPARE]:
-			workshop.set_form(BTBodies.Form.ROBOT)
+		if workshop.form not in [BTHumanoids.Form.ROBOT, workshop.COMPARE]:
+			workshop.set_form(BTHumanoids.Form.ROBOT)
 	configure(request)
 
 
@@ -205,7 +205,7 @@ func next_variant(seed: Seedpath.Seed) -> Dictionary:
 	var request := frame.duplicate()
 	for offset in range(1, 1000):
 		request["variant"] = (frame.get("variant", 0) + offset) % 1000
-		if not BTBodies.Structure.resolve(seed, request).is_empty():
+		if not BTHumanoids.Structure.resolve(seed, request).is_empty():
 			return request
 	return {}
 
@@ -245,7 +245,7 @@ func restore():
 
 
 func refresh(error := ""):
-	var body: BTBodies.Body = workshop.bodies[0]
+	var body: BTHumanoids.Body = workshop.bodies[0]
 	var parts := body.machine
 	forms.select(workshop.form)
 	machine.select(FRAMES.find(frame.get("frame", "")))
@@ -297,7 +297,7 @@ func refresh(error := ""):
 	copy.text = "Copy example"
 
 
-func refresh_inspection(body: BTBodies.Body):
+func refresh_inspection(body: BTHumanoids.Body):
 	var parts := body.machine
 	var limits := body.machine_limits()
 	var lines := PackedStringArray()

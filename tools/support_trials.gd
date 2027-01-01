@@ -18,7 +18,7 @@ func observations(course: Course, mark: String) -> Dictionary:
 	return entry
 
 
-func trial(rig: BTBodies.Motion, moving: bool, rail: bool, loaded: bool) -> Dictionary:
+func trial(rig: BTHumanoids.Motion, moving: bool, rail: bool, loaded: bool) -> Dictionary:
 	var course := Course.new(rig, moving, rail, loaded)
 	assert(course.plan.supports, course.plan.last_error)
 	var data := {"moving": moving, "rail": rail, "loaded": loaded, "marks": {}}
@@ -50,7 +50,7 @@ func _initialize():
 	for i in 25:
 		var id := "port/%02d" % i
 		var person := Seedpath.create(WORLD).child("person", id)
-		var body := BTBodies.new().generate(person, BTBodies.Form.GUIDES)
+		var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.GUIDES)
 		var trials := []
 		for moving in [false, true]:
 			for rail in [false, true]:

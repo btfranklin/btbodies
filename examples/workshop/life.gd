@@ -18,7 +18,7 @@ static func sample(data: Dictionary, index: int, task: Dictionary) -> Dictionary
 static func resolve(person: Seedpath.Seed, data: Dictionary, index: int, task: Dictionary) -> Dictionary:
 	if not data:
 		return {"condition":task,"limits":[]}
-	var result := BTBodies.History.resolve(person,sample(data,index,task),task)
+	var result := BTHumanoids.History.resolve(person,sample(data,index,task),task)
 	if not task.has("age_years"):
 		result.condition["age_years"] = data.age
 	else:
@@ -37,5 +37,5 @@ static func example(variable: String, data: Dictionary, index: int, has_task: bo
 	if has_task:
 		for key in SHARED:
 			code += 'if %s.has("%s"):\n\t%s.%s = %s.%s\n' % [task,key,values,key,task,key]
-	code += "%s.set_condition(BTBodies.History.resolve(person, %s, %s).condition)\n" % [variable,values,task]
+	code += "%s.set_condition(BTHumanoids.History.resolve(person, %s, %s).condition)\n" % [variable,values,task]
 	return code

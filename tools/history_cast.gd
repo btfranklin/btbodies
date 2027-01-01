@@ -61,25 +61,25 @@ func run():
 
 func create_person(path: String, age: int, cut: String, wrap: bool, wind: float, close: bool):
 	var seed := Seedpath.create(2857927792).child("person","port/%02d" % id)
-	body = generator.generate(seed, BTBodies.Form.HUMAN)
+	body = generator.generate_body(seed, BTHumanoids.Form.HUMAN)
 	var edits := Cases.controls(cut,age,id)
 	var state := {"age_years":float(age)}
 	if isolated:
 		edits.hair_length = .12
 		edits.beard_style = "clean"
 		edits.set("history",isolated)
-		state = load("res://addons/btbodies/history.gd").resolve(seed,isolated,state).condition
+		state = load("res://addons/bthumanoids/history.gd").resolve(seed,isolated,state).condition
 	elif path in PATHS:
 		var history = load("res://addons/btfaces/internal/history.gd")
 		var keys: Array = history.examples().values()[PATHS.find(path)]
 		var values: Dictionary = history.new(keys).sample(age)
 		edits.set("history",values)
-		state = load("res://addons/btbodies/history.gd").resolve(seed,values,state).condition
+		state = load("res://addons/bthumanoids/history.gd").resolve(seed,values,state).condition
 	assert(body.set_condition(state),body.last_error)
 	head = faces.generate_portrait(seed, edits, 0 if close else 1)
 	assert(head,faces.last_error)
 	body.auto_head_detail = false
-	body.set_detail(BTBodies.Detail.CLOSE if close else BTBodies.Detail.MEDIUM)
+	body.set_detail(BTHumanoids.Detail.CLOSE if close else BTHumanoids.Detail.MEDIUM)
 	body.skin_color = head.skin_color
 	assert(body.dress("fitted") and body.attach_head(head,.91))
 	if wrap:

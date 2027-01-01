@@ -1,7 +1,11 @@
-# BTBodies design for movement, environment and physical change
+# BTHumanoids design for movement, environment and physical change
+
+This historical plan predates the required BTFaces runtime dependency.
+See [resolved identities](../addons/bthumanoids/README.md#resolved-identities)
+for current generation and installation.
 
 **Implemented.** This design records the five stages that followed
-the [original six tranches](BTBODIES_DESIGN.md). For current behavior see
+the [original six tranches](BTHUMANOIDS_DESIGN.md). For current behavior see
 the [moving supports](../spec/BEHAVIOR.md#moving-supports),
 [garment](../spec/BEHAVIOR.md#clothing-and-equipment),
 [machine](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies),
@@ -20,8 +24,8 @@ the [moving supports](../spec/BEHAVIOR.md#moving-supports),
 
 ### Separate identity, intent and state
 
-Use the existing [generator](../addons/btbodies/btbodies.gd),
-[body](../addons/btbodies/body.gd) and [activity](../addons/btbodies/activity.gd)
+Use the existing [generator](../addons/bthumanoids/bthumanoids.gd),
+[body](../addons/bthumanoids/body.gd) and [activity](../addons/bthumanoids/activity.gd)
 as the public entry points. Extend the smallest owner that needs each choice.
 Keep runtime and workshop logic in GDScript and Godot shaders. Keep offline
 geometry tools and evaluation scripts outside the add-on. Prefer built-in
@@ -116,11 +120,11 @@ comparison.
 Titans already schedules deck traffic, reserves cargo and directs people
 to shelter. Its character system adjusts sampled poses for deck tilt and
 blends that correction out on the ramp. In a future integration, give
-BTBodies the support frames, gravity direction, available rail segments,
+BTHumanoids the support frames, gravity direction, available rail segments,
 clearances and requested task. Apply the resulting pose once. Do not add
 the game's existing tilt correction to that pose.
 
-| Host game | BTBodies |
+| Host game | BTHumanoids |
 | --- | --- |
 | Choose a route, reserve space and assign work | Check the next step, body and carried load against the supplied geometry |
 | Supply transforms and surface samples at known times | Track each support, solve the planted contacts and adapt the stance |
@@ -272,7 +276,7 @@ with visible consequences. Permit a user to specify key constraints directly.
 | Salvage | Available replacement parts | Mismatched housings, visible adaptors, repaired lines and a pace limited by the weakest compatible side |
 | Heavy labor | High peak lifting moment | Massive shoulder yoke, reinforced spine, rear counterweight and a deliberate braced stance |
 
-1. Extend [structure](../addons/btbodies/structure.gd) with a small set of
+1. Extend [structure](../addons/bthumanoids/structure.gd) with a small set of
    typed rules. Resolve purpose, load, reach, precision, exposure and
    serviceability first. Derive the supporting frame, footprint, mass
    distribution and joint ranges, then drives, guards, lines and tools.
@@ -284,7 +288,7 @@ with visible consequences. Permit a user to specify key constraints directly.
    order. Check dependent clearances through the full required range.
    Backtrack only within the finite candidate set. Return the conflicting
    requirements when it is empty. Retain the last working assembly.
-3. Supply [mechanism](../addons/btbodies/mechanism.gd) with the resolved
+3. Supply [mechanism](../addons/bthumanoids/mechanism.gd) with the resolved
    pins, axes, strokes, stops, speed limits and cable anchors. Derive
    approximate load capacity from lever arms and drive limits. Check
    cylinder engagement, bearing alignment and linkage singularities.
@@ -411,8 +415,8 @@ proportions. Preserve the physical differences already produced by
   Keep a consistent dominant side through idle, reaching and recovery.
   Reassign a free-hand gesture when that hand is occupied or missing.
   Both grips stay on the case. Never add random displacement to a planted foot.
-- Apply preferences in [Motion](../addons/btbodies/motion.gd) and the
-  [action pose solver](../addons/btbodies/action_pose.gd). Reconcile stride
+- Apply preferences in [Motion](../addons/bthumanoids/motion.gd) and the
+  [action pose solver](../addons/bthumanoids/action_pose.gd). Reconcile stride
   and cadence with requested speed before fixing footprints. Recheck
   clearance and joint reach. Respect the fatigue and injury limits from
   [physical condition](#4-physical-condition-and-aging) and the travel limits

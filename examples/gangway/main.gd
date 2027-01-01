@@ -15,9 +15,9 @@ const JUMPS := {"seam": "Crossing", "brake": "Brake", "release": "Set down", "ra
 
 var world_seed := 2857927792
 var head_edits := {}
-var build := BTBodies.Build.GENERATED
-var pelvis := BTBodies.Pelvis.GENERATED
-var generator := BTBodies.new()
+var build := BTHumanoids.Build.GENERATED
+var pelvis := BTHumanoids.Pelvis.GENERATED
+var generator := BTHumanoids.new()
 var faces := BTFaces.new()
 var overrides := {}
 var movement := {}
@@ -45,7 +45,7 @@ var landing := Vector3(0., 1.15, -2.5)
 var play: Button
 var speed: Button
 var time := HSlider.new()
-var resolution := BTBodies.Detail.AUTO
+var resolution := BTHumanoids.Detail.AUTO
 var timecode: Label
 var identity: Label
 var status: Label
@@ -146,7 +146,7 @@ var clock := %.9f
 
 func _ready():
 	var person := Seedpath.create(%d).child("person", %s)
-	var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN, %d, %d, %s, %s)
+	var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.HUMAN, %d, %d, %s, %s)
 	body.dress("fitted")
 	body.equip("footwear", "boots")
 %s
@@ -162,7 +162,7 @@ func _process(delta):
 	clock = fposmod(clock + delta * %s, stage.course.plan.duration)
 	stage.sample(clock)
 """ % [clock, world_seed, var_to_str(person_id), build, pelvis, var_to_str(overrides), var_to_str(movement),
-		Heads.example("body", BTBodies.Form.HUMAN, head_edits, true, false, .91).indent("\t"),
+		Heads.example("body", BTHumanoids.Form.HUMAN, head_edits, true, false, .91).indent("\t"),
 		head_edits.get("idle", true),
 		moving, rail, loaded, trial, resolution, diagnostics, ".25" if slow else "1."]
 
@@ -175,7 +175,7 @@ func _rebuild() -> void:
 	if stage:
 		stage.free()
 	var person := Seedpath.create(world_seed).child("person", person_id)
-	var body := generator.generate(person, BTBodies.Form.HUMAN, build, pelvis, overrides, movement)
+	var body := generator.generate_body(person, BTHumanoids.Form.HUMAN, build, pelvis, overrides, movement)
 	body.dress("fitted")
 	body.equip("footwear", "boots")
 	var traits := Heads.controls(head_edits, body.rig.profile.values.age_years)
@@ -190,7 +190,7 @@ func _rebuild() -> void:
 	stage.setup(body, Course.new(body.rig, moving, rail, loaded, trial))
 	stage.show_contacts = diagnostics
 	id_field.text = person_id
-	identity.text = "%s  ·  %d cm" % [BTBodies.Motion.TYPES[body.rig.type][0], roundi(body.rig.height * 100.)]
+	identity.text = "%s  ·  %d cm" % [BTHumanoids.Motion.TYPES[body.rig.type][0], roundi(body.rig.height * 100.)]
 	_update_course()
 
 
@@ -353,7 +353,7 @@ func _select_view(value: int) -> void:
 
 
 func _select_detail(value: int) -> void:
-	resolution = [BTBodies.Detail.AUTO, BTBodies.Detail.CLOSE, BTBodies.Detail.MEDIUM, BTBodies.Detail.FAR][value]
+	resolution = [BTHumanoids.Detail.AUTO, BTHumanoids.Detail.CLOSE, BTHumanoids.Detail.MEDIUM, BTHumanoids.Detail.FAR][value]
 	_update_view()
 
 

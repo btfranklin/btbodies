@@ -4,7 +4,7 @@ const Supports := preload("res://examples/supports.gd")
 const FRAMES := 96
 const POSES := ["neutral", "smile", "suspicion", "concern"]
 const SIZE := Vector2i(320, 540)
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var faces := BTFaces.new()
 var person := Seedpath.create(2857927792).child("person", "port/09")
 var worst := 0.
@@ -38,8 +38,8 @@ func actor(age: int, out: String, preview: bool, expressions: bool) -> void:
 	var far := camera(world)
 	var near := camera(world)
 	var stage := Supports.new()
-	var body := generator.generate(person, BTBodies.Form.HUMAN, BTBodies.Build.GENERATED,
-			BTBodies.Pelvis.GENERATED, {"age_years": float(age)})
+	var body := generator.generate_body(person, BTHumanoids.Form.HUMAN, BTHumanoids.Build.GENERATED,
+			BTHumanoids.Pelvis.GENERATED, {"age_years": float(age)})
 	var edits := BTFaces.Controls.new()
 	edits.age_years = age
 	var head := faces.generate_portrait(person, edits)
@@ -52,12 +52,12 @@ func actor(age: int, out: String, preview: bool, expressions: bool) -> void:
 		light.rotation_degrees = Vector3(-35, 135, 0) if main else Vector3(-20, -42, 0)
 		light.light_energy = 1.05 if main else .65
 		scene.add_child(light)
-	body.set_detail(BTBodies.Detail.CLOSE)
+	body.set_detail(BTHumanoids.Detail.CLOSE)
 	body.skin_color = head.skin_color
 	assert(body.dress("fitted"))
 	assert(body.attach_head(head, .91))
 	var unit := body.rig.height / 1.74
-	var action := BTBodies.Activity.new(body.rig)
+	var action := BTHumanoids.Activity.new(body.rig)
 	assert(action.turn(deg_to_rad(76.)))
 	var pivot := action.duration
 	var target := action.end_frame.translated_local(Vector3(0., .43, -.445) * unit)
@@ -81,10 +81,10 @@ func actor(age: int, out: String, preview: bool, expressions: bool) -> void:
 		if body.pose.has_prop:
 			stage.crate.transform = body.prop_transform.rotated_local(Vector3.UP, PI)
 		assert(not body.figure.show_upper_neck)
-		var join := BTBodies.HeadAttachment.collar(body.pose)
+		var join := BTHumanoids.HeadAttachment.collar(body.pose)
 		var expected := join.rotated_local(Vector3.UP, PI)
 		var actual := head.transform * head._collar
-		var radii := BTBodies.HeadAttachment.RADII * unit * float(body.pose.get("neck_scale", 1.))
+		var radii := BTHumanoids.HeadAttachment.RADII * unit * float(body.pose.get("neck_scale", 1.))
 		for j in 12:
 			var a := TAU * j / 12.
 			var local := Vector3(cos(a), 0., sin(a))

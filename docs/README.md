@@ -1,30 +1,31 @@
-# BTBodies guides
+# BTHumanoids guides
 
-## Use BTBodies
+## Use BTHumanoids
 
 [Run the workshop](../README.md#run-the-workshop) or
-[install the add-on](../addons/btbodies/README.md). The
+[install the add-on](../addons/bthumanoids/README.md). The
 [architecture guide](architecture.md) follows one person from seed to screen.
-The [generation contract](../spec/BEHAVIOR.md) defines the behavior, measurements
+Start with [resolved identities](../addons/bthumanoids/README.md#resolved-identities)
+to build multiple actors from one portrait. The [generation contract](../spec/BEHAVIOR.md) defines the behavior, measurements
 and limits of the current implementation.
 
 | Task | Game code | Workshop | How it works |
 | --- | --- | --- | --- |
-| Compare life histories | [Optional samples](../addons/btbodies/README.md#life-history) | [Life history](workshop.md#life-history) | [Condition and recovery](../spec/BEHAVIOR.md#life-history) |
+| Compare life histories | [Optional samples](../addons/bthumanoids/README.md#life-history) | [Life history](workshop.md#life-history) | [Condition and recovery](../spec/BEHAVIOR.md#life-history) |
 | Save and edit a complete character | [Identity and motion](../spec/BEHAVIOR.md#identity-and-motion) | [Character presets](workshop.md#character-presets) and [head settings](workshop.md#head-settings) | [Preset storage](../spec/BEHAVIOR.md#workshop-presets) |
-| Generate a child or teenager | [Childhood and adolescence](../addons/btbodies/README.md#childhood-and-adolescence) | [Age and height](workshop.md#proportions) | [Growth](../spec/BEHAVIOR.md#physical-profiles) |
-| Age a character, recover or repair a limb | [Condition samples](../addons/btbodies/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
-| Direct timing and carriage | [Movement personalities](../addons/btbodies/README.md#movement-personalities) | [Personality](workshop.md#movement-personalities) | [Movement and contact rules](../spec/BEHAVIOR.md#movement-personalities) |
-| Change proportions and gait | [Profiles](../addons/btbodies/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
-| Walk, turn on a planted leg, climb or carry | [Activities](../addons/btbodies/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
-| Cross uneven ground or take a recovery step on deck | [Moving supports](../addons/btbodies/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |
-| Prepare a human for rendering | [Human bodies](../addons/btbodies/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
-| Fit layers and equipment | [Clothing](../addons/btbodies/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Patterns and fabric motion](../spec/BEHAVIOR.md#clothing-and-equipment) |
-| Choose a machine or replace a limb | [Frames and sockets](../addons/btbodies/README.md#machine-frames-and-limb-sockets) | [Structure](workshop.md#structure) | [Mechanical and skeletal assemblies](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) |
-| Apply wind | [Weather](../addons/btbodies/README.md#wind-and-garment-motion) | [Workshop](workshop.md#wind) | [Motion review](development.md#wind-review) |
-| Try headwear and layers | [Headwear](../addons/btbodies/README.md#fitted-headwear) | [Fitting mode](workshop.md#headwear) | [Review](development.md#headwear-review) |
-| Fit hats, inspect hair costs and set portrait detail | [Attachment points](../addons/btbodies/README.md#head-attachments) | [Grooming](workshop.md#head-settings) and [hair aging](workshop.md#hair-aging) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
-| Attach a head | [Custom heads](../addons/btbodies/README.md#head-attachments) or [BTFaces](../addons/btbodies/README.md#generated-heads) | [Three robots](../examples/heads/heads.tscn) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
+| Generate a child or teenager | [Childhood and adolescence](../addons/bthumanoids/README.md#childhood-and-adolescence) | [Age and height](workshop.md#proportions) | [Growth](../spec/BEHAVIOR.md#physical-profiles) |
+| Age a character, recover or repair a limb | [Condition samples](../addons/bthumanoids/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
+| Direct timing and carriage | [Movement personalities](../addons/bthumanoids/README.md#movement-personalities) | [Personality](workshop.md#movement-personalities) | [Movement and contact rules](../spec/BEHAVIOR.md#movement-personalities) |
+| Change proportions and gait | [Profiles](../addons/bthumanoids/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
+| Walk, turn on a planted leg, climb or carry | [Activities](../addons/bthumanoids/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
+| Cross uneven ground or take a recovery step on deck | [Moving supports](../addons/bthumanoids/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |
+| Prepare a human for rendering | [Human bodies](../addons/bthumanoids/README.md#human-bodies) | [Body motion](workshop.md#body-motion) | [Runtime skinning](../spec/BEHAVIOR.md#runtime-skinning) |
+| Fit layers and equipment | [Clothing](../addons/bthumanoids/README.md#clothing-and-equipment) | [Outfits](workshop.md#outfits) | [Patterns and fabric motion](../spec/BEHAVIOR.md#clothing-and-equipment) |
+| Choose a machine or replace a limb | [Frames and sockets](../addons/bthumanoids/README.md#machine-frames-and-limb-sockets) | [Structure](workshop.md#structure) | [Mechanical and skeletal assemblies](../spec/BEHAVIOR.md#mechanical-and-skeletal-assemblies) |
+| Apply wind | [Weather](../addons/bthumanoids/README.md#wind-and-garment-motion) | [Workshop](workshop.md#wind) | [Motion review](development.md#wind-review) |
+| Try headwear and layers | [Headwear](../addons/bthumanoids/README.md#fitted-headwear) | [Fitting mode](workshop.md#headwear) | [Review](development.md#headwear-review) |
+| Fit hats, inspect hair costs and set portrait detail | [Attachment points](../addons/bthumanoids/README.md#head-attachments) | [Grooming](workshop.md#head-settings) and [hair aging](workshop.md#hair-aging) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
+| Attach a head | [Custom heads](../addons/bthumanoids/README.md#head-attachments) or [BTFaces](../addons/bthumanoids/README.md#generated-heads) | [Three robots](../examples/heads/heads.tscn) | [Head and neck](../spec/BEHAVIOR.md#head-and-neck) |
 
 ## Inspect and maintain the library
 
@@ -50,9 +51,9 @@ and limits of the current implementation.
   records the nine joint stages with BTFaces. See [life history review](development.md#life-history-review).
 - [Future work](future.md) tracks outstanding proposals.
 
-- **Completed** · [Evolution design](BTBODIES_EVOLUTION.md) records the
-  [environmental interaction](BTBODIES_EVOLUTION.md#1-environmental-interaction), [procedural garment](BTBODIES_EVOLUTION.md#2-procedural-garments),
-  [mechanical construction](BTBODIES_EVOLUTION.md#3-mechanical-construction-grammar),
-  [physical condition](BTBODIES_EVOLUTION.md#4-physical-condition-and-aging)
-  and [movement personality](BTBODIES_EVOLUTION.md#5-movement-personalities) trials.
-- **Completed** · [Original six-tranche design](BTBODIES_DESIGN.md) preserves the initial goals and acceptance criteria.
+- **Completed** · [Evolution design](BTHUMANOIDS_EVOLUTION.md) records the
+  [environmental interaction](BTHUMANOIDS_EVOLUTION.md#1-environmental-interaction), [procedural garment](BTHUMANOIDS_EVOLUTION.md#2-procedural-garments),
+  [mechanical construction](BTHUMANOIDS_EVOLUTION.md#3-mechanical-construction-grammar),
+  [physical condition](BTHUMANOIDS_EVOLUTION.md#4-physical-condition-and-aging)
+  and [movement personality](BTHUMANOIDS_EVOLUTION.md#5-movement-personalities) trials.
+- **Completed** · [Original six-tranche design](BTHUMANOIDS_DESIGN.md) preserves the initial goals and acceptance criteria.

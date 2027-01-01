@@ -2,11 +2,11 @@ extends Node3D
 ## Props live in route space. The body supplies a displacement but never
 ## moves its own Node3D. In the standalone example this node owns travel.
 const Stage := preload("workshop/stage.gd")
-const Activity := BTBodies.Activity
+const Activity := BTHumanoids.Activity
 var plan: Activity
 var props := Stage.new()
 var crate := Stage.new()
-var actor: BTBodies.Body
+var actor: BTHumanoids.Body
 var start: Transform3D
 
 
@@ -21,7 +21,7 @@ func setup(route: Activity):
 	crate.hide()
 
 
-func follow(body: BTBodies.Body):
+func follow(body: BTHumanoids.Body):
 	actor = body
 	setup(body.activity)
 	process_priority = body.process_priority + 1
@@ -36,7 +36,7 @@ func _process(_delta: float):
 		update_pose(actor)
 
 
-func update_pose(body: BTBodies.Body):
+func update_pose(body: BTHumanoids.Body):
 	var pose := body.pose
 	var c := plan.at(body.elapsed)
 	var unit := plan.rig.height / 1.74
@@ -73,7 +73,7 @@ func update_pose(body: BTBodies.Body):
 			var path: Activity.Steps = c.path
 			var depth := path.anchors[1].origin.z
 			for anchor in path.anchors:
-				var center: Vector3 = anchor.origin + Vector3.BACK * plan.rig.foot * (.5 - BTBodies.Motion.ANKLE_OFFSET)
+				var center: Vector3 = anchor.origin + Vector3.BACK * plan.rig.foot * (.5 - BTHumanoids.Motion.ANKLE_OFFSET)
 				props.piece("cube", "3d536b", center - .045 * Vector3.UP, Vector3(.86, .09, depth))
 				props.piece("cube", "efae62", center - Vector3(0., .0095, depth * .5 - .009), Vector3(.86, .02, .018))
 		&"ladder":

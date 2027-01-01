@@ -102,7 +102,7 @@ def write_page(review, reports, revision):
     page = f"""<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BTBodies · Machine studies</title>
+<title>BTHumanoids · Machine studies</title>
 <style>
 body{{margin:auto;padding:4vw;max-width:1160px;font:17px/1.5 system-ui,sans-serif;background:#0e1825;color:#ebf3fc}}
 h1,h2{{line-height:1.12;margin:.3em 0}}h1{{font-size:clamp(2.2rem,6vw,4.5rem)}}
@@ -114,7 +114,7 @@ button:focus-visible,button:hover{{border-color:#81ead6}}small{{letter-spacing:.
 figure{{margin:0}}figcaption{{margin-bottom:.5em}}
 .crop{{width:272px;height:498px;overflow:hidden}}img{{transform:translate(-8px,-44px)}}
 </style>
-<small>BTBODIES &nbsp; / &nbsp; {escape(revision)}</small>
+<small>BTHUMANOIDS &nbsp; / &nbsp; {escape(revision)}</small>
 <h1>Machine studies</h1>
 <nav>{links} <a href="manifest.json">Capture data</a></nav>
 <section id="lineup"><h2>One identity, three frame families</h2>

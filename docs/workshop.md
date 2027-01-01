@@ -21,7 +21,7 @@ Choose a robot with a purpose to see drive limits during service.
    [character preset](#character-presets) records both clocks and the
    original profile. **Reset timeline** restores the unmodified character.
 
-See the [condition controls](../addons/btbodies/README.md#physical-condition)
+See the [condition controls](../addons/bthumanoids/README.md#physical-condition)
 for ranges and the distinction between task seconds and age.
 
 ## Body motion
@@ -35,7 +35,7 @@ seed** for the natural range of the generator or choose **Male** or
 **Female** to shift that range. Read **Hip joint span** to see the
 distance between the sockets. Change forms at any time.
 
-Select **Human** to see the installed [runtime surface](../addons/btbodies/README.md#human-bodies).
+Select **Human** to see the installed [runtime surface](../addons/bthumanoids/README.md#human-bodies).
 The first selection prepares the skin and may pause for several seconds.
 Choose a fixed detail level to inspect the surface or leave it on automatic.
 The label under the figure shows the active mesh. The separate **Full body**
@@ -43,7 +43,8 @@ study compares the CPU reference with and without joint corrections.
 
 ![Runtime human walking with automatic detail](images/human.jpg)
 
-BTFaces builds the portrait, skull and robot head from the same ID. **Next**
+BTFaces resolves the ID and age before BTHumanoids builds the rig.
+The two panes use matching portraits, skulls or robot heads. **Next**
 changes both heads. Changing the build or pelvis preserves their
 designs and fits them to the new body size. **Joint guide** shows
 the skull pivot on the upper neck. Pause or scrub to inspect jaw opening
@@ -116,8 +117,10 @@ before switching panels. Pause and scrub first to save a still pose.
    for confirmation.
 
 The library lives in `user://character_presets.json` in Godot’s user data
-folder for BTBodies. Quit the workshop before copying the file to another
-machine. Use the same generator revisions to reproduce seeded choices.
+folder for BTHumanoids. Quit the workshop before copying the file to another
+machine. After a project rename, copy the file from the previous project’s
+user data folder into the new one before saving presets. Back up any
+existing library first. Use the same generator revisions to reproduce seeded choices.
 See [what a preset saves](../spec/BEHAVIOR.md#workshop-presets).
 
 ## Head settings
@@ -264,7 +267,7 @@ The route examples use [route.gd](../examples/route.gd),
 [supports.gd](../examples/supports.gd) and [stage.gd](../examples/workshop/stage.gd)
 at their project paths. The example stage shows the supports for the
 current exercise. Its platform retracts for a loaded step. For your
-own world, use the [runtime controls](../addons/btbodies/README.md#plan-an-activity)
+own world, use the [runtime controls](../addons/bthumanoids/README.md#plan-an-activity)
 and position the props yourself.
 
 ## Gangway
@@ -310,7 +313,7 @@ the scene and samples the body, supports, case and portrait at one time.
 **Copy example** copies a Node3D script for this project with the current
 person, trial, deck, load, rail, detail, guides, speed and time. Add a
 camera and lighting to the host scene. For a game without the workshop
-use the [support API](../addons/btbodies/README.md#moving-supports).
+use the [support API](../addons/bthumanoids/README.md#moving-supports).
 
 ## Proportions
 
@@ -321,15 +324,14 @@ Cancel discards the pending edits.
 
 Choose **Human** and set **Age** to a value from 6 to 85 years. Read the
 nominal height beside the seeded age. Try 6, 9, 13, 15 and 18 on one ID.
-The workshop passes the same age to BTFaces. Use a copy that accepts
-ages from 6 for child portraits. The pelvis choices share one stance
+One age drives the portrait and the rig. The pelvis choices share one stance
 through 13 and diverge gradually through 18. Individual movement
 preferences still apply at every age.
 
 To compare walks, pause partway through a step and change **Pelvis**.
 Look at the distance between the knees and the angle of the hips. Then
 try changing just **Shoulder breadth** or **Thigh fullness**. Each
-setting is independent of the pelvis selection. The [profile guide](../addons/btbodies/README.md#physical-profiles)
+setting is independent of the pelvis selection. The [profile guide](../addons/bthumanoids/README.md#physical-profiles)
 lists all controls and the units for the resolved measurements.
 
 ![Workshop editor for seeded traits](images/proportions.jpg)
@@ -590,7 +592,7 @@ task limits. Hover over a limit for details.
 
 Use increasing ages from 6 to 85. Each field carries forward until
 changed. Values interpolate between keys and hold at the ends. A single
-key gives a constant sample. See the [input ranges](../addons/btbodies/README.md#life-history).
+key gives a constant sample. See the [input ranges](../addons/bthumanoids/README.md#life-history).
 Sun and hardship accumulate. Record any past protection in the supplied
 exposure. Wearing a wrap today leaves earlier exposure intact.
 

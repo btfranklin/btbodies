@@ -1,4 +1,4 @@
-extends "res://addons/btbodies/anatomy.gd"
+extends "res://addons/bthumanoids/anatomy.gd"
 ## Front view of the runtime skeleton from pelvis to toes.
 
 

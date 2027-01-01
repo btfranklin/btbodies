@@ -2,10 +2,10 @@ extends SceneTree
 ## Render the same four people at portrait scale, walking and lifting.
 const View := preload("res://examples/body/view.gd")
 const CAST := [
-	["port/00", BTBodies.Build.BROAD],
-	["port/05", BTBodies.Build.COMPACT],
-	["port/03", BTBodies.Build.LONG_LEGS],
-	["port/11", BTBodies.Build.BALANCED],
+	["port/00", BTHumanoids.Build.BROAD],
+	["port/05", BTHumanoids.Build.COMPACT],
+	["port/03", BTHumanoids.Build.LONG_LEGS],
+	["port/11", BTHumanoids.Build.BALANCED],
 ]
 const FPS := 24
 const PANEL := Vector2i(342, 622)
@@ -13,7 +13,7 @@ const TEAL := Color("72e1cb")
 const WHITE := Color("ecf4fa")
 var views: Array[View] = []
 var outfit_recipe := "base"
-var models: Array[BTBodies.Body] = []
+var models: Array[BTHumanoids.Body] = []
 var title: Label
 var progress: ColorRect
 
@@ -39,15 +39,15 @@ func build():
 	bg.color = Color("0e1825")
 	bg.size = root.size
 	root.add_child(bg)
-	label(24, 14, "BTBodies   +   BTFaces", 27, TEAL)
+	label(24, 14, "BTHumanoids   +   BTFaces", 27, TEAL)
 	title = label(24, 56, "", 21, WHITE)
 	label(1080, 22, "HUMAN MOTION     /     PORT SERIES", 17, Color("9db4ca"))
 	var faces := BTFaces.new()
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for i in CAST.size():
 		var x := 24 + i * 350
 		var person := Seedpath.create(2857927792).child("person", CAST[i][0])
-		var model := generator.generate(person, BTBodies.Form.HUMAN, CAST[i][1])
+		var model := generator.generate_body(person, BTHumanoids.Form.HUMAN, CAST[i][1])
 		var rig := model.rig
 		var head := faces.generate_portrait(person)
 		var panel := SubViewportContainer.new()
@@ -76,7 +76,7 @@ func build():
 		views.append(view)
 		models.append(model)
 		label(x, 741, CAST[i][0], 22, TEAL)
-		var info := "%s    /    %d cm" % [BTBodies.Motion.TYPES[rig.type][0], roundi(rig.height * 100.)]
+		var info := "%s    /    %d cm" % [BTHumanoids.Motion.TYPES[rig.type][0], roundi(rig.height * 100.)]
 		label(x, 777, info, 19, WHITE)
 	progress = ColorRect.new()
 	progress.color = TEAL
@@ -115,7 +115,7 @@ func run():
 		printerr("Pass an output directory after --")
 		quit(1)
 		return
-	if args.size() > 1 and (args[1] == "mixed" or args[1] in BTBodies.Outfit.RECIPES):
+	if args.size() > 1 and (args[1] == "mixed" or args[1] in BTHumanoids.Outfit.RECIPES):
 		outfit_recipe = args[1]
 		args.remove_at(1)
 	build()

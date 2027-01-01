@@ -6,7 +6,7 @@ func _initialize():
 	run.call_deferred()
 
 
-func check_patterns(body: BTBodies.Body):
+func check_patterns(body: BTHumanoids.Body):
 	var meshes := body.human.data.meshes
 	var full: PackedByteArray = meshes[0].surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
 	for mesh in meshes:
@@ -21,8 +21,8 @@ func check_patterns(body: BTBodies.Body):
 func check_drape():
 	var seed := Seedpath.create(2857927792).child("person", "port/03")
 	var overrides := preload("profile_limits.gd").sample(1.)
-	var rig := BTBodies.Motion.new(seed, BTBodies.Build.LONG_LEGS, BTBodies.Pelvis.FEMALE, overrides)
-	var wear := BTBodies.Body.Wardrobe.new(rig, {})
+	var rig := BTHumanoids.Motion.new(seed, BTHumanoids.Build.LONG_LEGS, BTHumanoids.Pelvis.FEMALE, overrides)
+	var wear := BTHumanoids.Body.Wardrobe.new(rig, {})
 	var cloth := wear.tails
 	var plan := Route.build(rig, "Sit and stand")
 	for frame in 32:
@@ -53,8 +53,8 @@ func check_drape():
 func run():
 	check_drape()
 	var seed := Seedpath.create(2857927792).child("person", "port/11")
-	var actors := BTBodies.new()
-	var body := actors.generate(seed, BTBodies.Form.HUMAN)
+	var actors := BTHumanoids.new()
+	var body := actors.generate_body(seed, BTHumanoids.Form.HUMAN)
 	root.add_child(body)
 	body.transform = Transform3D(Basis(Vector3.UP, .74), Vector3(-5., 1., 3.))
 	var rig := body.rig
@@ -72,7 +72,7 @@ func run():
 	assert(body.attach_head(head))
 	assert(wear.accessories.crown.visible)
 	check_patterns(body)
-	var twin := actors.generate(seed, BTBodies.Form.HUMAN)
+	var twin := actors.generate_body(seed, BTHumanoids.Form.HUMAN)
 	root.add_child(twin)
 	assert(twin.dress("coat") and twin.wardrobe.tails.mesh == wear.tails.mesh)
 	assert(twin.wardrobe.tails.material != wear.tails.material)
@@ -109,18 +109,18 @@ func run():
 	body.position += Vector3(45., 0., 85.)
 	body.seek(.19)
 	assert(moving == wear.tails.points)
-	for level in [BTBodies.Detail.FAR, BTBodies.Detail.MEDIUM, BTBodies.Detail.CLOSE]:
+	for level in [BTHumanoids.Detail.FAR, BTHumanoids.Detail.MEDIUM, BTHumanoids.Detail.CLOSE]:
 		body.set_detail(level)
 		assert(wear.tails.columns * wear.tails.rows * 2 == [0, 96, 48, 32][level])
 	assert(moving == wear.tails.points)
-	var rest := BTBodies.Activity.new(rig)
+	var rest := BTHumanoids.Activity.new(rig)
 	rest.idle(1.)
 	assert(body.follow(rest))
 	body.seek_time(.86)
 	assert(wear.tails.lag(body.pose, wear.history(body.pose, rest, body.elapsed, body.phase)).length() < .01)
-	body.set_form(BTBodies.Form.ROBOT)
+	body.set_form(BTHumanoids.Form.ROBOT)
 	assert(not wear.visible and not body.dress("gear"))
-	body.set_form(BTBodies.Form.HUMAN)
+	body.set_form(BTHumanoids.Form.HUMAN)
 	assert(wear.visible and wear.tails.visible and body.get_head() == head)
 	assert(body.detach_head() == head and not wear.accessories.crown.visible)
 	head.free()

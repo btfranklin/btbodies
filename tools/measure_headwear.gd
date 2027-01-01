@@ -1,6 +1,6 @@
 extends SceneTree
 ## A full factorial sweep, including strict decisions. Clearance in mm.
-const Hats := BTBodies.Headwear
+const Hats := BTHumanoids.Headwear
 const Cases := preload("headwear_cases.gd")
 const CUTS := Cases.CUTS
 var people := Seedpath.create(2857927792).child("person")

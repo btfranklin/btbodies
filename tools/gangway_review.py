@@ -82,7 +82,7 @@ def plates(source, out):
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BTBodies · The gangway</title>
+<title>BTHumanoids · The gangway</title>
 <style>
 *{box-sizing:border-box}body{background:#0b1520;color:#ecf2f4;margin:3vw auto;padding:0 3vw;
 max-width:1220px;font:16px/1.55 system-ui,sans-serif}h1{font-size:clamp(34px,5vw,64px);
@@ -98,7 +98,7 @@ video,img{display:block;width:100%;height:auto;margin:1em auto}video,#pair{max-w
 font-variant-numeric:tabular-nums}td,th{text-align:left;border-bottom:1px solid #2c4254;padding:7px}
 .scroll{overflow:auto}small{color:#bad0dd}#player{margin:0 auto;max-width:880px}
 </style>
-<aside>BTBODIES &nbsp; / &nbsp; ENVIRONMENTAL INTERACTION</aside>
+<aside>BTHUMANOIDS &nbsp; / &nbsp; ENVIRONMENTAL INTERACTION</aside>
 <h1>The gangway</h1>
 <p>One foot on a ramp, the other on a rolling deck. Compare 25 workers on the same assignment.
 The <span style="color:#ffca83">stationary deck</span> is on the left and the

@@ -9,7 +9,7 @@ const CELL := Vector2(1.68, 2.18)
 const GRID := Vector2i(1000, 1298)
 const STILL := Vector2i(392, 506)
 const MODES := ["stills", "cast", "fixed", "blind", "side", "rear", "directed", "walk-phase", "walk-elapsed"]
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var faces := BTFaces.new()
 var people := Seedpath.create(WORLD).child("person")
 var viewport := SubViewport.new()
@@ -24,8 +24,8 @@ var first_frame := 0
 
 
 class Actor:
-	var body: BTBodies.Body
-	var plan: BTBodies.Activity
+	var body: BTHumanoids.Body
+	var plan: BTHumanoids.Activity
 	var stage: Node3D
 	var crate: Stage
 	var center := Vector3.ZERO
@@ -114,11 +114,11 @@ func lamp(angles: Vector3, tone: Color, energy: float):
 func create_actor(index: int, fixed: bool, with_route: bool) -> Actor:
 	var actor := Actor.new()
 	var identity := people.child("port/11" if fixed else "port/%02d" % index)
-	var build := BTBodies.Build.BALANCED if fixed else BTBodies.Build.GENERATED
+	var build := BTHumanoids.Build.BALANCED if fixed else BTHumanoids.Build.GENERATED
 	if baseline:
-		actor.body = generator.generate(identity, BTBodies.Form.HUMAN, build)
+		actor.body = generator.generate_body(identity, BTHumanoids.Form.HUMAN, build)
 	else:
-		var profile = load("res://addons/btbodies/movement.gd")
+		var profile = load("res://addons/bthumanoids/movement.gd")
 		if mode == "directed":
 			actor.preferences = profile.PRESETS[["Neutral", "Military", "Practiced", "Relaxed"][index]]
 		else:
@@ -127,21 +127,21 @@ func create_actor(index: int, fixed: bool, with_route: bool) -> Actor:
 		# Reuse the fixed body's geometry only in route captures. Cycle captures
 		# still bake corrections for the requested walk timing.
 		if fixed and with_route:
-			actor.body = generator.generate(identity, BTBodies.Form.HUMAN, build)
+			actor.body = generator.generate_body(identity, BTHumanoids.Form.HUMAN, build)
 			var movement = profile.new(identity, actor.preferences)
 			var prior = actor.body.rig.get("movement")
 			actor.body.rig.period *= float(movement.tempo) / float(prior.tempo)
 			actor.body.rig.set("movement", movement)
 		else:
-			actor.body = generator.call("generate", identity, BTBodies.Form.HUMAN, build,
-				BTBodies.Pelvis.GENERATED, {}, actor.preferences)
+			actor.body = generator.call("generate", identity, BTHumanoids.Form.HUMAN, build,
+				BTHumanoids.Pelvis.GENERATED, {}, actor.preferences)
 	if not actor.body:
 		printerr("Could not generate actor ", index)
 		return null
 	actor.stage = Node3D.new()
 	viewport.add_child(actor.stage)
 	actor.stage.add_child(actor.body)
-	actor.body.set_detail(BTBodies.Detail.CLOSE if mode == "stills" else BTBodies.Detail.FAR)
+	actor.body.set_detail(BTHumanoids.Detail.CLOSE if mode == "stills" else BTHumanoids.Detail.FAR)
 	var head := faces.generate_portrait(identity, null, 1 if mode == "stills" else 2)
 	actor.body.skin_color = head.skin_color
 	head.set_pose("resting")

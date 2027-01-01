@@ -1,8 +1,8 @@
 extends SceneTree
 ## Measure the actual triangles of the assembled sleeve in its moving frame.
-const Body := preload("res://addons/btbodies/human/body.gd")
+const Body := preload("res://addons/bthumanoids/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
-const Shoulder := preload("res://addons/btbodies/human/shoulder_surface.gd")
+const Shoulder := preload("res://addons/bthumanoids/human/shoulder_surface.gd")
 var least_area := INF
 var least_alignment := INF
 var least_collar := INF
@@ -44,10 +44,10 @@ func check_section(
 func inspect(model: Body, pose: Dictionary, side: int, description: String):
 	model.begin()
 	model.torso(pose)
-	var opening := BTBodies.HeadAttachment.collar(pose)
+	var opening := BTHumanoids.HeadAttachment.collar(pose)
 	for j in Body.CHEST:
 		var rim := (opening.inverse() * (model.points[j] * .001)) / model.unit
-		var reach := Vector2(rim.x, rim.z) / (BTBodies.HeadAttachment.RADII * model.rig.profile.neck)
+		var reach := Vector2(rim.x, rim.z) / (BTHumanoids.HeadAttachment.RADII * model.rig.profile.neck)
 		# The fitted neck covers this edge all the way around the collar.
 		assert(reach.length() > .92 and reach.length() < .97 and absf(rim.y) < .0001)
 	var rear := 3 * Body.CHEST / 4
@@ -80,10 +80,10 @@ func inspect(model: Body, pose: Dictionary, side: int, description: String):
 
 
 func _initialize():
-	for build in BTBodies.Motion.TYPES.size():
+	for build in BTHumanoids.Motion.TYPES.size():
 		var id := "port/%02d" % build
 		var person := Seedpath.create(2857927792).child("person", id)
-		var rig := BTBodies.Motion.new(person, build)
+		var rig := BTHumanoids.Motion.new(person, build)
 		var model := Body.new(rig, Color("ce8862"))
 		for i in 17:
 			var phase := float(i) / 16.

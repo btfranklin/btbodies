@@ -1,9 +1,14 @@
 # Identity and motion
 
-See [how BTBodies works](../docs/architecture.md) for the path from a
+See [how BTHumanoids works](../docs/architecture.md) for the path from a
 person to a pose, rendered body and attached head.
 
-Pass the same person node to BTBodies and [BTFaces](https://github.com/btfranklin/btfaces).
+[BTFaces](https://github.com/btfranklin/btfaces) resolves a Seedpath person
+into a snapshot of the head type, age, history and appearance. BTHumanoids
+extends that snapshot with proportions, limb construction and movement.
+`from_identity` uses the snapshot directly. It rejects age overrides.
+`generate` resolves the snapshot first and defaults to a human. The
+snapshot can be shared, while each actor has independent nodes.
 The workshop defaults to world `2857927792` and starts at `port/00`. Its Balanced
 selection fixes the build. Choose **From seed** for the library default.
 A person's identity, build, pelvis selection and overrides reproduce the body.
@@ -47,8 +52,8 @@ The optional workshop preset entry stores initial inputs, changes,
 task seconds and the interrupted action when applicable. An absent entry
 selects the unmodified character. A preset restores the playhead paused.
 
-[Condition](../addons/btbodies/condition.gd) compiles independent tracks
-for the [supported fields](../addons/btbodies/README.md#physical-condition).
+[Condition](../addons/bthumanoids/condition.gd) compiles independent tracks
+for the [supported fields](../addons/bthumanoids/README.md#physical-condition).
 A later edit starts at the sampled value of the preceding segment, even
 inside a ramp. The body checks socket availability against its original
 limbs. Unsupported properties, invalid times, nonfinite numbers, impossible
@@ -70,7 +75,7 @@ Multiply by `1 - 0.78 * youth` to reduce the limit for smaller bodies.
 A powered machine starts from its available drive limits. These values
 are gameplay estimates. They do not predict medical or engineering limits.
 
-[Temporary pose changes](../addons/btbodies/condition_pose.gd) shift
+[Temporary pose changes](../addons/bthumanoids/condition_pose.gd) shift
 weight within the remaining reach, protect a free arm and alter breathing.
 The lift keeps the case and wrist targets. Grounded routes, turns,
 stairs, ladders and seats retain the solver's contact solution. The
@@ -81,13 +86,12 @@ and ID. Repair preserves the ID unless a new one is supplied.
 
 ## Physical profiles
 
-[Profile](../addons/btbodies/profile.gd) resolves one set of
-[controls](../addons/btbodies/README.md#physical-profiles) per rig.
+[Profile](../addons/bthumanoids/profile.gd) resolves one set of
+[controls](../addons/bthumanoids/README.md#physical-profiles) per rig.
 Profile traits draw from individual children of `body/profile`. The pelvis,
 stride, cadence and arm swing use separate streams directly under `body`. Age
-uses `face/age/years`, the same seeded adult range as BTFaces. No head
-or face library is required. Pass an edited age to both generators to keep
-them aligned. Overriding one draw leaves the other draws
+uses `BTFaces.seeded_age` on `face/age/years` unless specified.
+Overriding one draw leaves the other draws
 intact. Related *measurements* can change. For example, longer feet move
 the ankle and limit the allowable stride on short legs.
 
@@ -143,8 +147,8 @@ The solver preserves both arm lengths.
 
 ## Movement personalities
 
-[Movement](../addons/btbodies/movement.gd) resolves each
-[control](../addons/btbodies/README.md#movement-personalities) from
+[Movement](../addons/bthumanoids/movement.gd) resolves each
+[control](../addons/bthumanoids/README.md#movement-personalities) from
 `body/movement/<key>` unless supplied explicitly. The resolved set travels
 with the rig through changes in age, condition, equipment and form.
 The physical cadence in `profile.measurements` remains in steps per minute.
@@ -174,16 +178,16 @@ The pose exposes `sides[i].gesture` from zero to one during activities.
 
 ## Activities
 
-The [plan](../addons/btbodies/activity.gd) compiles requests into timed
+The [plan](../addons/bthumanoids/activity.gd) compiles requests into timed
 actions, route frames and ordered contacts. Its clock is absolute.
-[Playback](../addons/btbodies/body.gd) emits events in the interval
+[Playback](../addons/bthumanoids/body.gd) emits events in the interval
 after the old time through the new time, including when a single update
 crosses several actions. A seek evaluates the same function without
 callbacks. The caller owns world transforms. Convert between the public
 −Z frame and the solver's +Z frame by a half turn about Y. See the
-[API and limits](../addons/btbodies/README.md#plan-an-activity).
+[API and limits](../addons/bthumanoids/README.md#plan-an-activity).
 
-[Steps](../addons/btbodies/steps.gd) fixes each footprint in route space.
+[Steps](../addons/bthumanoids/steps.gd) fixes each footprint in route space.
 A standing start and a full stop have zero root velocity. A cubic curve visits each
 stance center with a tangent along the planned heading. Short legs and
 tighter turns shorten the time available per step. As speed rises relative
@@ -208,7 +212,7 @@ center. A longer rotation uses two equal pairs. Turn time depends on
 angle and cadence. Carrying a case adds 20% to the duration. On a
 moving surface each planted contact stays fixed relative to its support.
 
-[Transitions](../addons/btbodies/transition.gd) connect turns to travel,
+[Transitions](../addons/bthumanoids/transition.gd) connect turns to travel,
 pickup and placement in either order. They also connect travel directly
 to handling a case. Travel includes loaded and empty-handed movement.
 Gaze and shoulder rotation can start before a lift finishes. The legs
@@ -234,7 +238,7 @@ ladders keep separate starts and stops. Cancelling a pending action
 lets its preparation ease out. A withdrawn reach retraces the hands
 while the gaze returns to face forward.
 
-The [pose solver](../addons/btbodies/action_pose.gd) combines weight,
+The [pose solver](../addons/bthumanoids/action_pose.gd) combines weight,
 breathing, lean and arm swing before solving for leg length and wrist
 reach. It turns the head toward a fixed point up to 1.18 radians to
 either side of the chest and between 0.51 radians up and 0.61 down.
@@ -269,8 +273,8 @@ solver does not check arbitrary obstacles or garment collisions.
 
 ## Moving supports
 
-[Grounding a route](../addons/btbodies/README.md#moving-supports) is
-optional. The [recorder](../addons/btbodies/supports.gd) divides its
+[Grounding a route](../addons/bthumanoids/README.md#moving-supports) is
+optional. The [recorder](../addons/bthumanoids/supports.gd) divides its
 duration into equal intervals no longer than 1/30 s. Support IDs bind
 each foot to a local footprint. Translation interpolates linearly and
 rotation follows the shortest arc. The rig stays upright about gravity.
@@ -302,7 +306,7 @@ and holds the hand in support coordinates. Both grips take priority
 during case work. The load follows a stagger and comes closer to the
 chest when the worker leans back.
 
-The [balance planner](../addons/btbodies/balance_steps.gd) examines
+The [balance planner](../addons/bthumanoids/balance_steps.gd) examines
 idle intervals and planted travel pauses on a single patch. It projects
 gravity minus the acceleration of the stance midpoint onto the deck.
 Nearby peaks form one disturbance. A host warning can prompt a step
@@ -377,7 +381,7 @@ The case, contact marks and floor belong to the workshop.
 
 ## Mechanical and skeletal assemblies
 
-The [structure resolver](../addons/btbodies/structure.gd) starts at
+The [structure resolver](../addons/bthumanoids/structure.gd) starts at
 `body/machine`. It filters the available frame families against all
 explicit choices. It selects a compatible frame on the `frame` stream,
 then each available part on its own named stream under that family.
@@ -387,7 +391,7 @@ produced 199 hydraulic, 213 rotary and 203 linkage configurations.
 This count uses the structural dictionaries alone. Some differences,
 such as pin placement, are easier to see in motion than in silhouette.
 
-With a [purpose](../addons/btbodies/README.md#build-a-robot-for-a-job),
+With a [purpose](../addons/bthumanoids/README.md#build-a-robot-for-a-job),
 the resolver adds the job and variant below `body/machine`. Each of five
 normalized requirements has a named stream with a spread of ±0.09 around
 its job center. Edits apply before selection. The section grows with
@@ -408,7 +412,7 @@ standalone lift the stance widens with load. Route contacts retain
 the authored footprint. Longer mechanical arms solve the elbow again
 while holding the wrist at the target.
 
-The [machine plan](../addons/btbodies/machine_plan.gd) estimates working
+The [machine plan](../addons/bthumanoids/machine_plan.gd) estimates working
 moment from the drive rating, section squared and body scale cubed.
 Two-arm capacity divides twice that moment by gravity and extended arm
 length. The salvage transmission derates both sides. A damaged limb
@@ -427,9 +431,9 @@ elbow travel and sweep, not collision tests against arbitrary scenery.
 
 The person seed supplies `robot/enamel`, `robot/metal` and `robot/signal`
 independently of the frame. These choices match the BTFaces robot
-palette. BTBodies reads the streams directly, including for individual
+palette. BTHumanoids reads the streams directly, including for individual
 replacement limbs. It shares each rigid mesh across identities and
-assigns a [finish material](../addons/btbodies/machine.gdshader) per
+assigns a [finish material](../addons/bthumanoids/machine.gdshader) per
 body. The material follows the local coordinates of the moving part.
 A pooled node receives the active material whenever it changes use.
 
@@ -442,9 +446,9 @@ recessed fasteners and markings on each rigid part. Medium detail omits
 small fittings and simplifies rounded sections. Far detail uses simpler
 bearing stacks and solid vent recesses. All three follow the same joints.
 
-The [machine renderer](../addons/btbodies/machine.gd) follows the
+The [machine renderer](../addons/bthumanoids/machine.gd) follows the
 shoulders, spine, pelvis and limb lengths of the same pose. The
-[hinge solver](../addons/btbodies/mechanism.gd) uses the cross product
+[hinge solver](../addons/bthumanoids/mechanism.gd) uses the cross product
 of the two segments with opposite signs for knees and elbows.
 Hydraulic pins are fixed in their respective segment frames. The
 barrel and rod retain their lengths while their overlap changes.
@@ -475,7 +479,7 @@ cleared the moving drive's outboard plane by at least 9.5 mm within
 rounding. This local clearance check does not cover contact with
 the other limb, gear or scenery. No forces are simulated.
 
-The [extremities](../addons/btbodies/extremities.gd) use four shared
+The [extremities](../addons/bthumanoids/extremities.gd) use four shared
 bone profiles with independent rigid placements. Each hand has eight
 carpals, five metacarpals and fourteen phalanges, including the opposing
 thumb. Each foot has seven tarsals, five metatarsals and fourteen
@@ -485,7 +489,7 @@ closed finger clearance was 0.27–0.50 mm and sole clearance was
 0.12–0.49 mm at reference scale. Far skeletons retain the hands and
 feet and simplify the small spinal processes.
 
-The [socket API](../addons/btbodies/README.md#machine-frames-and-limb-sockets)
+The [socket API](../addons/bthumanoids/README.md#machine-frames-and-limb-sockets)
 uses the same joint frames as the skin. The material masks replaced or
 missing sections per side. Socket covers and end caps close the visible
 interface. Each instance owns its choices, playback state and pooled
@@ -653,24 +657,24 @@ spread, thumb opposition, release, lateral elevation, reach and twist.
 These are controlled study poses.
 
 The CPU diagnostic uses vertex colors for the shirt and shorts. The
-[public human](../addons/btbodies/README.md#human-bodies) uses the same
+[public human](../addons/bthumanoids/README.md#human-bodies) uses the same
 surface to prepare a pose texture and uses interpolated material coordinates
 for the fabric edges.
 
 ## Runtime skinning
 
-The [baker](../addons/btbodies/human/bake.gd) evaluates the corrected
+The [baker](../addons/bthumanoids/human/bake.gd) evaluates the corrected
 surface once at each of 24 walking phases and 11 points on the upward
 lift. The descent reverses that path. The first sample supplies the
 reference positions and fixed topology. Each vertex belongs to one of
-[19 local frames](../addons/btbodies/human/binding.gd). Each sample stores
+[19 local frames](../addons/bthumanoids/human/binding.gd). Each sample stores
 the position in metres and the area-weighted unit normal relative to that
 posed frame. This includes the corrected folds and changes of volume.
 The texture uses half floats, two strips per sample, with 1,024 columns
 and 19 rows per strip. It belongs to one resolved rig.
 
 Activities use one additional neutral sample and two adjacent bone
-weights per vertex. The [action skin](../addons/btbodies/human/action_skin.gd)
+weights per vertex. The [action skin](../addons/bthumanoids/human/action_skin.gd)
 blends joint transforms as dual quaternions, applies wrist-relative finger
 shapes and uses an independent support height for each foot. It accounts
 for the seated surface and expands the chest during breathing. Wrist flexion
@@ -705,16 +709,16 @@ change retains the prepared mesh on the node until it is freed. See the
 
 ## Clothing and equipment
 
-The [wardrobe](../addons/btbodies/wear/wardrobe.gd) belongs to a human
-instance. [Recipes](../addons/btbodies/wear/outfit.gd) validate changes
+The [wardrobe](../addons/bthumanoids/wear/wardrobe.gd) belongs to a human
+instance. [Recipes](../addons/bthumanoids/wear/outfit.gd) validate changes
 before replacing the read-only outfit. The person's `clothing/outfit` and
 `clothing/dye` Seedpath children choose the recipe and swatch independently
 of anatomy, gait and view distance. A build change creates a newly fitted
 body. Apply the recipe and any slot edits to it. See the
-[slot rules](../addons/btbodies/README.md#clothing-and-equipment).
+[slot rules](../addons/bthumanoids/README.md#clothing-and-equipment).
 
 The first walk sample supplies chest, waist, belt, hip, upper arm,
-wrist and thigh rings. [Patterns](../addons/btbodies/wear/patterns.gd)
+wrist and thigh rings. [Patterns](../addons/bthumanoids/wear/patterns.gd)
 uses circumference and limb length to draft tapered pieces in metres.
 The sleeve and leg use mirrored templates. The two halves of the sleeve
 cap share the front and back armhole lengths. Seam segments run in matching
@@ -727,12 +731,12 @@ paths supply cut details, cloth choice and condition. A pattern seed
 overrides cut details only. Pocket, knee, cuff and repair coordinates
 move with the panels across poses and detail changes. Wear darkens cuffs,
 knees and hems. A fade value above 0.56 adds stitched repairs. The optional
-scarf requires a shirt. See [tailoring](../addons/btbodies/README.md#tailoring)
+scarf requires a shirt. See [tailoring](../addons/bthumanoids/README.md#tailoring)
 for the public controls.
 
 The wardrobe combines these circumferences with the resolved collar,
 shoulder, hand, wrist, inseam, ankle and sole dimensions. The
-[fitted panels](../addons/btbodies/wear/panels.gdshaderinc) share the
+[fitted panels](../addons/bthumanoids/wear/panels.gdshaderinc) share the
 corrected body's indices. Each vertex stores a circumferential direction,
 section number and side in four bytes. All three levels keep the same
 coordinates for retained vertices. The shader interpolates coverage and
@@ -745,7 +749,7 @@ a layer off restores the covered surface in the same draw. This gives
 close-fitting clothes. Loose sleeves, fabric self-collision and separate
 layers visible inside an open coat are outside this model.
 
-The [accessories](../addons/btbodies/wear/accessories.gd) fit a hat to
+The [accessories](../addons/bthumanoids/wear/accessories.gd) fit a hat to
 the head or its supplied band marker and shoes to the heel, ball, toe
 and shin frames. The sole occupies the first 16 mm above support at the
 reference foot length. Its thickness scales with the foot. The upper
@@ -755,8 +759,8 @@ The belt follows the hip line and lower spine. The small fasteners
 disappear below close detail and the holster disappears at far detail.
 The generic hat, shoe and hardware patterns share geometry. Measured
 headwear is local to the wearer. The head owns its live markers, bare
-sections and groom. The [pattern catalog](../addons/btbodies/wear/headwear.gd)
-declares garment clearances, stretch and allowed stacks. The [panel builder](../addons/btbodies/wear/millinery.gd)
+sections and groom. The [pattern catalog](../addons/bthumanoids/wear/headwear.gd)
+declares garment clearances, stretch and allowed stacks. The [panel builder](../addons/bthumanoids/wear/millinery.gd)
 uses the resolved sections to sew the fabric, hems, knots and brims.
 A dust cover follows the nose at the upper binding. Extra room for the
 beard and open jaw goes below the binding. The hem turns under the chin.
@@ -779,8 +783,8 @@ the collar and back contacts. A head with no accessory marker retains
 the eye-frame estimate. The optional back frame uses the current chest
 pose and a depth allowance for the ribs and outer layer.
 
-The [coat](../addons/btbodies/wear/tails.gd) pins two panels to the belt.
-The [scarf](../addons/btbodies/wear/scarf.gd) has a neck wrap and two
+The [coat](../addons/bthumanoids/wear/tails.gd) pins two panels to the belt.
+The [scarf](../addons/bthumanoids/wear/scarf.gd) has a neck wrap and two
 unequal ends. Each uses 96, 48 or 32 grid nodes at close, medium or
 far detail. Both sample leg and turn motion 160 ms earlier. On a route
 they also sample at 80 ms to estimate acceleration. Both garments share
@@ -812,10 +816,12 @@ triangles, from every finger, hair or arbitrary props. Use the
 
 ## Head and neck
 
-Each form starts with a bare neck. The guide marks the skull pivot
-with a joint. The body can carry one [head](../addons/btbodies/README.md#head-attachments)
-through any number of form changes. Detaching returns the node to its
-caller. The runtime depends only on Seedpath.
+BTHumanoids depends on BTFaces and Seedpath. `generate` and `from_identity`
+attach one portrait, skull or robot head for the corresponding form.
+`body.identity` holds the resolved identity and fixes the form and age.
+Detaching releases the [head](../addons/bthumanoids/README.md#head-attachments)
+to the caller and clears that snapshot. The rig keeps its seed.
+`generate_body` leaves the neck free. The joint guide marks the pivot.
 
 The body supplies projected height to an attached head that supports
 `projected_height(camera)` and `select_detail(pixels)`. Set
@@ -823,7 +829,7 @@ The body supplies projected height to an attached head that supports
 The workshop uses that setting for a forced portrait level and keeps
 automatic selection for the default. Presets store the requested choice.
 
-The workshop passes `rig.identity` to BTFaces to generate a portrait,
+The workshop resolves each pane’s identity to generate a portrait,
 skull or robot head for the matching form. When the selected form
 changes, the workshop replaces the attachment to match. The joint
 guide shows the pivot on its own. Both **Compare** panes share the
@@ -875,7 +881,7 @@ the loaded levels.
 
 ## Wind
 
-[Air](../addons/btbodies/wear/air.gd) evaluates one [weather input](../addons/btbodies/README.md#wind-and-garment-motion)
+[Air](../addons/bthumanoids/wear/air.gd) evaluates one [weather input](../addons/bthumanoids/README.md#wind-and-garment-motion)
 for each visible pose. Pose, rigid attachments and equipment establish
 contact shapes first. Independent coat tails and the chest scarf use
 the same force as the portrait. Exposed hair settles against shoulder,
@@ -915,11 +921,11 @@ of the generator used to create them.
 
 ## Life history
 
-[BTBodies.History](../addons/btbodies/README.md#life-history) maps a
+[BTHumanoids.History](../addons/bthumanoids/README.md#life-history) maps a
 validated sample onto the existing [condition](#physical-condition).
 The seed controls pigment, mass and stamina sensitivity. The host
-chooses experiences. The body library has no timeline or face dependency
-for this operation. Omitted inputs produce the original condition.
+chooses experiences. BTFaces validates the shared inputs. Complete humans inherit
+the sample when created and when a task supplies new condition inputs. Omitted inputs produce the original condition.
 Training, weight and nutrition influence the profile. Low health,
 hardship and poor nutrition can increase exertion and fatigue or reduce
 endurance. Recovery enters the existing fatigue calculation once.

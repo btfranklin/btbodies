@@ -1,7 +1,7 @@
 extends SceneTree
-const Hand := preload("res://addons/btbodies/human/hand.gd")
+const Hand := preload("res://addons/bthumanoids/human/hand.gd")
 const Grip := Hand.Grip
-const Motion := BTBodies.Motion
+const Motion := BTHumanoids.Motion
 
 
 func wrist_area(hand: Hand, angle: float, correct: bool) -> float:

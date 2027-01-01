@@ -1,7 +1,7 @@
 extends SceneTree
 ## Close-ups for the anatomy comparison. Uses the same rig and camera on both builds.
 const View := preload("res://examples/body/view.gd")
-const Human := preload("res://addons/btbodies/human/body.gd")
+const Human := preload("res://addons/bthumanoids/human/body.gd")
 const Reach := preload("res://examples/body/reach_pose.gd")
 const FPS := 24
 const SHOTS := [
@@ -24,7 +24,7 @@ func build():
 	root.size = root.content_scale_size
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	var head := BTFaces.new().generate_portrait(person)
-	model = Human.new(BTBodies.Motion.new(person, BTBodies.Build.BALANCED), head.skin_color)
+	model = Human.new(BTHumanoids.Motion.new(person, BTHumanoids.Build.BALANCED), head.skin_color)
 	var camera := Camera3D.new()
 	var skin := MeshInstance3D.new()
 	root.add_child(camera)

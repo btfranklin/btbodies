@@ -169,7 +169,7 @@ def page(review, before, after, reports, notes=None, metrics=None):
 {player(i, i + "-walk")}<nav>{gallery(VIEWS, i + '-')}</nav></article>"""
     content = f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BTBodies · Garments</title>
+<title>BTHumanoids · Garments</title>
 <style>
 body{{margin:auto;padding:3vw;max-width:1420px;font:17px/1.5 system-ui;background:#0e1825;color:#ebf3fc}}
 h1,h2,h3{{line-height:1.15;margin:.45em 0}} h1{{font-size:clamp(2em,5vw,4em)}} h2{{margin-top:1.6em}}
@@ -177,7 +177,7 @@ a,small{{color:#81ead6}} nav,section div{{display:flex;gap:.35em .9em;flex-wrap:
 p{{max-width:80ch}} video,img{{display:block;width:100%}} section{{margin:1em 0}} article{{min-width:0}}
 button{{font:inherit;background:#20394d;color:white;border:1px solid #548296;padding:.25em .5em;border-radius:.25em;cursor:pointer}}
 .grid{{display:grid;gap:1.7em;grid-template-columns:repeat(auto-fit,minmax(min(510px,100%),1fr))}}
-</style><small>BTBODIES · PORT / 00–24</small><h1>One coat across 25 bodies</h1>
+</style><small>BTHUMANOIDS · PORT / 00–24</small><h1>One coat across 25 bodies</h1>
 <p>Each pair shows {escape(before)} on the left and {escape(after)} on the right.
 The earlier coat uses its original fit. The new coat uses canvas, pattern 11, half ease,
 buttons, full sleeves, a scarf and no wear. Each person keeps their generated dye, build and pelvis.</p>

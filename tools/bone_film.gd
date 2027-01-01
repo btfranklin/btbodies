@@ -4,8 +4,8 @@ extends "res://tools/route_film.gd"
 const Stage := preload("res://examples/workshop/stage.gd")
 const PANEL := Vector2i(544, 372)
 const FRAMES := 96
-var walker: BTBodies.Body
-var carrier: BTBodies.Body
+var walker: BTHumanoids.Body
+var carrier: BTHumanoids.Body
 var platform := Stage.new()
 var case_stage := Stage.new()
 
@@ -21,8 +21,8 @@ func setup():
 	label(15, 6, "Wrist and fingers", TEAL)
 	label(566, 6, "Heel, arch and toes", TEAL)
 	var person := Seedpath.create(WORLD).child("person", "port/11")
-	carrier = generator.generate(person, BTBodies.Form.SKELETON, BTBodies.Build.BALANCED)
-	walker = generator.generate(person, BTBodies.Form.SKELETON, BTBodies.Build.BALANCED)
+	carrier = generator.generate_body(person, BTHumanoids.Form.SKELETON, BTHumanoids.Build.BALANCED)
+	walker = generator.generate_body(person, BTHumanoids.Form.SKELETON, BTHumanoids.Build.BALANCED)
 	var hands := camera_panel(Rect2i(8, 36, PANEL.x, PANEL.y))
 	hands.add_child(carrier)
 	hands.add_child(case_stage)
@@ -31,7 +31,7 @@ func setup():
 	feet.add_child(platform)
 	for viewport in [hands, feet]:
 		viewport.msaa_3d = Viewport.MSAA_2X
-	var route := BTBodies.Activity.new(carrier.rig)
+	var route := BTHumanoids.Activity.new(carrier.rig)
 	var pickup := Transform3D(Basis.IDENTITY, Vector3(0., .43, -.445))
 	if not route.pick_up(pickup) or not route.place(pickup) or not carrier.follow(route):
 		return false

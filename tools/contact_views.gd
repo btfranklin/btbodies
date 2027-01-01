@@ -10,7 +10,7 @@ func build():
 	bg.color = Color("0e1825")
 	bg.size = root.size
 	root.add_child(bg)
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	var person := Seedpath.create(2857927792).child("person", identity)
 	var portrait := BTFaces.new().generate_portrait(person)
 	var color := portrait.skin_color
@@ -30,10 +30,10 @@ func build():
 		viewport.add_child(camera)
 		var view := View.new(camera, null, null)
 		viewport.add_child(view)
-		var model := generator.generate(person, BTBodies.Form.HUMAN)
+		var model := generator.generate_body(person, BTHumanoids.Form.HUMAN)
 		view.add_child(model)
 		model.rotation.y = PI
-		model.detail = BTBodies.Detail.CLOSE
+		model.detail = BTHumanoids.Detail.CLOSE
 		model.skin_color = color
 		model.lifting = true
 		views.append(view)

@@ -1,10 +1,10 @@
 extends SceneTree
-const Activity := BTBodies.Activity
-const Movement := BTBodies.Movement
-const Motion := BTBodies.Motion
+const Activity := BTHumanoids.Activity
+const Movement := BTHumanoids.Movement
+const Motion := BTHumanoids.Motion
 const Grip := Motion.Grip
 
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var world := Seedpath.create(2857927792)
 var person := world.child("person", "port/11")
 
@@ -28,17 +28,17 @@ func check_identity():
 	assert(Movement.valid(native.values) and Movement.valid({"bias": -1., "assurance": 1}))
 	for bad in [{"bias": NAN}, {"stiffness": INF}, {"assurance": 1.01}, {"transfer": true}, {"unknown": 0.}]:
 		assert(not Movement.valid(bad))
-		assert(generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
-			BTBodies.Pelvis.GENERATED, {}, bad) == null)
+		assert(generator.generate_body(person, BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED,
+			BTHumanoids.Pelvis.GENERATED, {}, bad) == null)
 	assert(copied.values == native.values)
 	assert(Movement.new(person).values == native.values)
 	assert(Movement.new(other).values != native.values)
 	assert(Movement.new(person, {"handedness": -1.}).preferred_hand() == "left")
 	assert(Movement.new(person, {"handedness": 1.}).preferred_hand() == "right")
-	var neutral := generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
-		BTBodies.Pelvis.MALE, {}, Movement.PRESETS.Neutral)
-	var directed := generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
-		BTBodies.Pelvis.MALE, {}, Movement.PRESETS.Military)
+	var neutral := generator.generate_body(person, BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED,
+		BTHumanoids.Pelvis.MALE, {}, Movement.PRESETS.Neutral)
+	var directed := generator.generate_body(person, BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED,
+		BTHumanoids.Pelvis.MALE, {}, Movement.PRESETS.Military)
 	assert(neutral.rig.profile.measurements == directed.rig.profile.measurements)
 	assert(neutral.rig.profile.values == directed.rig.profile.values)
 	assert(neutral.rig.stride == directed.rig.stride and directed.rig.period < neutral.rig.period)
@@ -73,7 +73,7 @@ func task(rig: Motion) -> Activity:
 
 func check_contacts():
 	for build in Motion.TYPES.size():
-		for pelvis in [BTBodies.Pelvis.MALE, BTBodies.Pelvis.FEMALE]:
+		for pelvis in [BTHumanoids.Pelvis.MALE, BTHumanoids.Pelvis.FEMALE]:
 			var edits := {}
 			var sign := 1. if (build + pelvis) % 2 else -1.
 			for key in Movement.KEYS:
@@ -127,7 +127,7 @@ func check_pose(rig: Motion, pose: Dictionary, planted: Array, time: float):
 func check_transitions():
 	for build in Motion.TYPES.size():
 		var preset: Dictionary = Movement.PRESETS.values()[build % Movement.PRESETS.size()]
-		var rig := Motion.new(person, build, BTBodies.Pelvis.GENERATED, {}, preset)
+		var rig := Motion.new(person, build, BTHumanoids.Pelvis.GENERATED, {}, preset)
 		var target := Vector3(0., .43, -.445) * rig.height / 1.74
 		var plan := Activity.new(rig)
 		var direction := 1. if build % 2 else -1.
@@ -172,7 +172,7 @@ func check_transitions():
 
 
 func check_pivot_stride():
-	var rig := Motion.new(person, BTBodies.Build.BALANCED)
+	var rig := Motion.new(person, BTHumanoids.Build.BALANCED)
 	for angle in [PI, -1.25, PI * 1.5]:
 		var plan := Activity.new(rig)
 		assert(plan.turn(angle))
@@ -205,17 +205,17 @@ func check_pivot_stride():
 
 func check_replay():
 	# Exercise the same plan on visible assemblies and on a mixed character.
-	for form in [BTBodies.Form.GUIDES, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT, BTBodies.Form.HUMAN]:
-		var body := generator.generate(person, form, BTBodies.Build.BALANCED, BTBodies.Pelvis.MALE,
+	for form in [BTHumanoids.Form.GUIDES, BTHumanoids.Form.SKELETON, BTHumanoids.Form.ROBOT, BTHumanoids.Form.HUMAN]:
+		var body := generator.generate_body(person, form, BTHumanoids.Build.BALANCED, BTHumanoids.Pelvis.MALE,
 			{}, Movement.PRESETS.Practiced)
-		if form == BTBodies.Form.HUMAN:
+		if form == BTHumanoids.Form.HUMAN:
 			assert(body.set_limb("left_arm", "mechanical"))
 		var plan := task(body.rig)
 		var received := []
 		var recorder := func(kind, side, time): received.append({"kind": kind, "side": side, "time": time})
 		body.contact.connect(recorder)
 		var schedules := [[1./30.], [1./60.], [1./120.], [.061, .019, .11, .007]]
-		if form != BTBodies.Form.GUIDES:
+		if form != BTHumanoids.Form.GUIDES:
 			schedules = [[.24, .17, .31]]
 		for steps in schedules:
 			assert(body.follow(plan), body.last_error)
@@ -235,8 +235,8 @@ func check_replay():
 
 
 func check_interruption():
-	var body := generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
-		BTBodies.Pelvis.MALE, {}, Movement.PRESETS.Relaxed)
+	var body := generator.generate_body(person, BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED,
+		BTHumanoids.Pelvis.MALE, {}, Movement.PRESETS.Relaxed)
 	var plan := task(body.rig)
 	var pickup: Dictionary = plan.clips[3]
 	var time: float = pickup.start + pickup.seconds * .30
@@ -255,8 +255,8 @@ func check_interruption():
 
 
 func check_handedness():
-	var body := generator.generate(person, BTBodies.Form.GUIDES, BTBodies.Build.BALANCED,
-		BTBodies.Pelvis.MALE, {}, {"handedness": -1., "restlessness": .65})
+	var body := generator.generate_body(person, BTHumanoids.Form.GUIDES, BTHumanoids.Build.BALANCED,
+		BTHumanoids.Pelvis.MALE, {}, {"handedness": -1., "restlessness": .65})
 	var plan := Activity.new(body.rig)
 	assert(plan.idle(5.))
 	assert(body.follow(plan))

@@ -1,6 +1,6 @@
 extends SceneTree
-const Body := preload("res://addons/btbodies/human/body.gd")
-const Motion := BTBodies.Motion
+const Body := preload("res://addons/bthumanoids/human/body.gd")
+const Motion := BTHumanoids.Motion
 
 
 # Each interior edge belongs to two triangles with opposite directions.
@@ -136,7 +136,7 @@ func check_torso(person: Seedpath.Seed):
 		model.pose(pose, true)
 		var chest := Vector2.ZERO
 		var waist := 0.
-		for i in BTBodies.Body.Human.Binding.new(model).starts[3]:
+		for i in BTHumanoids.Body.Human.Binding.new(model).starts[3]:
 			var p: Vector3 = pose.chest.inverse() * (model.points[i] - 1000. * pose.collar)
 			if model.uv[i].y == 16.:
 				chest = chest.max(Vector2(absf(p.x), p.z))

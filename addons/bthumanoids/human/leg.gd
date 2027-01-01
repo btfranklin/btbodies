@@ -1,7 +1,7 @@
 extends "surface.gd"
 ## Continuous right leg patch in millimetres, from the waist through the calf.
 ## The hip is the origin. +Z is forward, +X lateral and +Y up.
-const Mechanism := preload("res://addons/btbodies/mechanism.gd")
+const Mechanism := preload("res://addons/bthumanoids/mechanism.gd")
 const SIDES := 64
 const HIP := 40
 const KNEE := 132

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Read positions back from the same deformation code used for the visible surface.
 ## No images or readbacks belong in timed crowd measurements.
-const Renderer := BTBodies.Body.Human
+const Renderer := BTHumanoids.Body.Human
 const Binding := Renderer.Binding
 const Model := Binding.Model
 const Volume := preload("joint_volume.gd")

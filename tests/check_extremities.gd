@@ -1,8 +1,8 @@
 extends SceneTree
-const Motion := preload("res://addons/btbodies/motion.gd")
-const Figure := preload("res://addons/btbodies/anatomy.gd")
-const Bones := preload("res://addons/btbodies/extremities.gd")
-const Grip := preload("res://addons/btbodies/grip.gd")
+const Motion := preload("res://addons/bthumanoids/motion.gd")
+const Figure := preload("res://addons/bthumanoids/anatomy.gd")
+const Bones := preload("res://addons/bthumanoids/extremities.gd")
+const Grip := preload("res://addons/bthumanoids/grip.gd")
 var f := Figure.new()
 var clouds := {}
 var edges := {}

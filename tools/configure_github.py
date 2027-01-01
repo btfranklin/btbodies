@@ -1,11 +1,11 @@
-"""Apply and verify BTBodies repository settings with an authenticated admin CLI."""
+"""Apply and verify BTHumanoids repository settings with an authenticated admin CLI."""
 
 import json
 import subprocess
 
-REPO = "repos/btfranklin/btbodies"
+REPO = "repos/btfranklin/bthumanoids"
 SETTINGS = {
-    "description": "Deterministic procedural humanoid bodies and motion for Godot. Generate skeletons and articulated robots from a Seedpath identity.",
+    "description": "Procedural humans, skeletons and robots for Godot. Generate and animate complete humanoids with BTFaces and Seedpath.",
     "default_branch": "main",
     "has_issues": True,
     "has_wiki": False,
@@ -26,6 +26,7 @@ TOPICS = {
     "character-generation",
     "3d",
     "gamedev",
+    "humanoid-animation",
     "deterministic",
     "computational-creativity",
 }
@@ -48,7 +49,7 @@ def api(path="", method="GET", data=None):
 def main():
     repo = api()
     if not repo["permissions"]["admin"] or repo["visibility"] != "public":
-        raise SystemExit("Expected admin access to the public BTBodies repository.")
+        raise SystemExit("Expected admin access to the public BTHumanoids repository.")
     topics = sorted(set(api("/topics")["names"]) | TOPICS)
     api(method="PATCH", data=SETTINGS)
     api("/topics", "PUT", {"names": topics})

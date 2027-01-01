@@ -21,6 +21,10 @@ const Human := Cache.Renderer
 const Detail := Human.Detail
 const Condition := preload("condition.gd")
 const ConditionPose := preload("condition_pose.gd")
+var _identity: BTFaces.Identity
+var identity: BTFaces.Identity:
+	get: return _identity
+const History := preload("history.gd")
 var _base_rig: Motion
 var _base_limbs := Structure.STANDARD
 var _condition := {}
@@ -218,11 +222,16 @@ class Fitting:
 
 
 func _condition_state(state: Dictionary) -> Dictionary:
+	if _identity and _identity.type == BTFaces.HeadType.HUMAN:
+		state = History.resolve(_identity.person, _identity.history, state).condition
 	var track := Condition.new(state)
 	last_error = track.error
 	if not last_error.is_empty():
 		return {}
 	var values := track.sample(0.)
+	if _identity and values.get("age_years", _identity.age_years) != _identity.age_years:
+		last_error = "Resolve a new identity to change the age of a complete humanoid."
+		return {}
 	var result := Condition.resolve(_base_limbs, values)
 	last_error = result.get("error", "")
 	return values
@@ -298,10 +307,10 @@ func apply_condition(prepared: Dictionary) -> bool:
 
 func set_condition(state: Dictionary) -> bool:
 	# A short-term edit needs neither a skin nor an off-tree wardrobe.
-	if Condition.shape(state) == Condition.shape(_condition):
-		var current := _condition_state(state)
-		if not last_error.is_empty():
-			return false
+	var current := _condition_state(state)
+	if not last_error.is_empty():
+		return false
+	if Condition.shape(current) == Condition.shape(_condition):
 		_condition = current
 		return _resolve_condition()
 	if activity or playing or lifting:
@@ -517,6 +526,9 @@ func equipment_frame(slot: String) -> Variant:
 func set_form(form: Figure.Form) -> void:
 	if form not in Figure.Form.values():
 		return
+	if _identity and form != figure.form:
+		last_error = "Generate the matching identity or detach the current head before changing form."
+		return
 	var reapply := _machine_plan and (figure.form == Figure.Form.ROBOT or form == Figure.Form.ROBOT)
 	if form != figure.form and _arrangement and get_head():
 		if form == Figure.Form.HUMAN:
@@ -583,6 +595,7 @@ func detach_head() -> Node3D:
 		if wardrobe:
 			wardrobe.accessories.crown.hide()
 	_attachment = null
+	_identity = null
 	_refresh()
 	return head
 

@@ -10,8 +10,8 @@ func run() -> void:
 	var preview := "--preview" in args
 	var long_view := "--long" in args
 	var age := 35
-	var body := generator.generate(person, BTBodies.Form.HUMAN, BTBodies.Build.GENERATED,
-			BTBodies.Pelvis.GENERATED, {"age_years": float(age)})
+	var body := generator.generate_body(person, BTHumanoids.Form.HUMAN, BTHumanoids.Build.GENERATED,
+			BTHumanoids.Pelvis.GENERATED, {"age_years": float(age)})
 	var edits := BTFaces.Controls.new()
 	edits.age_years = age
 	edits.hair_style = "crop"
@@ -30,7 +30,7 @@ func run() -> void:
 		light.rotation_degrees = Vector3(-35, 135, 0) if main else Vector3(-20, -42, 0)
 		light.light_energy = 1.05 if main else .65
 		stage.add_child(light)
-	body.set_detail(BTBodies.Detail.CLOSE)
+	body.set_detail(BTHumanoids.Detail.CLOSE)
 	body.skin_color = head.skin_color
 	assert(body.dress("fitted") and body.equip("hat", not long_view))
 	assert(body.attach_head(head, .91))
@@ -46,7 +46,7 @@ func run() -> void:
 		stage.free()
 		quit()
 		return
-	var action := BTBodies.Activity.new(body.rig)
+	var action := BTHumanoids.Activity.new(body.rig)
 	assert(action.turn(deg_to_rad(110.)))
 	assert(body.follow(action))
 	body.playing = false

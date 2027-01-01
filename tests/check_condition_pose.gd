@@ -1,7 +1,7 @@
 extends SceneTree
 ## Check guarding without altering foot and object contacts.
-const Pose := preload("res://addons/btbodies/condition_pose.gd")
-const Motion := BTBodies.Motion
+const Pose := preload("res://addons/bthumanoids/condition_pose.gd")
+const Motion := BTHumanoids.Motion
 const LIMITS := {
 	"fatigue": .85, "effort": .68, "strain": {"right_leg": .92, "left_arm": .86},
 	"joints": {"right_leg": "knee", "left_arm": "elbow"},
@@ -39,7 +39,7 @@ func check(rig: Motion):
 			before = pose.duplicate(true)
 			Pose.apply(pose, rig, LIMITS, phase, 4. * phase)
 			check_contacts(rig, before, pose)
-	var action := BTBodies.Activity.new(rig)
+	var action := BTHumanoids.Activity.new(rig)
 	assert(action.idle(4.) and action.travel(PackedFloat32Array([.85, 1.1, 1.1, .88])))
 	var start := action.sample(0.)
 	var later := start.duplicate(true)

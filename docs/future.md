@@ -1,8 +1,8 @@
 # Future work
 
-All five stages of the [evolution design](BTBODIES_EVOLUTION.md) are
+All five stages of the [evolution design](BTHUMANOIDS_EVOLUTION.md) are
 implemented. There are no pending proposals from that plan.
-See [how BTBodies works](architecture.md) for the current implementation.
+See [how BTHumanoids works](architecture.md) for the current implementation.
 
 ## Maintaining proposals
 

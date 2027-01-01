@@ -21,17 +21,17 @@ func setup() -> bool:
 	bg.color = INK
 	bg.size = root.size
 	root.add_child(bg)
-	label(19, 11, "BTBodies     /     port/11", TEAL, 23)
+	label(19, 11, "BTHumanoids     /     port/11", TEAL, 23)
 	description = label(506, 11, "", WHITE, 23)
 	label(1524, 16, "24 fps    /    Godot 4.8", WHITE, 15)
 	var person := Seedpath.create(WORLD).child("person", "port/11")
-	for job in BTBodies.Structure.PURPOSES:
+	for job in BTHumanoids.Structure.PURPOSES:
 		var x := models.size() * WIDTH
 		var v := camera_panel(Rect2i(x + 1, 92, WIDTH - 2, HEIGHT))
 		places.append(v)
-		var model := generator.generate(person, BTBodies.Form.ROBOT)
+		var model := generator.generate_body(person, BTHumanoids.Form.ROBOT)
 		v.add_child(model)
-		model.set_detail(BTBodies.Detail.CLOSE)
+		model.set_detail(BTHumanoids.Detail.CLOSE)
 		if not model.configure_machine({"purpose":job}):
 			return false
 		var head := faces.generate_robot(person, 1)

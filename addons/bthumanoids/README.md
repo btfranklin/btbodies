@@ -1,9 +1,11 @@
-# BTBodies for Godot
+# BTHumanoids for Godot
 
 Generate people, skeletons, articulated robots and joint guides in Godot 4.8 or
-later. Install [Seedpath for Godot](https://github.com/btfranklin/seedpath/releases)
-0.1.0 or later in `addons/seedpath` and place this folder at
-`addons/btbodies`. Open the project in the editor to register both classes.
+later. Extract the package into your project. It includes
+`addons/seedpath`, `addons/btfaces` and `addons/bthumanoids`. Keep one copy
+of each. When working from source, run `python3 tools/setup.py` in the
+BTHumanoids checkout and copy all three folders. Open the project in Godot
+to register the classes.
 
 Attach this script to a Node3D in a lit scene. Place a camera at
 `(0, 1, -3)` looking at `(0, 1, 0)`.
@@ -13,23 +15,50 @@ extends Node3D
 
 func _ready():
     var person := Seedpath.create(2857927792).child("person", "port/00")
-    var body := BTBodies.new().generate(person, BTBodies.Form.ROBOT)
+    var body := BTHumanoids.new().generate(person, BTHumanoids.Form.ROBOT)
     add_child(body)
     body.walk()
 ```
 
+## Resolved identities
+
+[Seedpath](https://github.com/btfranklin/seedpath) supplies the person seed.
+[BTFaces](https://github.com/btfranklin/btfaces) resolves the head type, age
+and appearance before BTHumanoids builds the rig. Use the same snapshot
+for a portrait and one or more independent actors.
+
+```gdscript
+var people := BTHumanoids.new()
+var seed := Seedpath.create(2857927792).child("person", "port/11")
+var controls := BTFaces.Controls.new()
+controls.age_years = 42.
+var identity := people.faces.resolve(seed, controls)
+var actor := people.from_identity(identity, BTHumanoids.Build.TALL)
+add_child(actor)
+actor.walk()
+```
+
+`from_identity(identity, build, pelvis, overrides, movement, level)` infers
+the form. Set age in the BTFaces controls. A second age in the body
+overrides is rejected. The initial human portrait level defaults to 1.
+Each actor owns its own head and pose. Reuse `actor.identity` for another
+actor or call `people.faces.generate_resolved(actor.identity)` for a
+separate head. Read `actor.rig.identity` for the original seed.
+
 ## Controls
 
-- `generate(person, form, build, pelvis, overrides, movement)` returns a new node owned by the caller.
-  The default form is `Form.SKELETON`. Other choices are `Form.HUMAN`, `Form.ROBOT`
-  and `Form.GUIDES`. A null person or unknown selection returns null.
-- Read `body.rig.identity` to pass the original person seed to another
-  generator such as [BTFaces](https://github.com/btfranklin/btfaces).
-  Every form can carry a custom head.
-- Use `BTBodies.Build.GENERATED` for a seeded build, the default. Override
+- `generate(person, form, build, pelvis, overrides, movement)` resolves the
+  identity and returns a new node owned by the caller. It defaults to
+  `Form.HUMAN`. `Form.SKELETON` gets a skull and `Form.ROBOT` gets an
+  articulated head. `Form.GUIDES` shows the pivot alone. Check `last_error`
+  if identity resolution or assembly returns null.
+- `generate_body` takes the same arguments and defaults to `Form.SKELETON`.
+  It leaves the neck free for rig studies and custom attachments. Its
+  `identity` is null. All three add-ons are required for this path too.
+- Use `BTHumanoids.Build.GENERATED` for a seeded build, the default. Override
   it with `BALANCED`, `LONG_LEGS`, `LONG_TORSO`, `BROAD`, `COMPACT` or `TALL`.
-- The optional fourth argument defaults to `BTBodies.Pelvis.GENERATED`.
-  Use `BTBodies.Pelvis.MALE` or `BTBodies.Pelvis.FEMALE` to bias hip joint
+- The optional fourth argument defaults to `BTHumanoids.Pelvis.GENERATED`.
+  Use `BTHumanoids.Pelvis.MALE` or `BTHumanoids.Pelvis.FEMALE` to bias hip joint
   spacing toward narrower or wider proportions. The ranges overlap.
   Spacing affects foot placement and pelvic roll. The presets describe
   geometry only and do not assign gender. Read `body.rig.width` for the
@@ -47,29 +76,30 @@ func _ready():
   Read `body.pose.sides[i].hand` for the grip center in solver space
   and `body.pose.sides[i].wrist` for the wrist joint.
 - Set `body.playing = false` to pause. Use `body.seek(0.25)` for a quarter
-  cycle or `body.set_form(BTBodies.Form.SKELETON)` to change the assembly.
+  cycle. Use `body.set_form(BTHumanoids.Form.SKELETON)` on a bare rig.
+  A complete actor keeps its form and age until you detach the head.
 - The body faces local −Z, with +Y up and distances in metres. Walk in
   place or move the parent forward at `body.rig.stride / body.rig.period`
   metres per second. The body has no collision or pathfinding component.
 
 The runtime uses GDScript, Godot shaders and the included mesh resources. Keep the
-MIT license with copies. Seedpath has its own MIT notice.
+MIT licenses for all three add-ons and the ICT license and credits in BTFaces.
 
 ## Machine frames and limb sockets
 
 Every body has a read-only `machine` description. The same identity uses
 the same parts on a robot and on a replacement limb. To see which parts
-fit each frame, inspect `BTBodies.Structure.FAMILIES`.
+fit each frame, inspect `BTHumanoids.Structure.FAMILIES`.
 
-Generate the body and the optional BTFaces robot head with the same
-person seed to match enamel, metal trim and signal lights. Changing the
+The robot head and frame share a person seed and match their enamel,
+metal trim and signal lights. Changing the
 frame keeps those finishes. For a studio scene, give the camera an
 environment with sky reflections so the steel bearings reflect light.
 The add-on also works with a bare mount or a custom head.
 
 ```gdscript
 var person := Seedpath.create(2857927792).child("person", "port/11")
-var worker := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
+var worker := BTHumanoids.new().generate(person, BTHumanoids.Form.HUMAN)
 add_child(worker)
 worker.dress("coat")
 worker.configure_machine({"frame": "linkage", "hand": "claw"})
@@ -90,7 +120,7 @@ shoulder, hip, arm, leg, drive, hand and foot.
 
 ```gdscript
 var person := Seedpath.create(2857927792).child("person", "port/11")
-var loader := BTBodies.new().generate(person, BTBodies.Form.ROBOT)
+var loader := BTHumanoids.new().generate(person, BTHumanoids.Form.ROBOT)
 add_child(loader)
 if loader.configure_machine({"purpose": "heavy_labor", "load": .93}):
     print(loader.machine_limits().path)
@@ -184,7 +214,7 @@ radians and time is in seconds. All targets use the body's starting
 frame with −Z forward. A plan may include as many actions as needed.
 
 ```gdscript
-var plan := BTBodies.Activity.new(body.rig)
+var plan := BTHumanoids.Activity.new(body.rig)
 plan.idle(3., Vector3(.7, 1.6, -1.))
 plan.turn(PI / 4.)
 plan.travel([.8, 1.25, 2.4, 2.4, 1.15, .8], -.6)
@@ -291,8 +321,8 @@ func deck(t: float) -> Array:
         "rail": PackedVector3Array([Vector3(.41, 1.08, 0.), Vector3(.41, 1.08, -4.)]),
         "brace": smoothstep(2., 3., t)}]
 
-func cross(body: BTBodies.Body) -> bool:
-    var plan := BTBodies.Activity.new(body.rig)
+func cross(body: BTHumanoids.Body) -> bool:
+    var plan := BTHumanoids.Activity.new(body.rig)
     if not plan.travel([.8, .95, .8]) or not plan.idle(3.):
         return false
     if not plan.ground(deck):
@@ -377,15 +407,15 @@ Duplicate the chosen preset before editing it.
 
 ```gdscript
 var people := Seedpath.create(2857927792).child("person")
-var cast := BTBodies.new()
-var style := BTBodies.Movement.PRESETS.Practiced.duplicate()
+var cast := BTHumanoids.new()
+var style := BTHumanoids.Movement.PRESETS.Practiced.duplicate()
 style.handedness = 1.
-var worker := cast.generate(people.child("port/11"), BTBodies.Form.HUMAN,
-    BTBodies.Build.BALANCED, BTBodies.Pelvis.GENERATED, {}, style)
+var worker := cast.generate(people.child("port/11"), BTHumanoids.Form.HUMAN,
+    BTHumanoids.Build.BALANCED, BTHumanoids.Pelvis.GENERATED, {}, style)
 add_child(worker)
 worker.walk()
-var partner := cast.generate(people.child("port/12"), BTBodies.Form.SKELETON,
-    BTBodies.Build.TALL, BTBodies.Pelvis.GENERATED, {}, worker.rig.movement.values)
+var partner := cast.generate(people.child("port/12"), BTHumanoids.Form.SKELETON,
+    BTHumanoids.Build.TALL, BTHumanoids.Pelvis.GENERATED, {}, worker.rig.movement.values)
 add_child(partner)
 partner.position.x = 1.
 partner.walk()
@@ -419,13 +449,13 @@ non-numeric values and non-finite numbers reject the request. Age accepts 6 to 8
 the reference value. Omit a key to keep that person's seeded choice.
 
 ```gdscript
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var person := Seedpath.create(2857927792).child("person", "port/11")
 var traits := {"age_years": 44, "shoulder_breadth": -0.45, "thigh": 0.3}
-var build := BTBodies.Build.BALANCED
-var pelvis := BTBodies.Pelvis.FEMALE
+var build := BTHumanoids.Build.BALANCED
+var pelvis := BTHumanoids.Pelvis.FEMALE
 generator.prepare_human(person, build, pelvis, traits)
-var body := generator.generate(person, BTBodies.Form.HUMAN, build, pelvis, traits)
+var body := generator.generate(person, BTHumanoids.Form.HUMAN, build, pelvis, traits)
 print(body.rig.profile.measurements)
 add_child(body)
 body.walk()
@@ -447,11 +477,9 @@ minute. Generate another body to change a trait. Use `body.rig.stand()`
 for a static pose dictionary in a custom renderer.
 
 The pelvis selector shifts the center of the `pelvis` control. Torso
-shape, muscle, age and gait have their own settings. When attaching a
-BTFaces portrait, both libraries use the same seeded age. For an explicit
-age, set `controls.age_years = body.rig.profile.values.age_years` on a
-`BTFaces.Controls` instance before generating the portrait. A custom
-head remains under the caller's control.
+shape, muscle, age and gait have their own settings. For an explicit age,
+pass `age_years` in the overrides to `generate` or in the controls to
+`BTFaces.resolve`. Both paths use one age for the head and body.
 
 ### Childhood and adolescence
 
@@ -464,32 +492,26 @@ through 13. Adult traits emerge gradually between 13 and 18.
 
 ```gdscript
 var person := Seedpath.create(2857927792).child("person", "port/11")
-var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN,
-    BTBodies.Build.BALANCED, BTBodies.Pelvis.GENERATED, {"age_years": 9})
+var body := BTHumanoids.new().generate(person, BTHumanoids.Form.HUMAN,
+    BTHumanoids.Build.BALANCED, BTHumanoids.Pelvis.GENERATED, {"age_years": 9})
 body.dress("fitted")
-var controls := BTFaces.Controls.new()
-controls.age_years = body.rig.profile.values.age_years
-var head := BTFaces.new().generate_portrait(person, controls)
-body.skin_color = head.skin_color
-body.attach_head(head)
 add_child(body)
 body.walk()
 ```
 
-The portrait lines are optional. Use a BTFaces build with a minimum age
-of 6. BTBodies sizes the head and fits the collar. BTFaces shapes the
-features and selects grooming. Apply age changes while parked and
-regenerate the portrait at the new age. Detach the previous head before
-attaching its replacement. The outfit refits with the body.
+BTHumanoids sizes the head and fits the collar. BTFaces shapes the
+features and selects grooming. To advance a complete actor to another
+age, resolve the same seed at that age between activities and recreate
+the actor with its outfit.
 
 ## Physical condition
 
 Use `body.set_condition(state)` for an absolute snapshot. Use
-`BTBodies.Condition` when several changes share a task clock. The game
+`BTHumanoids.Condition` when several changes share a task clock. The game
 owns that clock and decides when a person ages, rests or receives care.
 
 ```gdscript
-var task := BTBodies.Condition.new({"age_years": 48., "endurance": .7}, [
+var task := BTHumanoids.Condition.new({"endurance": .7}, [
     {"time": 2., "duration": 4., "effort": .9, "fatigue": .8},
     {"time": 5., "limbs": {"left_arm": {"joint": "elbow", "injury": .55}}},
     {"time": 9., "duration": 3., "recovery": .8,
@@ -510,7 +532,7 @@ which resets the body to its original profile and socket choices.
 
 | Field | Meaning |
 | --- | --- |
-| `age_years` | Absolute age clamped to 6–85. Omit for the original age. Pass `body.condition_limits().age_years` to the portrait generator when rebuilding a head. |
+| `age_years` | Absolute age clamped to 6–85 for a bare rig. Omit this field for complete actors, which inherit age from their identity. |
 | `training`, `weight` | Offsets from −1 to 1 for disuse through training and weight loss through gain. Neutral is zero. |
 | `effort`, `fatigue`, `endurance`, `recovery` | Values from 0 to 1. Effort affects breathing. Endurance moderates fatigue. Recovery subtracts from it. Endurance defaults to 0.5 and the others to zero. |
 | `limbs` | Map each affected socket to a partial edit. Use `left_arm`, `right_arm`, `left_leg` or `right_leg`. |
@@ -545,7 +567,7 @@ or outfit. Create the next activity with the new `body.rig`.
 For a loss of grip during loading, apply the injury immediately with
 the current shape values. Prepare the later fitting with any lasting
 injury included. Keep the attached head or replace it with a matching
-portrait at the handoff. BTBodies has no dependency on a head generator.
+portrait at the handoff.
 
 ## Human bodies
 
@@ -553,12 +575,12 @@ Use the same generator for preparation and creation. This example
 assumes a lit scene with a camera, as above.
 
 ```gdscript
-var bodies := BTBodies.new()
+var bodies := BTHumanoids.new()
 var person := Seedpath.create(2857927792).child("person", "port/11")
 
 func _ready():
-    bodies.prepare_human(person, BTBodies.Build.BALANCED)
-    var body := bodies.generate(person, BTBodies.Form.HUMAN, BTBodies.Build.BALANCED)
+    bodies.prepare_human(person, BTHumanoids.Build.BALANCED)
+    var body := bodies.generate(person, BTHumanoids.Form.HUMAN, BTHumanoids.Build.BALANCED)
     body.skin_color = Color("a76e54")
     add_child(body)
     body.walk()
@@ -573,14 +595,14 @@ func _ready():
   matching person, build, pelvis, physical traits and movement values. For a larger cast, create
   each body as you prepare it and keep the nodes. Eviction leaves live
   characters intact. Release the generator to drop the cache.
-- Set `body.skin_color` independently. For a BTFaces portrait, assign
-  `body.skin_color = portrait.skin_color` to match its neck.
+- A complete actor inherits its portrait skin color. For a custom
+  attachment, set `body.skin_color` to match its neck.
 - Read `body.active_detail` to see the current human mesh. With
-  `BTBodies.Detail.AUTO`, the initial selection is close at 320 projected
+  `BTHumanoids.Detail.AUTO`, the initial selection is close at 320 projected
   pixels and above, medium at 100–319 pixels and far below 100 pixels.
   The switch points move by 10% with direction to avoid flicker. With
   no active camera, automatic selection uses close detail.
-- Use `body.set_detail(BTBodies.Detail.MEDIUM)` to lock a level. The
+- Use `body.set_detail(BTHumanoids.Detail.MEDIUM)` to lock a level. The
   other choices are `CLOSE`, `FAR` and `AUTO`. A portrait with its own
   projection and detail controls follows its own size on screen.
 - The GPU moves the visible surface. Use pose landmarks for interactions.
@@ -594,7 +616,7 @@ Dress a human at any time. The node keeps its rig, head, motion and clock.
 ```gdscript
 func _ready():
     var seed := Seedpath.create(2857927792).child("person", "port/11")
-    var wearer := BTBodies.new().generate(seed, BTBodies.Form.HUMAN)
+    var wearer := BTHumanoids.new().generate(seed, BTHumanoids.Form.HUMAN)
     add_child(wearer)
     wearer.dress("coat")
     wearer.equip("pack", false)
@@ -669,9 +691,10 @@ props in motion. They can cross between samples.
 
 ## Head attachments
 
-All forms start with a bare neck. BTBodies places the head and
-moves it with the rig. You can [generate one with BTFaces](#generated-heads)
-or attach a scene of your own.
+Complete actors start with a [generated head](#generated-heads).
+Use `generate_body` for a custom scene, or call `detach_head()` and
+keep or free the returned node. Detaching clears the resolved identity
+and releases its age and form constraints. The rig retains the seed.
 
 The BTFaces human portrait supplies a live `HatAnchor`. A custom head
 can emit `fittings_changed` when an independent turn moves that marker.
@@ -690,7 +713,7 @@ else:
     print(answer.choice, " · ", answer.reason)
 ```
 
-`BTBodies.Headwear.plan(head, choice, restyle, alternatives)` previews
+`BTHumanoids.Headwear.plan(head, choice, restyle, alternatives)` previews
 the result. The second argument to `body.equip_headwear` permits a
 temporary restyle. It defaults to false. The third is an optional array
 of alternatives to try in order. Read `body.get_headwear()` for the
@@ -709,7 +732,6 @@ Recipe hats and `equip("hat", true)` use a desert hat with restyling
 enabled on measured heads. Other heads keep the marker-based field hat.
 A custom head can opt in by providing `get_head_fit`, `headwear_block`,
 `inspect_headwear` and `fit_headwear` with the BTFaces headwear contract.
-The add-on itself requires no BTFaces installation.
 
 Long hair can use optional `fit_back(chest, depth)` and `clear_back()`
 methods. The body supplies a rigid frame at the base of the neck,
@@ -720,20 +742,21 @@ a pack needs a separate contact check.
 ### Custom scenes
 
 A rigid head needs only a Godot `Node3D`. You choose the mesh, materials,
-topology, face rig and animation. BTBodies controls the root transform.
+topology, face rig and animation. BTHumanoids controls the root transform.
 Animate its children for expressions or moving parts.
 
 1. Model in metres for a 1.74 m body. Use +Y up and −Z forward.
 2. Put the root origin midway between the eyes, or at the center of a
    single lens. To keep an existing pivot, add a direct `Marker3D` child
    named `HeadAnchor` there. Its −Z axis points out of the face. Keep its
-   axes perpendicular, unscaled and unmirrored. BTBodies reads it once
+   axes perpendicular, unscaled and unmirrored. BTHumanoids reads it once
    at attachment. Keep **Top Level** off for the root and marker.
 3. Pass the unparented root to the body. The optional positive size
    multiplier scales the head about the eyes. The body already scales
    it by `body.rig.height / 1.74 * body.rig.profile.head_scale`.
 
 ```gdscript
+var body := BTHumanoids.new().generate_body(person, BTHumanoids.Form.ROBOT)
 var head := preload("res://my_head.tscn").instantiate() as Node3D
 if not body.attach_head(head, 1.0):
     head.free()
@@ -750,15 +773,10 @@ when the neck is bare.
 
 ### Generated heads
 
-Install [BTFaces](https://github.com/btfranklin/btfaces) to generate a
-head from the body's identity. For the robot in the first example,
-add these lines inside `_ready()` after generating the body.
-
-```gdscript
-var head := BTFaces.new().generate_head(body.rig.identity, BTFaces.HeadType.ROBOT)
-body.attach_head(head)
-head.play()
-```
+The robot in the first example already has a head. To animate it,
+call `body.get_head().play()`. To select a specific layout, use
+[resolved identities](#resolved-identities) with `BTFaces.HeadType.ROBOT`
+and a layout as the third and fourth arguments to `resolve`.
 
 BTFaces owns the jaw and mechanical joints. The body positions the
 attachment as a whole. To drive a shared clock, leave the head paused
@@ -787,19 +805,9 @@ in local metres. A point on the rim is
 Return `true` when your neck fills the opening or `false` to retain the
 body's upper neck. An optional `clear_collar() -> void` runs on detach.
 
-Human portraits from BTFaces implement this interface. The full-body
-workshop uses this identity and head size.
-
-```gdscript
-var controls := BTFaces.Controls.new()
-controls.age_years = body.rig.profile.values.age_years
-var portrait := BTFaces.new().generate_portrait(body.rig.identity, controls)
-# Optional during loading, when the camera will change distances.
-portrait.prewarm_levels()
-body.skin_color = portrait.skin_color
-if not body.attach_head(portrait, 0.91):
-    portrait.free()
-```
+Human portraits from BTFaces implement this interface. With a complete
+human actor, call `body.get_head().prewarm_levels()` during loading if
+the camera will change distances.
 
 For an older face, try `controls.cheek_descent = 0.8` before generating
 the portrait. BTFaces handles the volume change and tapers it above
@@ -823,10 +831,10 @@ hitches on a camera move at the cost of extra loading time and memory.
 ### Custom body renderers
 
 For a renderer that already owns its nodes in the solver's +Z forward
-space, use `BTBodies.HeadAttachment.create(head, size)` directly. Check
+space, use `BTHumanoids.HeadAttachment.create(head, size)` directly. Check
 for `null`, then call `attachment.apply(pose, unit)` after each pose,
 where `unit` is the height divided by 1.74. It returns whether the head
-supplied a fitted neck. Use `BTBodies.HeadAttachment.collar(pose)` for
+supplied a fitted neck. Use `BTHumanoids.HeadAttachment.collar(pose)` for
 the torso opening. Call `attachment.release()` to clear the fit and
 restore the transform. The renderer handles parenting and disposal.
 
@@ -863,33 +871,32 @@ methods `sample_hair_motion`, `scalp_frame` and `get_hair_motion` let
 a custom head receive the same forces and expose moving hair to cloth.
 The body clears its sample on detachment. No external solver is required.
 
-When changing a person's age, generate a new head for the same identity
-and new age. Reapply the chosen headwear to its measured fitting profile.
 The workshop can hold hair pigment and density at separate ages while
-keeping a shared anatomical age. These settings belong to its optional
-BTFaces portrait. The body add-on has no BTFaces runtime dependency.
+keeping a shared anatomical age. Reapply the chosen headwear to the
+new fitting profile after changing age.
 
 ## Life history
 
-A game can supply a resolved sample without installing a face library.
+Supply a history sample once when resolving the identity. BTFaces
+applies the sample to the portrait and BTHumanoids uses it to set the
+initial human condition. Task inputs can override individual effects.
 
 ```gdscript
 var person := Seedpath.create(2857927792).child("person", "port/00")
-var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
-var history := {"sun": .7, "hardship": .4, "nutrition": .9, "training": .35}
-var result := BTBodies.History.resolve(person, history, {"age_years": 55.})
-if result.error.is_empty() and body.set_condition(result.condition):
-    body.skin_color = BTBodies.History.skin_color(person, Color("916044"), history)
-    add_child(body)
-    body.walk()
-else:
-    body.free()
+var controls := BTFaces.Controls.new()
+controls.age_years = 55.
+controls.history = {"sun": .7, "hardship": .4, "nutrition": .9, "training": .35}
+var people := BTHumanoids.new()
+var body := people.from_identity(people.faces.resolve(person, controls))
+add_child(body)
+body.walk()
 ```
 
 Use finite values from 0 to 1 for `sun`, `hardship`, `nutrition`, `health`
 and `recovery`. Nutrition and health default to 1, the others to zero.
 Signed `weight` and `training` range from −1 to 1 and default to zero.
-The host keeps cumulative exposures and supplies the age. The optional
+The host keeps cumulative exposures and supplies the age. For bare rigs, call
+`BTHumanoids.History.resolve(person, history, task)`. The optional
 third argument takes explicit condition values, including zero. Check
 `result.error` before using `result.condition`. Inspect `result.limits`
 for a combined weight clamp and `body.condition_limits()` for task limits.

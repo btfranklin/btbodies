@@ -127,7 +127,7 @@ def write_index(review, reports, revision):
     page = f"""<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BTBodies · Movement studies</title>
+<title>BTHumanoids · Movement studies</title>
 <style>
 body{{font:17px/1.5 system-ui,sans-serif;background:#0e1825;color:#ebf3fc;max-width:960px;margin:auto;padding:4vw}}
 small{{color:#b8cada}}h1,h2,a{{color:#81ead6}}h1,h2{{line-height:1.2;margin-bottom:.3em}}
@@ -136,7 +136,7 @@ nav,.controls{{display:flex;align-items:center;gap:.6em 1em;flex-wrap:wrap;margi
 button{{color:#f7faff;background:#1b3349;border:1px solid #416385;border-radius:.32em;padding:.45em .75em;font:inherit;cursor:pointer}}
 button:focus-visible,button:hover{{border-color:#81ead6}}p{{max-width:78ch}}
 </style>
-<small>BTBODIES &nbsp; / &nbsp; {escape(revision)}</small>
+<small>BTHUMANOIDS &nbsp; / &nbsp; {escape(revision)}</small>
 <h1>Movement studies</h1>
 <p>Each film shows Godot poses at 24 frames per second. Play at normal speed, slow down or step one frame at a time.</p>
 <nav>{links}</nav>

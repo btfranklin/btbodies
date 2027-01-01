@@ -19,9 +19,9 @@ func run():
 	var app = start()
 	app.change_world("2857927793")
 	app.change_id('Port "Mira"')
-	app.set_form(BTBodies.Form.HUMAN)
-	app.pelvis.select(BTBodies.Pelvis.FEMALE)
-	app.build.select(BTBodies.Build.TALL + 1)
+	app.set_form(BTHumanoids.Form.HUMAN)
+	app.pelvis.select(BTHumanoids.Pelvis.FEMALE)
+	app.build.select(BTHumanoids.Build.TALL + 1)
 	app.apply_overrides({"age_years": 55., "muscle": 0., "arm_swing": -.32})
 	app.open_head()
 	var editor = app.head_editor
@@ -43,7 +43,7 @@ func run():
 		"hair_length": 1.15, "hair_part": -.52, "hair_drop": .79, "thinning": 0., "beard_style": "clean", "brows": false,
 		"skin_strength": 0., "lower_duration": 37.25, "skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
 	app.open_outfits()
-	app.outfits.select_recipe(BTBodies.Outfit.RECIPES.find("base"))
+	app.outfits.select_recipe(BTHumanoids.Outfit.RECIPES.find("base"))
 	for layer in ["shirt", "strap", "pack"]:
 		app.outfits.equip(layer, true)
 	app.outfits.equip("outer", "coat")
@@ -60,7 +60,7 @@ func run():
 	assert(wind.drawing.mesh.get_surface_count() == 1)
 	app.outfits.select_tab(2)
 	var fitting = app.outfits.fitting
-	fitting.try_choice(BTBodies.Headwear.STYLES.find("braid_wrap"))
+	fitting.try_choice(BTHumanoids.Headwear.STYLES.find("braid_wrap"))
 	assert(fitting.request.choice == "braid_wrap")
 	fitting.sections.button_pressed = true
 	fitting.display()
@@ -81,7 +81,7 @@ func run():
 	app.yaw = -.28
 	app.refresh()
 	var saved: Dictionary = app.capture_preset()
-	var person: BTBodies.Body = app.bodies[0]
+	var person: BTHumanoids.Body = app.bodies[0]
 	var portrait: BTFaces.Portrait = person.get_head()
 	var vertices: PackedVector3Array = portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var guides := portrait.get_hair_guides()
@@ -155,7 +155,7 @@ func run():
 	assert(app.restore_preset(shaved).is_empty())
 	assert(app.bodies[0].get_head().get_head_fit().hair.style == "bare")
 	assert(app.bodies[0].get_head().detail_level == 3)
-	app.set_form(BTBodies.Form.ROBOT)
+	app.set_form(BTHumanoids.Form.ROBOT)
 	app.choose_motion(1)
 	app.structure.configure({"purpose": "heavy_labor", "variant": 17, "drive": "long_piston", "load": .95})
 	app.structure.edits = {"left_arm": {"kind": "mechanical", "state": "damaged"}}
@@ -173,7 +173,7 @@ func run():
 	compile_example(app)
 	app.set_form(app.COMPARE)
 	var pair: Dictionary = app.capture_preset()
-	app.set_form(BTBodies.Form.GUIDES)
+	app.set_form(BTHumanoids.Form.GUIDES)
 	assert(app.restore_preset(pair).is_empty())
 	assert(app.bodies[0].get_head().jaw_open == .37 and app.bodies[1].visible)
 	compile_example(app)
@@ -216,20 +216,20 @@ func check_movement(app, saved: Dictionary):
 	app.change_id("new-body")
 	assert(not app.bodies[0].rig.identity.equals(body_seed))
 	assert(app.bodies[0].wardrobe.identity.equals(outfit_seed))
-	assert(app.bodies[0].rig.movement.values == BTBodies.Movement.new(app.person_for("movement")).values)
-	var next_motion: Dictionary = BTBodies.Movement.PRESETS.Practiced.duplicate()
-	editor.preset.item_selected.emit(BTBodies.Movement.PRESETS.keys().find("Practiced") + 1)
+	assert(app.bodies[0].rig.movement.values == BTHumanoids.Movement.new(app.person_for("movement")).values)
+	var next_motion: Dictionary = BTHumanoids.Movement.PRESETS.Practiced.duplicate()
+	editor.preset.item_selected.emit(BTHumanoids.Movement.PRESETS.keys().find("Practiced") + 1)
 	editor.edits.restlessness.value = .17
 	next_motion.restlessness = .17
 	editor.apply.pressed.emit()
 	assert(is_equal_approx(app.bodies[0].rig.movement.values.restlessness, next_motion.restlessness))
 	assert(app.bodies[0].rig.movement.preferred_hand() == "left")
-	editor.compare.item_selected.emit(BTBodies.Movement.PRESETS.keys().find("Neutral") + 1)
-	var primary: BTBodies.Body = app.bodies[0]
-	var secondary: BTBodies.Body = app.bodies[1]
+	editor.compare.item_selected.emit(BTHumanoids.Movement.PRESETS.keys().find("Neutral") + 1)
+	var primary: BTHumanoids.Body = app.bodies[0]
+	var secondary: BTHumanoids.Body = app.bodies[1]
 	assert(secondary.visible and primary.rig.identity.equals(secondary.rig.identity))
 	assert(primary.outfit == secondary.outfit and primary.wardrobe.identity.equals(secondary.wardrobe.identity))
-	assert(secondary.rig.movement.values == BTBodies.Movement.PRESETS.Neutral)
+	assert(secondary.rig.movement.values == BTHumanoids.Movement.PRESETS.Neutral)
 	app.scrub(.38)
 	assert(is_equal_approx(primary.phase * primary.rig.period, secondary.phase * secondary.rig.period))
 	editor.timing.item_selected.emit(1)

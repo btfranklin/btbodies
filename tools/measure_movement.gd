@@ -2,9 +2,9 @@ extends SceneTree
 ## Sample the movement film's route independently of its rendering cadence.
 ## Pass -- OUTPUT.json to write the measurements.
 const Route := preload("res://tools/movement_route.gd")
-const Activity := BTBodies.Activity
-const Motion := BTBodies.Motion
-const Movement := BTBodies.Movement
+const Activity := BTHumanoids.Activity
+const Motion := BTHumanoids.Motion
+const Movement := BTHumanoids.Movement
 const Grip := Motion.Grip
 const WORLD := 2857927792
 const HZ := 120.
@@ -16,7 +16,7 @@ const METRICS := ["idle_shift_interval_s", "mean_plant_interval_s", "start_toe_o
 	"trunk_turn_excursion_deg", "turn_gaze_peak_deg", "wrist_peak_phase_delta", "opposed_limb_peak_phase"]
 
 var people := Seedpath.create(WORLD).child("person")
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var report := {"world": WORLD, "sample_hz": HZ,
 	"fixed_body": "port/11 / Balanced / generated pelvis", "contacts": {},
 	"fixed": [], "generated": [], "directed": {}, "closest_pairs": []}
@@ -36,17 +36,17 @@ func _initialize():
 		label = "port/%02d" % i
 		var source := people.child(label)
 		group = "fixed"
-		var rig := Motion.new(fixed, BTBodies.Build.BALANCED, BTBodies.Pelvis.GENERATED, {}, Movement.new(source).values)
+		var rig := Motion.new(fixed, BTHumanoids.Build.BALANCED, BTHumanoids.Pelvis.GENERATED, {}, Movement.new(source).values)
 		signatures.append(collect(rig, report.fixed))
 		group = "generated"
-		var body := generator.generate(source, BTBodies.Form.GUIDES)
+		var body := generator.generate_body(source, BTHumanoids.Form.GUIDES)
 		collect(body.rig, report.generated)
 		body.free()
 	report.closest_pairs = closest(signatures)
 	group = "directed"
 	for name in Movement.PRESETS:
 		label = name
-		var rig := Motion.new(fixed, BTBodies.Build.BALANCED, BTBodies.Pelvis.GENERATED, {}, Movement.PRESETS[name])
+		var rig := Motion.new(fixed, BTHumanoids.Build.BALANCED, BTHumanoids.Pelvis.GENERATED, {}, Movement.PRESETS[name])
 		var entries := []
 		collect(rig, entries)
 		report.directed[name] = entries[0]

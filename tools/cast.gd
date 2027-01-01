@@ -8,7 +8,7 @@ const WALK := 36
 const TOTAL := 2 * WALK + 4 * FPS + 1
 var outfit_recipe := "base"
 var machines := false
-var models: Array[BTBodies.Body] = []
+var models: Array[BTHumanoids.Body] = []
 var views: Array[View] = []
 var caption: Label
 
@@ -34,15 +34,15 @@ func build(first: int, revision: String):
 	bg.color = Color("0e1825")
 	bg.size = root.size
 	root.add_child(bg)
-	label(12, 10, "BTBodies     /     " + revision, Color("75e1cb"))
+	label(12, 10, "BTHumanoids     /     " + revision, Color("75e1cb"))
 	caption = label(820, 10, "", Color("ebf3fc"))
 	var faces := BTFaces.new()
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for i in 5:
 		var id := "port/%02d" % (i + first)
 		var person := Seedpath.create(WORLD).child("person", id)
-		var build_index := person.child("body", "build").random().below(BTBodies.Motion.TYPES.size())
-		var model := generator.generate(person, BTBodies.Form.ROBOT if machines else BTBodies.Form.HUMAN, build_index)
+		var build_index := person.child("body", "build").random().below(BTHumanoids.Motion.TYPES.size())
+		var model := generator.generate_body(person, BTHumanoids.Form.ROBOT if machines else BTHumanoids.Form.HUMAN, build_index)
 		var rig := model.rig
 		var head := faces.generate_portrait(person) if not machines else null
 		var x := 8 + i * (PANEL.x + 8)
@@ -109,7 +109,7 @@ func run():
 	if args.size() > 3 and args[3] == "machines":
 		machines = true
 		args.remove_at(3)
-	if args.size() > 3 and (args[3] == "mixed" or args[3] in BTBodies.Outfit.RECIPES):
+	if args.size() > 3 and (args[3] == "mixed" or args[3] in BTHumanoids.Outfit.RECIPES):
 		outfit_recipe = args[3]
 		args.remove_at(3)
 	build(args[2].to_int() * 5, args[1])

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Simplification needs the editor's mesh optimizer. Store only original indices.
-const Model := preload("res://addons/btbodies/human/body.gd")
+const Model := preload("res://addons/bthumanoids/human/body.gd")
 
 
 func _initialize():
@@ -52,7 +52,7 @@ func _initialize():
 		var indices := mesh.get_surface_lod_indices(0, level)
 		layout.set_meta(key, indices)
 		print(key, " triangles ", indices.size() / 3)
-	quit(ResourceSaver.save(layout, "res://addons/btbodies/human/detail.res", ResourceSaver.FLAG_COMPRESS))
+	quit(ResourceSaver.save(layout, "res://addons/bthumanoids/human/detail.res", ResourceSaver.FLAG_COMPRESS))
 
 
 func mark_sole(anchors: Dictionary, skin: Model, bounds: Vector2i):

@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, depth_test_disabled;
-#include "res://addons/btbodies/human/deform.gdshaderinc"
+#include "res://addons/bthumanoids/human/deform.gdshaderinc"
 
-#include "res://addons/btbodies/wear/panels.gdshaderinc"
+#include "res://addons/bthumanoids/wear/panels.gdshaderinc"
 uniform bool inspect_panels;
 uniform vec3 grips[2];
 uniform vec2 handle;

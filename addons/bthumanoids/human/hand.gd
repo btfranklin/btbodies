@@ -1,6 +1,6 @@
 extends RefCounted
 ## A wrist and five articulated digits in grip space, in millimetres.
-const Grip := preload("res://addons/btbodies/grip.gd")
+const Grip := preload("res://addons/bthumanoids/grip.gd")
 const Surface := preload("surface.gd")
 const PALM := Vector3(.27, 1., -.48)
 const WRIST_RING := 60

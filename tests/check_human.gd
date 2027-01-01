@@ -1,7 +1,7 @@
 extends SceneTree
-const Detail := BTBodies.Detail
-const Form := BTBodies.Form
-const Binding := BTBodies.Body.Human.Binding
+const Detail := BTHumanoids.Detail
+const Form := BTHumanoids.Form
+const Binding := BTHumanoids.Body.Human.Binding
 var camera := Camera3D.new()
 var parent := Node3D.new()
 
@@ -19,13 +19,13 @@ func run():
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.make_current()
 	var person := Seedpath.create(2857927792).child("person", "port/04")
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	assert(not generator.prepare_human(null))
 	assert(generator.prepare_human(person))
-	var body := generator.generate(person, Form.HUMAN)
+	var body := generator.generate_body(person, Form.HUMAN)
 	parent.add_child(body)
 	assert(generator.human_cache.hits == 1)
-	var other := generator.generate(person, Form.HUMAN)
+	var other := generator.generate_body(person, Form.HUMAN)
 	assert(other.human.data == body.human.data)
 	assert(other.human.material != body.human.material)
 	other.skin_color = Color.CHOCOLATE
@@ -34,7 +34,7 @@ func run():
 	assert(other.human.pigment.albedo_color == Color.CHOCOLATE)
 	assert(body.phase == 0. and body.human.pigment.albedo_color == body.skin_color)
 	assert(other.human.material.get_shader_parameter("keys").y >= Binding.WALK)
-	var wide := generator.generate(person, Form.HUMAN, body.rig.type, BTBodies.Pelvis.FEMALE)
+	var wide := generator.generate_body(person, Form.HUMAN, body.rig.type, BTHumanoids.Pelvis.FEMALE)
 	assert(wide.rig.width > body.rig.width and wide.human.data != body.human.data)
 	wide.free()
 	other.free()

@@ -1,4 +1,4 @@
-"""Install workshop dependencies without replacing existing add-ons."""
+"""Install runtime dependencies without replacing existing add-ons."""
 
 import argparse
 import hashlib
@@ -13,10 +13,10 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
-# The head generators are in BTFaces source ahead of its first release.
-REVISION = "c415e93be073f6248d697dfbe7b08bb78ea4e3bf"
+# Use the tested source snapshot until a release includes resolved identities.
+REVISION = "c88bc8226b2e36f11eeb97434c57078f220ef31f"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "17442942035df06ce0bf794a347281710a53dc2b5567dc659ecf16b2cd9bde79"
+FACES_SHA256 = "4150d3b31d34e8e7a0d988b841897e0aae526870c481dd638769a31bf50aba18"
 
 
 def addon_digest(folder):
@@ -38,6 +38,8 @@ def install(name, script, url, archive):
             age = re.search(r'"age_years"\s*:\s*\[\s*(\d+(?:\.\d+)?)', source)
             if (
                 "const Articulated " not in source
+                or "class Identity " not in source
+                or "func generate_resolved(" not in source
                 or "const Hairstyles " not in source
                 or not portrait.is_file()
                 or "func hair_cost(" not in portrait.read_text()
@@ -50,11 +52,11 @@ def install(name, script, url, archive):
                 or float(age[1]) > 6
             ):
                 raise SystemExit(
-                    "The workshop needs BTFaces with life history, portraits from age 6 and articulated heads. "
+                    "BTHumanoids needs BTFaces with resolved identities and articulated heads. "
                     "Move addons/btfaces outside the project and rerun setup to install it."
                 )
             if addon_digest(target) != FACES_SHA256:
-                print("Installed BTFaces differs from the workshop revision. "
+                print("Installed BTFaces differs from the tested revision. "
                       "See docs/development.md to refresh it safely.")
         print(f"Using existing {name}.")
         return
@@ -64,7 +66,7 @@ def install(name, script, url, archive):
     if name == "seedpath" and hashlib.sha256(data).hexdigest() != SEEDPATH_SHA256:
         raise SystemExit("Seedpath release checksum mismatch")
     with (
-        TemporaryDirectory(prefix="btbodies-setup-") as tmp,
+        TemporaryDirectory(prefix="bthumanoids-setup-") as tmp,
         ZipFile(io.BytesIO(data)) as package,
     ):
         package.extractall(tmp)

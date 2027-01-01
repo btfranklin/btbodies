@@ -7,7 +7,7 @@ const HOLD := 1.25
 const DECK := 4.
 const GRADE := .035
 const RAMP_WIDTH := 1.48
-var plan: BTBodies.Activity
+var plan: BTHumanoids.Activity
 var marks := {}
 enum Trial { CROSSING, YARD, DRILL, DISTANT_RAIL, LOST_DECK, NARROW, WIDE }
 var blocked := ""
@@ -25,13 +25,13 @@ var _stand: Transform3D
 var _case: Transform3D
 
 
-func _init(rig: BTBodies.Motion, motion := true, handrail := true, carry := true, exercise := Trial.CROSSING):
+func _init(rig: BTHumanoids.Motion, motion := true, handrail := true, carry := true, exercise := Trial.CROSSING):
 	trial = exercise
 	moving = motion
 	rail = handrail
 	loaded = carry
 	_unit = rig.height / 1.74
-	plan = BTBodies.Activity.new(rig)
+	plan = BTHumanoids.Activity.new(rig)
 	var handle := Vector3(0., .43, -.445) * _unit
 	if loaded:
 		plan.pick_up(Transform3D(Basis.IDENTITY, handle))
@@ -42,7 +42,7 @@ func _init(rig: BTBodies.Motion, motion := true, handrail := true, carry := true
 	speeds.fill(clampf(.88 / rig.period, .6, 1.24))
 	plan.travel(speeds, 0., 6, HOLD)
 	var walk: Dictionary = plan.clips.back()
-	var path: BTBodies.Activity.Steps = walk.path
+	var path: BTHumanoids.Activity.Steps = walk.path
 	marks.seam = walk.start + path.pause_at + HOLD * .5
 	# Split the seam between complete footprints, allowing for a longer toe.
 	seam_z = -(path.anchors[6].origin.z + path.anchors[7].origin.z) * .5 - .065

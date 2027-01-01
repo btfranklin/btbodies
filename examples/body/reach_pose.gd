@@ -1,11 +1,11 @@
 extends RefCounted
 ## Full-body reach on planted feet. The right-side construction is mirrored
 ## before the chest carries it into pose space (+Y up, +Z forward, metres).
-const Girdle := preload("res://addons/btbodies/shoulder.gd")
+const Girdle := preload("res://addons/bthumanoids/shoulder.gd")
 
 
 static func sample(
-	rig: BTBodies.Motion, lateral_degrees: float, reach_travel: float,
+	rig: BTHumanoids.Motion, lateral_degrees: float, reach_travel: float,
 	twist_degrees: float, side_index := 1
 ) -> Dictionary:
 	var body := rig.lift(.5)

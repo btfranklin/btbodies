@@ -1,7 +1,7 @@
 extends Control
 ## Keep the requested pattern and its policy separate from inspection state.
 const Life := preload("life.gd")
-const Hats := BTBodies.Headwear
+const Hats := BTHumanoids.Headwear
 const Heads := preload("heads.gd")
 var app
 var choice := OptionButton.new()
@@ -116,7 +116,7 @@ func try_cut(index: int):
 	refresh()
 
 
-func apply(body: BTBodies.Body):
+func apply(body: BTHumanoids.Body):
 	if request:
 		var result := body.equip_headwear(request.choice, request.restyle, request.alternatives)
 		if result.decision == "incompatible":
@@ -124,7 +124,7 @@ func apply(body: BTBodies.Body):
 
 
 func refresh():
-	var body: BTBodies.Body = app.outfits.wearer
+	var body: BTHumanoids.Body = app.outfits.wearer
 	var selected: String = request.get("choice", "desert_hat" if body.outfit.hat else "none")
 	choice.select(Hats.STYLES.find(selected))
 	var options: Array = request.get("alternatives", [])
@@ -143,7 +143,7 @@ func refresh():
 
 
 func display():
-	var body: BTBodies.Body = app.outfits.wearer
+	var body: BTHumanoids.Body = app.outfits.wearer
 	var head := body.get_head() as BTFaces.Portrait
 	if not head:
 		return

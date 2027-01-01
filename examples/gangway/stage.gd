@@ -1,10 +1,10 @@
 extends Node3D
 ## Sample a course into a scene. Capture tools can supply their own view.
 const Case := preload("res://examples/workshop/stage.gd")
-const Flip := BTBodies.Activity.FLIP
+const Flip := BTHumanoids.Activity.FLIP
 const CONTACT_COLORS := [Color("ffbb74"), Color("55e0c1")]
 
-var body: BTBodies.Body
+var body: BTHumanoids.Body
 var animate_head := true
 var course: RefCounted
 var props := Case.new()
@@ -16,7 +16,7 @@ var show_contacts := false:
 		_update_contacts()
 
 
-func setup(actor: BTBodies.Body, trial: RefCounted) -> void:
+func setup(actor: BTHumanoids.Body, trial: RefCounted) -> void:
 	body = actor
 	add_child(body)
 	add_child(props)

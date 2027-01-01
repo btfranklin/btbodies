@@ -1,8 +1,8 @@
 extends Node3D
-## Run this scene with F6. The only add-ons it uses are BTBodies and Seedpath.
+## Run this scene with F6. The only add-ons it uses are BTHumanoids and Seedpath.
 const SPACING := .665
 const Surveyor := preload("surveyor.tscn")
-var bodies: Array[BTBodies.Body] = []
+var bodies: Array[BTHumanoids.Body] = []
 var titles: Array[Label] = []
 
 
@@ -25,9 +25,9 @@ func _ready():
 		add_child(light)
 
 	var person := Seedpath.create(2857927792).child("person", "port/00")
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for i in 3:
-		var body := generator.generate(person, BTBodies.Form.ROBOT, BTBodies.Build.BALANCED)
+		var body := generator.generate_body(person, BTHumanoids.Form.ROBOT, BTHumanoids.Build.BALANCED)
 		body.position.x = (i - 1) * SPACING
 		body.rotation.y = PI + .42
 		add_child(body)

@@ -19,7 +19,7 @@ func _initialize():
 		st.commit(pieces)
 		pieces.surface_set_name(pieces.get_surface_count() - 1, name)
 	if (
-		ResourceSaver.save(pieces, "res://addons/btbodies/parts.res", ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(pieces, "res://addons/bthumanoids/parts.res", ResourceSaver.FLAG_COMPRESS)
 		!= OK
 	):
 		quit(1)

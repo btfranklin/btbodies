@@ -22,12 +22,12 @@ const TRACE_COLUMNS := [
 ]
 var camera := Camera3D.new()
 var actors := Node3D.new()
-var bodies: Array[BTBodies.Body] = []
+var bodies: Array[BTHumanoids.Body] = []
 var props: Array[Node3D] = []
 var heads: Array[Node3D] = []
 var courses: Array[RefCounted] = []
 var gangway: GDScript
-var generator: BTBodies
+var generator: BTHumanoids
 var face_generator: RefCounted
 var headless := false
 var flags := {
@@ -69,7 +69,7 @@ func parse_flags() -> bool:
 		and (not flags.cold or flags.churn == 0)
 		and (not flags.machines or flags.assemblies)
 		and (not flags.assemblies or flags.outfit == "base")
-		and flags.outfit in BTBodies.Outfit.RECIPES
+		and flags.outfit in BTHumanoids.Outfit.RECIPES
 		and flags.detail in ["auto", "close"] and (not flags.cold or flags.capture.is_empty())
 	)
 
@@ -131,7 +131,7 @@ func action_is_lift(index: int, count: int) -> bool:
 
 
 func detail_setting() -> int:
-	return BTBodies.Detail.AUTO if flags.detail == "auto" else BTBodies.Detail.CLOSE
+	return BTHumanoids.Detail.AUTO if flags.detail == "auto" else BTHumanoids.Detail.CLOSE
 
 
 func spawn(count: int) -> Dictionary:
@@ -149,18 +149,18 @@ func spawn(count: int) -> Dictionary:
 	for i in count:
 		var person := world.child("person", "port/%02d" % (i % 4 if flags.shared else i))
 		var start := Time.get_ticks_usec()
-		var form := BTBodies.Form.HUMAN
+		var form := BTHumanoids.Form.HUMAN
 		if flags.assemblies and i % 4 != 3:
-			form = BTBodies.Form.SKELETON if i % 4 == 1 else BTBodies.Form.ROBOT
-		var body := generator.generate(person, form)
-		if flags.machines and form == BTBodies.Form.ROBOT:
-			var jobs := BTBodies.Structure.PURPOSES.keys()
+			form = BTHumanoids.Form.SKELETON if i % 4 == 1 else BTHumanoids.Form.ROBOT
+		var body := generator.generate_body(person, form)
+		if flags.machines and form == BTHumanoids.Form.ROBOT:
+			var jobs := BTHumanoids.Structure.PURPOSES.keys()
 			if not body.configure_machine({"purpose": jobs[(i / 2) % jobs.size()]}):
 				fail(body.last_error)
 				return {}
 		if flags.condition and body:
 			var amount := float((i * 7 + 4) % 10) / 10.
-			var state := {"limbs": {"left_arm": {"wear": amount}}} if form == BTBodies.Form.ROBOT else {"fatigue": amount, "effort": .52}
+			var state := {"limbs": {"left_arm": {"wear": amount}}} if form == BTHumanoids.Form.ROBOT else {"fatigue": amount, "effort": .52}
 			if not body.call("set_condition", state):
 				fail(body.last_error)
 				return {}
@@ -191,7 +191,7 @@ func spawn(count: int) -> Dictionary:
 		var head: Node3D
 		if face_generator:
 			start = Time.get_ticks_usec()
-			if form == BTBodies.Form.HUMAN:
+			if form == BTHumanoids.Form.HUMAN:
 				head = face_generator.generate_portrait(person)
 			else:
 				head = face_generator.generate_head(person, form)
@@ -210,12 +210,12 @@ func spawn(count: int) -> Dictionary:
 				head.prewarm_levels()
 				times.prewarm_heads_us += Time.get_ticks_usec() - start
 			start = Time.get_ticks_usec()
-			if not body.attach_head(head, .91 if form == BTBodies.Form.HUMAN else 1.):
+			if not body.attach_head(head, .91 if form == BTHumanoids.Form.HUMAN else 1.):
 				head.free()
 				fail("Could not attach portrait %d" % i)
 				return {}
 			head.pause()
-			if form == BTBodies.Form.HUMAN:
+			if form == BTHumanoids.Form.HUMAN:
 				body.skin_color = head.get("skin_color")
 			times.attach_heads_us += Time.get_ticks_usec() - start
 		if flags.outfit != "base":
@@ -306,11 +306,11 @@ func view_state() -> Array:
 		if camera.is_position_in_frustum(body.global_position + Vector3.UP * body.rig.height * .5):
 			info[0] += 1
 			match body.active_detail:
-				BTBodies.Detail.CLOSE:
+				BTHumanoids.Detail.CLOSE:
 					info[1] += 1
-				BTBodies.Detail.MEDIUM:
+				BTHumanoids.Detail.MEDIUM:
 					info[2] += 1
-				BTBodies.Detail.FAR:
+				BTHumanoids.Detail.FAR:
 					info[3] += 1
 	return info
 
@@ -420,7 +420,7 @@ func measure_first_use() -> Dictionary:
 	var first_draw := Time.get_ticks_usec() - first_pose_at
 	var body := bodies[0]
 	var events := []
-	for detail in [BTBodies.Detail.CLOSE, BTBodies.Detail.MEDIUM, BTBodies.Detail.FAR]:
+	for detail in [BTHumanoids.Detail.CLOSE, BTHumanoids.Detail.MEDIUM, BTHumanoids.Detail.FAR]:
 		for action: String in (["gangway"] if flags.gangway else ["walk", "lift"]):
 			var before := Time.get_ticks_usec()
 			body.set_detail(detail)
@@ -497,7 +497,7 @@ func run() -> void:
 			return
 	await draw()
 	var loading := Time.get_ticks_usec()
-	generator = BTBodies.new()
+	generator = BTHumanoids.new()
 	if flags.heads:
 		var faces := load("res://addons/btfaces/bt_faces.gd") as GDScript
 		if not faces or not faces.can_instantiate():
@@ -519,7 +519,7 @@ func run() -> void:
 		"simulation_hz": RATE, "world": WORLD, "trace_columns": TRACE_COLUMNS,
 		"renderer_timing": "Renderer counters can arrive asynchronously. Wall and action times are taken on the main thread.",
 		"frustum_count": "Body midpoints in the camera frustum. Some may be overlapped by other bodies.",
-		"detail_values": {"close": BTBodies.Detail.CLOSE, "medium": BTBodies.Detail.MEDIUM, "far": BTBodies.Detail.FAR},
+		"detail_values": {"close": BTHumanoids.Detail.CLOSE, "medium": BTHumanoids.Detail.MEDIUM, "far": BTHumanoids.Detail.FAR},
 		"construct_generators_us": Time.get_ticks_usec() - loading,
 	}
 	report.initial_memory = Lifetime.memory()

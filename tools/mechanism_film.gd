@@ -12,12 +12,12 @@ const TRIALS := {
 	"shared": "Pick up, carry and set down",
 }
 const PERSON := "port/11"
-const BUILD := BTBodies.Build.BALANCED
+const BUILD := BTHumanoids.Build.BALANCED
 const MIX := [
-	["Human", BTBodies.Form.HUMAN, "hydraulic", "left_arm", "mechanical"],
-	["Skeleton", BTBodies.Form.SKELETON, "rotary", "right_leg", "mechanical"],
-	["Machine", BTBodies.Form.ROBOT, "linkage", "left_arm", "human"],
-	["Machine", BTBodies.Form.ROBOT, "hydraulic", "right_leg", "skeletal"],
+	["Human", BTHumanoids.Form.HUMAN, "hydraulic", "left_arm", "mechanical"],
+	["Skeleton", BTHumanoids.Form.SKELETON, "rotary", "right_leg", "mechanical"],
+	["Machine", BTHumanoids.Form.ROBOT, "linkage", "left_arm", "human"],
+	["Machine", BTHumanoids.Form.ROBOT, "hydraulic", "right_leg", "skeletal"],
 ]
 const STATES := [
 	["Intact", "left_arm", "intact"],
@@ -46,7 +46,7 @@ func canvas(size: Vector2i):
 	bg.color = INK
 	bg.size = size
 	root.add_child(bg)
-	label(14, 10, "BTBodies    /    " + TRIALS[shot], TEAL, 22)
+	label(14, 10, "BTHumanoids    /    " + TRIALS[shot], TEAL, 22)
 
 
 func views():
@@ -81,7 +81,7 @@ func lineup(path: String, preview: bool) -> bool:
 		for i in 5:
 			var id := "port/%02d" % (row * 5 + i)
 			var person := Seedpath.create(WORLD).child("person", id)
-			var body := generator.generate(person, BTBodies.Form.ROBOT)
+			var body := generator.generate_body(person, BTHumanoids.Form.ROBOT)
 			places[i].add_child(body)
 			if not body.seek(.10):
 				return false
@@ -98,7 +98,7 @@ func lineup(path: String, preview: bool) -> bool:
 					printerr(body.last_error)
 					return false
 				var id := "port/%02d" % (row * 5 + i)
-				var build_name: String = BTBodies.Motion.TYPES[body.rig.type][0]
+				var build_name: String = BTHumanoids.Motion.TYPES[body.rig.type][0]
 				var frame_name := String(body.machine.frame).capitalize()
 				names[i].text = "%s  ·  %s  ·  %s" % [id, build_name, frame_name]
 				people.append({"person": id, "build": build_name, "height_m": body.rig.height,
@@ -117,22 +117,22 @@ func lineup(path: String, preview: bool) -> bool:
 	return true
 
 
-func configure_actor(viewport: SubViewport, form: BTBodies.Form, family: String, layout := -1) -> bool:
+func configure_actor(viewport: SubViewport, form: BTHumanoids.Form, family: String, layout := -1) -> bool:
 	var i := models.size()
 	var person := Seedpath.create(WORLD).child("person", PERSON)
-	var body := generator.generate(person, form, BUILD)
+	var body := generator.generate_body(person, form, BUILD)
 	viewport.add_child(body)
 	if not body.configure_machine({"frame": family}):
 		return false
 	var head_name := "bare"
 	if shot in ["shared", "mixed", "heads"]:
 		var head: MeshInstance3D
-		if form == BTBodies.Form.HUMAN:
+		if form == BTHumanoids.Form.HUMAN:
 			head = faces.generate_portrait(person)
 			body.skin_color = head.get("skin_color")
 			head.call("set_pose", "resting")
 			head_name = "portrait"
-		elif form == BTBodies.Form.SKELETON:
+		elif form == BTHumanoids.Form.SKELETON:
 			head = faces.generate_head(person, BTFaces.HeadType.SKULL)
 			head_name = "skull"
 		else:
@@ -154,9 +154,9 @@ func configure_actor(viewport: SubViewport, form: BTBodies.Form, family: String,
 		ground.rotation.y = PI
 		floors.append(ground)
 	else:
-		var plan: BTBodies.Activity
+		var plan: BTHumanoids.Activity
 		if shot == "heads":
-			plan = BTBodies.Activity.new(body.rig)
+			plan = BTHumanoids.Activity.new(body.rig)
 			for x in [-.78, .78]:
 				plan.idle(3., Vector3(x, .87 * body.rig.height, -.68))
 		else:
@@ -172,7 +172,7 @@ func configure_actor(viewport: SubViewport, form: BTBodies.Form, family: String,
 		stages.append(stage)
 	body.playing = false
 	models.append(body)
-	cast.append({"form": BTBodies.Form.find_key(form), "head": head_name, "machine": body.machine,
+	cast.append({"form": BTHumanoids.Form.find_key(form), "head": head_name, "machine": body.machine,
 		"forced_frame": family, "forced_layout": layout if layout >= 0 else null,
 		"limbs": body.limbs, "height_m": body.rig.height, "walk": body.supports("walk"),
 		"lift": body.supports("lift"), "supported_only": body.supported_only})
@@ -189,7 +189,7 @@ func compose() -> bool:
 			var x := 8 + i * 466
 			var title := String(FRAMES[i]).capitalize()
 			var main := panel(x, 78, 458, 304, title + "    /    Elbow")
-			if not configure_actor(main, BTBodies.Form.ROBOT, FRAMES[i]):
+			if not configure_actor(main, BTHumanoids.Form.ROBOT, FRAMES[i]):
 				return false
 			panel(x, 418, 458, 304, title + "    /    Knee", main.find_world_3d())
 	elif shot == "heads":
@@ -198,7 +198,7 @@ func compose() -> bool:
 			var head_name := String(BTFaces.RobotLayout.find_key(i)).capitalize()
 			var viewport := panel(8 + i % 5 * 280, 78 + i / 5 * 340, 272, 304,
 				head_name + "    /    " + family.capitalize())
-			if not configure_actor(viewport, BTBodies.Form.ROBOT, family, i):
+			if not configure_actor(viewport, BTHumanoids.Form.ROBOT, family, i):
 				return false
 	elif shot == "mixed":
 		for i in MIX.size():
@@ -209,16 +209,16 @@ func compose() -> bool:
 	elif shot == "damage":
 		for i in STATES.size():
 			var viewport := panel(8 + i * 280, 78, 272, 606, STATES[i][0])
-			if not configure_actor(viewport, BTBodies.Form.ROBOT, "hydraulic"):
+			if not configure_actor(viewport, BTHumanoids.Form.ROBOT, "hydraulic"):
 				return false
 			var body := models[i]
 			var status := "Support required" if body.supported_only else "Walk available"
 			status += "   ·   " + ("Can lift" if body.supports("lift") else "Lift unavailable")
 			label(13 + i * 280, 693, status, WHITE, 15)
 	else:
-		var forms := [BTBodies.Form.HUMAN, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT]
+		var forms := [BTHumanoids.Form.HUMAN, BTHumanoids.Form.SKELETON, BTHumanoids.Form.ROBOT]
 		for i in 3:
-			var title := String(BTBodies.Form.find_key(forms[i])).capitalize()
+			var title := String(BTHumanoids.Form.find_key(forms[i])).capitalize()
 			var viewport := panel(8 + i * 466, 78, 458, 644, title)
 			if not configure_actor(viewport, forms[i], "hydraulic"):
 				return false
@@ -228,7 +228,7 @@ func compose() -> bool:
 	return true
 
 
-func direct(body: BTBodies.Body, i: int, t: float):
+func direct(body: BTHumanoids.Body, i: int, t: float):
 	var unit := body.rig.height / 1.74
 	var progress := smoothstep(0., duration, t)
 	var target := body.transform * (Vector3(0., .94, -.16) * unit)
@@ -319,7 +319,7 @@ func run():
 	file.store_string(JSON.stringify({
 		"world": WORLD, "task": TRIALS[shot], "pelvis": "generated",
 		"person": "port/00..24" if shot == "lineup" else PERSON,
-		"build": "generated" if shot == "lineup" else BTBodies.Motion.TYPES[BUILD][0],
+		"build": "generated" if shot == "lineup" else BTHumanoids.Motion.TYPES[BUILD][0],
 		"panels": panels, "cast": cast, "events": events,
 		"head_scale": .91 if shot in ["mixed", "heads", "shared"] else null,
 		"duration": duration, "fps": FPS, "resolution": [root.size.x, root.size.y], "preview": preview,

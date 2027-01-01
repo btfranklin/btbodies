@@ -1,6 +1,6 @@
 extends SceneTree
 ## Exercise the live action palette without requiring a graphics device.
-const Renderer := BTBodies.Body.Human
+const Renderer := BTHumanoids.Body.Human
 const Binding := Renderer.Binding
 const Model := Binding.Model
 

@@ -1,7 +1,7 @@
 extends SceneTree
-const Motion := BTBodies.Motion
-const Pelvis := BTBodies.Pelvis
-const Profile := BTBodies.Profile
+const Motion := BTHumanoids.Motion
+const Pelvis := BTHumanoids.Pelvis
+const Profile := BTHumanoids.Profile
 const WORLD := 2857927792
 var worst := 0.
 var sample := ""
@@ -54,10 +54,10 @@ func replay():
 
 func overrides():
 	var person := Seedpath.create(WORLD).child("person", "port/05")
-	var generator := BTBodies.new()
+	var generator := BTHumanoids.new()
 	for invalid in [{"unknown": 1}, {"arch": "high"}, {"cadence": NAN}, {"posture": INF}]:
-		assert(generator.generate(person, BTBodies.Form.GUIDES, 0, 0, invalid) == null)
-	var long_step := Motion.new(person, BTBodies.Build.LONG_TORSO, 0, {
+		assert(generator.generate_body(person, BTHumanoids.Form.GUIDES, 0, 0, invalid) == null)
+	var long_step := Motion.new(person, BTHumanoids.Build.LONG_TORSO, 0, {
 		"age_years": 18., "stride": 1., "foot_length": 1.
 	})
 	assert(long_step.profile.limited.stride == 1.)
@@ -73,9 +73,9 @@ func overrides():
 	assert(rig.span > slim.span and rig.foot > slim.foot)
 	assert(rig.profile.measurements.shoulder_span == rig.span)
 	assert(generator.prepare_human(person, 0, Pelvis.FEMALE, changes))
-	var copy := generator.generate(person, BTBodies.Form.HUMAN, 0, Pelvis.FEMALE, rig.profile.values)
+	var copy := generator.generate_body(person, BTHumanoids.Form.HUMAN, 0, Pelvis.FEMALE, rig.profile.values)
 	changes.calf = 1.
-	var varied := generator.generate(person, BTBodies.Form.HUMAN, 0, Pelvis.FEMALE, changes)
+	var varied := generator.generate_body(person, BTHumanoids.Form.HUMAN, 0, Pelvis.FEMALE, changes)
 	assert(generator.human_cache.hits == 1 and copy.human.data != varied.human.data)
 	assert(copy.rig.profile.calf < varied.rig.profile.calf)
 	copy.free()
@@ -108,7 +108,7 @@ func growth():
 				for j in 12:
 					measure(child, j / 12.)
 				previous = child.height
-			assert(BTBodies.Condition.refit(adult, {"age_years": 6.}).walk(.25)
+			assert(BTHumanoids.Condition.refit(adult, {"age_years": 6.}).walk(.25)
 				== Motion.new(person, build, pelvis, {"age_years": 6.}).walk(.25))
 
 

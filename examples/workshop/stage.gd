@@ -1,6 +1,6 @@
-extends "res://addons/btbodies/figure.gd"
+extends "res://addons/bthumanoids/figure.gd"
 
-const Grip := preload("res://addons/btbodies/grip.gd")
+const Grip := preload("res://addons/bthumanoids/grip.gd")
 
 
 func bar(a: Vector3, b: Vector3):
@@ -44,7 +44,7 @@ func draw_support(pelvis: Vector3, u: float):
 
 
 ## Reference marks and case belong only to the workshop.
-func draw_stage(body: Dictionary, travel: float, u: float, limbs := BTBodies.Structure.STANDARD, guides := true):
+func draw_stage(body: Dictionary, travel: float, u: float, limbs := BTHumanoids.Structure.STANDARD, guides := true):
 	cursor = 0
 	scale_unit = u
 	var p: Vector3 = body.pelvis
@@ -65,7 +65,7 @@ func draw_stage(body: Dictionary, travel: float, u: float, limbs := BTBodies.Str
 		draw_case(b, u)
 	elif guides:
 		for i in 2:
-			var leg: Dictionary = limbs[BTBodies.Structure.SOCKETS[i + 2]]
+			var leg: Dictionary = limbs[BTHumanoids.Structure.SOCKETS[i + 2]]
 			if leg.state in ["missing", "missing_foot"]:
 				continue
 			var side: Dictionary = body.sides[i]

@@ -9,24 +9,24 @@ const AMBER := Color("ffc17f")
 const INK := Color("0e1825")
 const WHITE := Color("ebf3fc")
 const SHOTS := {
-	"full": ["Full route", "port/11", BTBodies.Build.BALANCED],
-	"steps": ["Walk and run", "port/03", BTBodies.Build.LONG_LEGS],
-	"turn": ["Turn", "port/05", BTBodies.Build.COMPACT],
-	"case": ["Carry case", "port/05", BTBodies.Build.COMPACT],
-	"seat": ["Sit and stand", "port/00", BTBodies.Build.BROAD],
-	"stairs": ["Stairs", "port/05", BTBodies.Build.COMPACT],
-	"ladder": ["Ladder", "port/03", BTBodies.Build.LONG_LEGS],
-	"look": ["Idle and look", "port/11", BTBodies.Build.BALANCED],
-	"forms": ["Carry case", "port/11", BTBodies.Build.BALANCED],
+	"full": ["Full route", "port/11", BTHumanoids.Build.BALANCED],
+	"steps": ["Walk and run", "port/03", BTHumanoids.Build.LONG_LEGS],
+	"turn": ["Turn", "port/05", BTHumanoids.Build.COMPACT],
+	"case": ["Carry case", "port/05", BTHumanoids.Build.COMPACT],
+	"seat": ["Sit and stand", "port/00", BTHumanoids.Build.BROAD],
+	"stairs": ["Stairs", "port/05", BTHumanoids.Build.COMPACT],
+	"ladder": ["Ladder", "port/03", BTHumanoids.Build.LONG_LEGS],
+	"look": ["Idle and look", "port/11", BTHumanoids.Build.BALANCED],
+	"forms": ["Carry case", "port/11", BTHumanoids.Build.BALANCED],
 }
 const SIZE := Vector2i(960, 624)
 const KEY := Vector3(-36, -33, 0)
 const FILL := Vector3(-18, 129, 0)
 var shot: String
-var models: Array[BTBodies.Body] = []
+var models: Array[BTHumanoids.Body] = []
 var stages: Array[Supports] = []
 var cameras: Array[Camera3D] = []
-var generator := BTBodies.new()
+var generator := BTHumanoids.new()
 var faces := BTFaces.new()
 var duration := 0.
 var clock: Label
@@ -46,7 +46,7 @@ class Trails extends Control:
 	var center: Vector3
 	var camera: Camera3D
 
-	func record(model: BTBodies.Body, time: float):
+	func record(model: BTHumanoids.Body, time: float):
 		center = model.displacement.origin
 		for side in 2:
 			var limb: Dictionary = model.pose.sides[side]
@@ -142,15 +142,15 @@ func camera_panel(rect: Rect2i, shared: World3D = null) -> SubViewport:
 	return viewport
 
 
-func actor(viewport: SubViewport, form: BTBodies.Form, head_type: BTFaces.HeadType):
+func actor(viewport: SubViewport, form: BTHumanoids.Form, head_type: BTFaces.HeadType):
 	var spec: Array = SHOTS[shot]
 	var person := Seedpath.create(WORLD).child("person", spec[1])
-	var body := generator.generate(person, form, spec[2])
+	var body := generator.generate_body(person, form, spec[2])
 	viewport.add_child(body)
 	var head := faces.generate_head(person, head_type)
-	if form == BTBodies.Form.HUMAN:
+	if form == BTHumanoids.Form.HUMAN:
 		body.skin_color = head.get("skin_color")
-		body.set_detail(BTBodies.Detail.CLOSE)
+		body.set_detail(BTHumanoids.Detail.CLOSE)
 		head.call("set_pose", "resting")
 	var plan := Route.build(body.rig, spec[0])
 	if not body.attach_head(head, .91) or not body.follow(plan):
@@ -173,12 +173,12 @@ func build():
 	bg.size = SIZE
 	root.add_child(bg)
 	var spec: Array = SHOTS[shot]
-	label(14, 10, "BTBodies    /    " + spec[0], TEAL, 21)
-	label(396, 12, "%s    ·    %s" % [spec[1], BTBodies.Motion.TYPES[spec[2]][0]])
+	label(14, 10, "BTHumanoids    /    " + spec[0], TEAL, 21)
+	label(396, 12, "%s    ·    %s" % [spec[1], BTHumanoids.Motion.TYPES[spec[2]][0]])
 	clock = label(736, 12, "")
 	caption = label(12, 578, "", TEAL)
 	if shot == "forms":
-		var forms := [BTBodies.Form.HUMAN, BTBodies.Form.SKELETON, BTBodies.Form.ROBOT]
+		var forms := [BTHumanoids.Form.HUMAN, BTHumanoids.Form.SKELETON, BTHumanoids.Form.ROBOT]
 		var heads := [BTFaces.HeadType.HUMAN, BTFaces.HeadType.SKULL, BTFaces.HeadType.ROBOT]
 		for i in 3:
 			var x := 8 + i * 318
@@ -191,7 +191,7 @@ func build():
 		elif shot in ["steps", "turn"]:
 			width = 548
 		var main := camera_panel(Rect2i(8, 44, width, 526))
-		actor(main, BTBodies.Form.HUMAN, BTFaces.HeadType.HUMAN)
+		actor(main, BTHumanoids.Form.HUMAN, BTFaces.HeadType.HUMAN)
 		if shot in ["case", "ladder"]:
 			var names := ["Right grip", "Left grip"] if shot == "case" else ["Hands", "Feet"]
 			for i in 2:
@@ -333,7 +333,7 @@ func run():
 		quit(1)
 		return
 	file.store_string(JSON.stringify({
-		"world": WORLD, "person": spec[1], "build": BTBodies.Motion.TYPES[spec[2]][0],
+		"world": WORLD, "person": spec[1], "build": BTHumanoids.Motion.TYPES[spec[2]][0],
 		"pelvis": "generated", "overrides": {}, "task": spec[0], "settings": Route.DEFAULTS,
 		"events": events, "duration": duration, "fps": FPS, "resolution": [SIZE.x, SIZE.y], "preview": preview,
 		"engine": Engine.get_version_info().string, "renderer": RenderingServer.get_current_rendering_method(),

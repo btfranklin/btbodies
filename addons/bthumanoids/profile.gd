@@ -60,9 +60,7 @@ func _init(person: Seedpath.Seed, overrides: Dictionary):
 		var years: bool = key == "age_years"
 		var initial := 2. * sample - 1.
 		if years:
-			# Reuse the person's existing portrait age without requiring a head.
-			var age_seed := person.child("face", "age", "years").random()
-			initial = 18. + 67. * age_seed.uint32() / 4294967296.
+			initial = overrides.age_years if overrides.has("age_years") else BTFaces.seeded_age(person)
 		elif key == "cadence":
 			initial = -initial
 		var value: float = overrides.get(key, initial)

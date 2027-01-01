@@ -85,7 +85,7 @@ def write_page(review, reports, revision):
     page = f"""<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BTBodies · Clothing in motion</title>
+<title>BTHumanoids · Clothing in motion</title>
 <style>
 body{{margin:auto;padding:4vw;max-width:1152px;font:17px/1.5 system-ui,sans-serif;background:#0e1825;color:#ebf3fc}}
 h1,h2{{line-height:1.12;margin:.3em 0}}h1{{font-size:clamp(2.2rem,6vw,4.5rem)}}
@@ -95,9 +95,9 @@ video{{display:block;width:100%;aspect-ratio:1152/656;background:#1b2c3f}}
 button{{background:#1b3349;color:white;border:1px solid #4e6e83;border-radius:.3em;padding:.5em .75em;cursor:pointer;font:inherit}}
 button:focus-visible,button:hover{{border-color:#81ead6}}small{{letter-spacing:.05em}}
 </style>
-<small>BTBODIES &nbsp; / &nbsp; {escape(revision)}</small>
+<small>BTHUMANOIDS &nbsp; / &nbsp; {escape(revision)}</small>
 <h1>Clothing in motion</h1>
-<p>Each comparison uses one build of BTBodies and the same wearer in all panels.
+<p>Each comparison uses one build of BTHumanoids and the same wearer in all panels.
 Godot sampled each pose at 24 frames per second.</p>
 <p><a href="walk-lift.mp4">Watch the walk and lift together</a> · <a href="manifest.json">Camera, wardrobe and timing data</a></p>
 <nav>{links}</nav>{content}

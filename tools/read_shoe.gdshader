@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, depth_test_disabled;
-#include "res://addons/btbodies/wear/shoe.gdshaderinc"
+#include "res://addons/bthumanoids/wear/shoe.gdshaderinc"
 
 // Match read_skin.gdshader so the same reader decodes both surfaces.
 varying vec3 bytes;

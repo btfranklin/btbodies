@@ -9,7 +9,7 @@ const VIEWS := ["walk", "turn", "bend", "lift"]
 const MOVIES := {"cap":9, "coat":2, "braids":7, "wrap":0, "sweep":17, "crossing":6, "case":8}
 const HEADWEAR := {0:"desert_wrap", 1:"hood", 4:"shawl", 9:"cap", 19:"turban"}
 const Crate := preload("res://examples/workshop/stage.gd")
-var body: BTBodies.Body
+var body: BTHumanoids.Body
 var head: BTFaces.Portrait
 var stage: SubViewport
 var cam: Camera3D
@@ -76,11 +76,11 @@ func run():
 
 func model():
 	var seed := Seedpath.create(2857927792).child("person","port/%02d" % id)
-	body = generator.generate(seed, BTBodies.Form.HUMAN, BTBodies.Build.GENERATED,
-			BTBodies.Pelvis.GENERATED, {"age_years":35.})
+	body = generator.generate_body(seed, BTHumanoids.Form.HUMAN, BTHumanoids.Build.GENERATED,
+			BTHumanoids.Pelvis.GENERATED, {"age_years":35.})
 	head = faces.generate_portrait(seed, Cases.controls(Cases.CUTS[id],35.,id), 1)
 	body.auto_head_detail = false
-	body.set_detail(BTBodies.Detail.MEDIUM)
+	body.set_detail(BTHumanoids.Detail.MEDIUM)
 	body.skin_color = head.skin_color
 	assert(body.dress("fitted"))
 	assert(body.equip("outer", "coat"))
@@ -99,7 +99,7 @@ func model():
 		assert(body.activity)
 		return
 	stage.add_child(body)
-	var plan := BTBodies.Activity.new(body.rig)
+	var plan := BTHumanoids.Activity.new(body.rig)
 	assert(plan.travel([1.,1.,1.,1.]))
 	pivot = plan.duration
 	assert(plan.turn(PI))
@@ -183,10 +183,10 @@ func shoot(label: String, mode: String, t: float, angle: float, size: float):
 
 
 func record(label: String, mode: String, t: float, cost: int):
-	var expected := BTBodies.HeadAttachment.collar(body.pose).rotated_local(Vector3.UP,PI)
+	var expected := BTHumanoids.HeadAttachment.collar(body.pose).rotated_local(Vector3.UP,PI)
 	var actual := head.transform * head._collar
 	var gap := 0.
-	var radii := BTBodies.HeadAttachment.RADII * body.rig.height / 1.74 * float(body.pose.get("neck_scale",1.))
+	var radii := BTHumanoids.HeadAttachment.RADII * body.rig.height / 1.74 * float(body.pose.get("neck_scale",1.))
 	for j in 12:
 		var a := TAU*j/12.
 		var p := actual * (Vector3(cos(a),0.,sin(a)) * Vector3(head._radii.x,0.,head._radii.y))

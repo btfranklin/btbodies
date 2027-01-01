@@ -1,9 +1,9 @@
 extends SceneTree
 ## Time preparation separately from generation. Use the GL renderer to see mesh memory.
-const Form := BTBodies.Form
+const Form := BTHumanoids.Form
 const WORLD := 2857927792
 var report := {"samples": [], "settled": [], "peak": {}}
-var generator: BTBodies
+var generator: BTHumanoids
 
 
 func _initialize():
@@ -48,7 +48,7 @@ func exercise(index: int, pass_id: int):
 	var ready := Time.get_ticks_usec()
 	var before := memory()
 	var t := Time.get_ticks_usec()
-	var body := generator.generate(person, Form.HUMAN)
+	var body := generator.generate_body(person, Form.HUMAN)
 	root.add_child(body)
 	var spawned := Time.get_ticks_usec()
 	var after := memory()
@@ -90,7 +90,7 @@ func run():
 	root.add_child(camera)
 	await settle("Empty scene")
 	for cycle in 2:
-		generator = BTBodies.new()
+		generator = BTHumanoids.new()
 		for i in count:
 			await exercise(i, cycle)
 		await settle("Cast %d" % cycle)

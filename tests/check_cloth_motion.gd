@@ -1,14 +1,14 @@
 extends SceneTree
-const Tails := preload("res://addons/btbodies/wear/tails.gd")
-const Scarf := preload("res://addons/btbodies/wear/scarf.gd")
-const Cloth := preload("res://addons/btbodies/wear/cloth.gd")
-const Patterns := preload("res://addons/btbodies/wear/patterns.gd")
-const Wardrobe := preload("res://addons/btbodies/wear/wardrobe.gd")
+const Tails := preload("res://addons/bthumanoids/wear/tails.gd")
+const Scarf := preload("res://addons/bthumanoids/wear/scarf.gd")
+const Cloth := preload("res://addons/bthumanoids/wear/cloth.gd")
+const Patterns := preload("res://addons/bthumanoids/wear/patterns.gd")
+const Wardrobe := preload("res://addons/bthumanoids/wear/wardrobe.gd")
 
 
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
-	var rig := BTBodies.Motion.new(person, BTBodies.Build.BALANCED)
+	var rig := BTHumanoids.Motion.new(person, BTHumanoids.Build.BALANCED)
 	var pose := rig.stand()
 	pose.displacement = Transform3D.IDENTITY
 	var measures := rig.profile.measurements.duplicate()
@@ -107,8 +107,8 @@ func check_pack(coat: Tails, pose: Dictionary, belt: Transform3D):
 
 func check_hands():
 	var seed := Seedpath.create(2857927792).child("person", "port/11")
-	var rig := BTBodies.Motion.new(seed, seed.child("body", "build").random().below(6))
-	var plan := BTBodies.Activity.new(rig)
+	var rig := BTHumanoids.Motion.new(seed, seed.child("body", "build").random().below(6))
+	var plan := BTHumanoids.Activity.new(rig)
 	plan.idle(1.)
 	var pose := plan.sample(.5)
 	var wear := Wardrobe.new(rig, {})
@@ -130,7 +130,7 @@ func check_hands():
 
 # The fabric reads the same landmarks as the full animation, even across
 # a cycle boundary or a change of support on the moving deck.
-func check_history(rig: BTBodies.Motion):
+func check_history(rig: BTHumanoids.Motion):
 	var wear := Wardrobe.new(rig, {})
 	var course := preload("res://examples/gangway/course.gd").new(rig, true, true, true)
 	var route := preload("res://examples/route.gd").build(rig)
@@ -140,7 +140,7 @@ func check_history(rig: BTBodies.Motion):
 		for ago in [.08, .16]:
 			check_landmarks(walk.call(ago), rig.walk(fposmod(phase - ago / rig.period, 1.)))
 			check_landmarks(lift.call(ago), rig.lift(fposmod(phase - ago / 4., 1.)))
-	for plan: BTBodies.Activity in [route, course.plan]:
+	for plan: BTHumanoids.Activity in [route, course.plan]:
 		for clip in plan.clips:
 			for offset in [0., .5 * clip.seconds, clip.seconds]:
 				var t: float = clip.start + offset

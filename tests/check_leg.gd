@@ -1,6 +1,6 @@
 extends SceneTree
-const Leg := preload("res://addons/btbodies/human/leg.gd")
-const Motion := BTBodies.Motion
+const Leg := preload("res://addons/bthumanoids/human/leg.gd")
+const Motion := BTHumanoids.Motion
 
 
 func section(points: PackedVector3Array, ring: int) -> float:

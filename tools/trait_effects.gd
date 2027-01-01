@@ -1,7 +1,7 @@
 extends "measure_profiles.gd"
 ## Change one control at a time on the same Balanced person. Distances are in mm.
 func reading(person: Seedpath.Seed, key: String, value: float) -> float:
-	var rig := BTBodies.Motion.new(person, BTBodies.Build.BALANCED, 0, {key: value})
+	var rig := BTHumanoids.Motion.new(person, BTHumanoids.Build.BALANCED, 0, {key: value})
 	var stance := rig.stand()
 	match key:
 		"age_years", "cadence": return 120. / rig.period
@@ -44,7 +44,7 @@ func _initialize():
 		return
 	var person := Seedpath.create(WORLD).child("person", "port/11")
 	var report := {}
-	for key in BTBodies.Profile.KEYS:
+	for key in BTHumanoids.Profile.KEYS:
 		var low := reading(person, key, 18. if key == "age_years" else -1.)
 		var high := reading(person, key, 85. if key == "age_years" else 1.)
 		if not is_finite(low) or not is_finite(high) or is_equal_approx(low, high):

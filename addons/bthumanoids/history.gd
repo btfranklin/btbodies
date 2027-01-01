@@ -1,18 +1,9 @@
 extends RefCounted
 ## Resolve one caller-supplied life sample against the original condition.
-## The body library has no dependency on a face generator or calendar.
-const FIELDS := ["sun","hardship","nutrition","health","recovery","weight","training"]
 
 
 static func validate(values: Dictionary) -> String:
-	for key in values:
-		if typeof(key) not in [TYPE_STRING, TYPE_STRING_NAME] or key not in FIELDS:
-			return "Unknown history field " + str(key)
-		var low := -1. if key in ["weight","training"] else 0.
-		var value: Variant = values[key]
-		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(value) or value < low or value > 1.:
-			return "History %s needs a finite number from %d to 1." % [key,low]
-	return ""
+	return BTFaces.History.validate(values)
 
 
 static func _response(person: Seedpath.Seed, key: String) -> float:

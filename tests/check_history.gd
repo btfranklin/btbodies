@@ -2,7 +2,7 @@ extends SceneTree
 ## Exercise the body-only adapter, then reconstruct both clothed actors
 ## from the preset and the workshop's copied example.
 const Workshop := preload("res://examples/workshop/main.tscn")
-const History := BTBodies.History
+const History := BTHumanoids.History
 const HARD := {"hardship":.9,"health":.12,"weight":-.8,"nutrition":.12,"training":.4}
 var person := Seedpath.create(2857927792).child("person","port/00")
 
@@ -31,8 +31,8 @@ func run():
 	assert(app.history_pair() and app.bodies[1].visible)
 	var recipe: Dictionary = app.capture_preset()
 	assert(recipe.history.age == 55. and recipe.history.paired)
-	var left: BTBodies.Body = app.bodies[0]
-	var right: BTBodies.Body = app.bodies[1]
+	var left: BTHumanoids.Body = app.bodies[0]
+	var right: BTHumanoids.Body = app.bodies[1]
 	assert(left.rig.identity.hex == right.rig.identity.hex)
 	assert(left.outfit == right.outfit and left.rig.movement.values == right.rig.movement.values)
 	assert(left.rig.profile.values.age_years == 55. and right.rig.profile.values.age_years == 55.)
@@ -57,7 +57,7 @@ func run():
 	var consumer: Node3D = example.new()
 	root.add_child(consumer)
 	for i in 2:
-		var copy: BTBodies.Body = consumer.get_child(i)
+		var copy: BTHumanoids.Body = consumer.get_child(i)
 		assert(copy.condition == app.bodies[i].condition)
 		assert(copy.skin_color == app.bodies[i].skin_color)
 		assert(copy.outfit == app.bodies[i].outfit)
@@ -69,7 +69,7 @@ func run():
 
 
 func check_actor():
-	var body := BTBodies.new().generate(person)
+	var body := BTHumanoids.new().generate_body(person)
 	var base := body.rig
 	var result := History.resolve(person,HARD)
 	assert(result.limits.size() == 1 and result.condition.weight == -1.)

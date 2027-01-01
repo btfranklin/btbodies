@@ -25,14 +25,14 @@ func run():
 	app.choose_motion(1)
 	app.scrub(.31)
 	await shot("res://docs/images/lift.jpg")
-	app.set_form(BTBodies.Form.ROBOT)
+	app.set_form(BTHumanoids.Form.ROBOT)
 	app.open_structure()
 	app.structure.select_frame(app.structure.FRAMES.find("linkage"))
 	app.structure.kinds.left_arm.item_selected.emit(app.structure.KINDS.find("skeletal"))
 	await shot("res://docs/images/structure.jpg")
 	app.structure.restore()
 	app.close_editor()
-	app.set_form(BTBodies.Form.HUMAN)
+	app.set_form(BTHumanoids.Form.HUMAN)
 	app.choose_motion(0)
 	app.scrub(.125)
 	await shot("res://docs/images/human.jpg")
@@ -103,26 +103,5 @@ func run():
 	app.lab.clock = 8.
 	app.lab.draw_pose()
 	await shot("res://docs/images/lift-body.jpg")
-	app.open_lab(app.Tab.MOTION)
-	app.choose_motion(0)
-	app.scrub(.132)
-	app.zoom = 1.94
-	app.yaw = .27
-	app.refresh()
-	# Reuse the actual workshop lighting and actors for the repository banner.
-	app.ui.hide()
-	var canvas: SubViewportContainer = app.world.get_parent()
-	canvas.reparent(app)
-	canvas.position = Vector2(467, -24)
-	canvas.size = Vector2(902, 708)
-	app.world.size = Vector2i(902, 708)
-	for i in 2:
-		app.frames[i].position.x = (i - .5) * .665
-	app.panel(app, 0, 0, 524, 640, app.BASE)
-	app.label(app, 65, 175, 500, 100, "BTBodies", 84, app.GREEN)
-	app.label(app, 71, 297, 510, 60, "Procedural humanoids", 36, app.BRIGHT)
-	app.label(app, 71, 352, 510, 60, "for Godot", 36, app.BRIGHT)
-	app.panel(app, 73, 465, 86, 5, app.GREEN)
-	await shot("res://.github/social preview/btbodies_social_preview.jpg", Rect2i(0, 0, 1280, 640))
 	app.free()
 	quit()

@@ -3,24 +3,24 @@ extends RefCounted
 const Life := preload("life.gd")
 const Heads := preload("heads.gd")
 const Targets := preload("targets.gd")
-const Patterns := BTBodies.Body.Wardrobe.Patterns
-const Structure := BTBodies.Structure
+const Patterns := BTHumanoids.Body.Wardrobe.Patterns
+const Structure := BTHumanoids.Structure
 
 
 static func capture(app) -> Dictionary:
 	var data := {
 		"world": app.world_seed, "person": app.identity, "form": app.FORMS[app.form],
-		"build": BTBodies.Build.find_key(app.build.selected - 1),
-		"pelvis": BTBodies.Pelvis.find_key(app.pelvis.selected), "traits": app.overrides,
+		"build": BTHumanoids.Build.find_key(app.build.selected - 1),
+		"pelvis": BTHumanoids.Pelvis.find_key(app.pelvis.selected), "traits": app.overrides,
 		"head": app.head_edits, "machine": app.structure.frame, "limbs": app.structure.edits,
-		"recipe": BTBodies.Outfit.RECIPES[app.outfits.recipe.selected],
+		"recipe": BTHumanoids.Outfit.RECIPES[app.outfits.recipe.selected],
 		"headwear": app.outfits.fitting.request,
 		"wind": app.outfits.wind.values,
 		"layers": app.outfits.edits, "tailoring": app.outfits.changes,
 		"cloth_motion": app.outfits.motion.button_pressed,
 		"motion": app.motion.text, "targets": app.targets.values,
 		"phase": app.phase, "cycles": app.cycles, "paused": app.paused, "slow": app.slow,
-		"detail": BTBodies.Detail.find_key(app.detail.selected),
+		"detail": BTHumanoids.Detail.find_key(app.detail.selected),
 		"yaw": app.yaw, "zoom": app.zoom, "orbited": app.orbited,
 		"movement": app.movement_edits, "identity_locks": app.identity_locks,
 		"movement_comparison": app.movement_comparison, "shared_phase": app.shared_phase,
@@ -45,7 +45,7 @@ static func condition_end(changes: Array) -> float:
 	return end
 
 
-static func condition_error(timeline: BTBodies.Condition, changes: Array, limbs: Dictionary) -> String:
+static func condition_error(timeline: BTHumanoids.Condition, changes: Array, limbs: Dictionary) -> String:
 	if not timeline.error.is_empty():
 		return timeline.error
 	var times := [0.]
@@ -53,7 +53,7 @@ static func condition_error(timeline: BTBodies.Condition, changes: Array, limbs:
 		times.append(change.time)
 		times.append(change.time + change.get("duration", 0.))
 	for seconds in times:
-		var error: String = BTBodies.Condition.resolve(limbs, timeline.sample(seconds)).get("error", "")
+		var error: String = BTHumanoids.Condition.resolve(limbs, timeline.sample(seconds)).get("error", "")
 		if not error.is_empty():
 			return error
 	return ""
@@ -92,12 +92,12 @@ static func validate(app, data: Dictionary) -> String:
 			return "Invalid %s setting." % key
 	if not valid_identity(data, app.id_field.max_length):
 		return "Invalid world seed or person ID."
-	if data.get("form") not in app.FORMS or not BTBodies.Build.has(data.get("build")) or not BTBodies.Pelvis.has(data.get("pelvis")):
+	if data.get("form") not in app.FORMS or not BTHumanoids.Build.has(data.get("build")) or not BTHumanoids.Pelvis.has(data.get("pelvis")):
 		return "Unknown body form or build."
-	if not BTBodies.Profile.valid(data.traits) or not Heads.valid(data.head):
+	if not BTHumanoids.Profile.valid(data.traits) or not Heads.valid(data.head):
 		return "Invalid body or head controls."
 	var movement: Variant = data.get("movement", {})
-	if movement is not Dictionary or not BTBodies.Movement.valid(movement):
+	if movement is not Dictionary or not BTHumanoids.Movement.valid(movement):
 		return "Invalid movement personality."
 	var locks: Variant = data.get("identity_locks", {})
 	if locks is not Dictionary:
@@ -106,7 +106,7 @@ static func validate(app, data: Dictionary) -> String:
 		if domain not in ["body", "outfit", "movement"] or locks[domain] is not Dictionary or not valid_identity(locks[domain], app.id_field.max_length):
 			return "Invalid identity lock."
 	var comparison: Variant = data.get("movement_comparison", "")
-	if comparison is not String or (comparison != "" and (comparison not in BTBodies.Movement.PRESETS or data.form == "Compare")):
+	if comparison is not String or (comparison != "" and (comparison not in BTHumanoids.Movement.PRESETS or data.form == "Compare")):
 		return "Invalid movement comparison."
 	data.movement = movement
 	data.identity_locks = locks
@@ -116,7 +116,7 @@ static func validate(app, data: Dictionary) -> String:
 		if mode is not bool:
 			return "Invalid movement view."
 		data[key] = mode
-	if not BTBodies.Detail.has(data.get("detail")) or not number(data.get("yaw")) or not number(data.get("zoom"), .8, 2.35):
+	if not BTHumanoids.Detail.has(data.get("detail")) or not number(data.get("yaw")) or not number(data.get("zoom"), .8, 2.35):
 		return "Invalid view settings."
 	if not number(data.get("phase"), 0., 1.) or not integer(data, "cycles", 0, 9007199254740991):
 		return "Invalid playback position."
@@ -146,7 +146,7 @@ static func validate(app, data: Dictionary) -> String:
 	var state: Variant = data.get("condition", {"initial": {}, "changes": [], "seconds": 0.})
 	if state is not Dictionary or state.get("initial") is not Dictionary or state.get("changes") is not Array:
 		return "Invalid condition settings."
-	var timeline := BTBodies.Condition.new(state.initial, state.changes)
+	var timeline := BTHumanoids.Condition.new(state.initial, state.changes)
 	var error := condition_error(timeline, state.changes, limbs)
 	if not error.is_empty():
 		return error
@@ -162,15 +162,15 @@ static func validate(app, data: Dictionary) -> String:
 	if history.get("paired",false) and comparison:
 		return "Choose a single comparison."
 	data.history = history
-	var effective := BTBodies.Condition.resolve(limbs, timeline.sample(state.seconds))
+	var effective := BTHumanoids.Condition.resolve(limbs, timeline.sample(state.seconds))
 	if data.get("motion") != "Park" and (not app.ACTIONS.has(data.get("motion")) or not Structure.supports(effective.limbs, app.ACTIONS[data.motion])):
 		return "The selected action needs working limbs."
-	if data.get("recipe") not in BTBodies.Outfit.RECIPES:
+	if data.get("recipe") not in BTHumanoids.Outfit.RECIPES:
 		return "Unknown outfit."
-	var outfit := BTBodies.Outfit.recipe(data.recipe, seed_for_source(locks.get("outfit", data)))
+	var outfit := BTHumanoids.Outfit.recipe(data.recipe, seed_for_source(locks.get("outfit", data)))
 	# Apply dependencies in the order the wearer equipped them.
 	for key in data.layers:
-		outfit = BTBodies.Outfit.change(outfit, key, data.layers[key])
+		outfit = BTHumanoids.Outfit.change(outfit, key, data.layers[key])
 		if outfit.is_empty():
 			return "Incompatible outfit layers."
 	var wind: Variant = data.get("wind", app.outfits.wind.DEFAULT.duplicate())
@@ -205,8 +205,8 @@ static func restore(app, saved: Dictionary) -> String:
 	app.identity = data.person
 	app.id_field.text = data.person
 	app.form = app.FORMS.find(data.form)
-	app.build.select(BTBodies.Build[data.build] + 1)
-	app.pelvis.select(BTBodies.Pelvis[data.pelvis])
+	app.build.select(BTHumanoids.Build[data.build] + 1)
+	app.pelvis.select(BTHumanoids.Pelvis[data.pelvis])
 	app.overrides = data.traits
 	app.movement_edits = data.movement
 	app.identity_locks = data.identity_locks
@@ -217,14 +217,14 @@ static func restore(app, saved: Dictionary) -> String:
 	app.history = data.history
 	app.condition_initial = data.condition.initial
 	app.condition_changes = data.condition.changes
-	app.condition_timeline = BTBodies.Condition.new(data.condition.initial, data.condition.changes)
+	app.condition_timeline = BTHumanoids.Condition.new(data.condition.initial, data.condition.changes)
 	app.condition_seconds = data.condition.seconds
 	app.condition_sample = app.condition_timeline.sample(app.condition_seconds)
 	app.condition_running = false
 	app.condition_task = -1
 	app.structure.frame = data.machine
 	app.structure.edits = data.limbs
-	app.outfits.recipe.select(BTBodies.Outfit.RECIPES.find(data.recipe))
+	app.outfits.recipe.select(BTHumanoids.Outfit.RECIPES.find(data.recipe))
 	app.outfits.fitting.request = data.headwear
 	app.outfits.wind.restore(data.wind)
 	app.outfits.edits = data.layers
@@ -242,7 +242,7 @@ static func restore(app, saved: Dictionary) -> String:
 	app.play.text = "Play" if data.paused else "Pause"
 	app.slow = data.slow
 	app.speed.text = "0.25×" if data.slow else "1×"
-	app.detail.select(BTBodies.Detail[data.detail])
+	app.detail.select(BTHumanoids.Detail[data.detail])
 	app.yaw = data.yaw
 	app.zoom = data.zoom
 	app.orbited = data.orbited

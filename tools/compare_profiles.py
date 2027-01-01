@@ -1,4 +1,4 @@
-"""Compare two BTBodies surface surveys and write an offline review.
+"""Compare two BTHumanoids surface surveys and write an offline review.
 
 python3 tools/compare_profiles.py BEFORE.json AFTER.json OUTPUT_DIRECTORY
 """
@@ -140,7 +140,7 @@ def html_page(report):
          "After closest", "Distance", "Median nearest"], nearest_rows)
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BTBodies · Proportion measurements</title>
+<title>BTHumanoids · Proportion measurements</title>
 <style>
 :root{{color-scheme:dark}}body{{background:#101c29;color:#eaf0f3;font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:2rem;max-width:1320px}}
 h1,h2,h3,a{{color:#86e6d2}}p{{max-width:90ch}}article{{overflow-x:auto}}

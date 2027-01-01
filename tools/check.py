@@ -1,4 +1,4 @@
-"""Validate BTBodies and run the installable ZIP in an isolated exported game."""
+"""Validate BTHumanoids and run the installable ZIP in an isolated exported game."""
 
 import argparse
 import os
@@ -10,15 +10,20 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDON = Path("addons/btbodies")
+ADDON = Path("addons/bthumanoids")
 SEEDPATH = Path("addons/seedpath")
-NOTICES = ("README.md", "LICENSE")
+FACES = Path("addons/btfaces")
+NOTICES = {
+    ADDON: ("README.md", "LICENSE"),
+    FACES: ("README.md", "LICENSE", "ICT-LICENSE.txt", "ICT-CREDITS.txt"),
+    SEEDPATH: ("README.md", "LICENSE", "VERSION"),
+}
 RUNTIME = {".gd", ".uid", ".res", ".tres", ".gdshader", ".gdshaderinc"}
 FAILURES = re.compile(
     r"\bERROR:|\bassertion failed|\bleaked\b|resources? still in use|RID allocations? of type",
     re.IGNORECASE,
 )
-SIGNATURE = re.compile(r"^BTBodies pose ([0-9a-f]{64})$", re.MULTILINE)
+SIGNATURE = re.compile(r"^BTHumanoids pose ([0-9a-f]{64})$", re.MULTILINE)
 
 
 def godot(project, *arguments, marker=None):
@@ -47,14 +52,14 @@ def godot(project, *arguments, marker=None):
 
 def build_zip(project, work, tag):
     suffix = f"-{tag[1:]}" if tag else ""
-    archive = work / f"btbodies-godot{suffix}.zip"
-    addon = project / ADDON
+    archive = work / f"bthumanoids-godot{suffix}.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED) as package:
-        for name in NOTICES:
-            package.write(addon / name, ADDON / name)
-        for path in sorted(addon.rglob("*")):
-            if path.is_file() and path.suffix in RUNTIME:
-                package.write(path, path.relative_to(project))
+        for folder, notices in NOTICES.items():
+            for name in notices:
+                package.write(project / folder / name, folder / name)
+            for path in sorted((project / folder).rglob("*")):
+                if path.is_file() and path.suffix in RUNTIME:
+                    package.write(path, path.relative_to(project))
     return archive
 
 
@@ -64,7 +69,6 @@ def verify_install(archive, work):
         ROOT / "tools/consumer", game, ignore=shutil.ignore_patterns(".gdignore")
     )
     (game / "project.godot.in").rename(game / "project.godot")
-    shutil.copytree(ROOT / SEEDPATH, game / SEEDPATH)
     shutil.copytree(ROOT / "examples/heads", game / "examples/heads")
     with ZipFile(archive) as package:
         package.extractall(game)
@@ -101,7 +105,7 @@ def main():
         )
     if not (ROOT / "addons/btfaces/bt_faces.gd").is_file():
         raise SystemExit("Install BTFaces with python3 tools/setup.py before checking.")
-    with tempfile.TemporaryDirectory(prefix="btbodies-check-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="bthumanoids-check-") as temporary:
         work = Path(temporary)
         project = work / "project"
         shutil.copytree(
@@ -112,7 +116,7 @@ def main():
             ),
         )
         godot(project, "--import")
-        for name in ("identity", "check_profiles", "check_activity", "check_movement", "check_supports", "check_action_skin", "check", "forms_check", "check_extremities", "check_structure", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "check_human", "check_contacts", "check_reach", "check_accessories", "check_outfit", "check_patterns", "check_cloth_motion", "check_wind", "workshop", "check_presets", "check_condition", "check_condition_pose", "check_condition_workshop", "check_history"):
+        for name in ("check_humanoids", "identity", "check_profiles", "check_activity", "check_movement", "check_supports", "check_action_skin", "check", "forms_check", "check_extremities", "check_structure", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "check_human", "check_contacts", "check_reach", "check_accessories", "check_outfit", "check_patterns", "check_cloth_motion", "check_wind", "workshop", "check_presets", "check_condition", "check_condition_pose", "check_condition_workshop", "check_history"):
             godot(
                 project,
                 "--script",

@@ -1,5 +1,5 @@
 extends "../study.gd"
-const Shoulder := preload("res://addons/btbodies/human/shoulder.gd")
+const Shoulder := preload("res://addons/bthumanoids/human/shoulder.gd")
 const Guide := preload("guide.gd")
 var guides: Array[Guide] = []
 @onready var patch := create_patch()

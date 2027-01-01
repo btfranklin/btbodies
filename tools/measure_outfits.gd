@@ -1,6 +1,6 @@
 extends SceneTree
 ## Fixed-time clothing fit survey. Distances in metres internally, millimetres in JSON.
-const Wear := BTBodies.Body.Wardrobe
+const Wear := BTHumanoids.Body.Wardrobe
 const Last := Wear.Accessories.Last
 const Route := preload("res://examples/route.gd")
 const Limits := preload("res://tests/profile_limits.gd")
@@ -18,7 +18,7 @@ func inspect(wear: Wear, pose: Dictionary, plan, t: float, level: int, label: St
 	var belt := wear.mount("belt", pose)
 	var cloth := wear.tails
 	cloth.apply(pose, belt, level, true, false, wear.history(pose, plan, t, t))
-	head.transform = BTBodies.HeadAttachment.eyes(pose, 1.)
+	head.transform = BTHumanoids.HeadAttachment.eyes(pose, 1.)
 	wear.accessories.apply(pose, level, head, "boots", true, Color.BROWN, Color.TAN)
 	var pin := Vector3.ZERO
 	var depth := 0.
@@ -54,7 +54,7 @@ func inspect(wear: Wear, pose: Dictionary, plan, t: float, level: int, label: St
 	samples += 1
 
 
-func survey(rig: BTBodies.Motion):
+func survey(rig: BTHumanoids.Motion):
 	var wear := Wear.new(rig, {})
 	var head := Node3D.new()
 	var anchor := Marker3D.new()
@@ -80,12 +80,12 @@ func _initialize():
 		subject = "port/%02d" % (index % 25)
 		var seed := Seedpath.create(2857927792).child("person", subject)
 		if index < 25:
-			survey(BTBodies.Motion.new(seed, seed.child("body", "build").random().below(6)))
+			survey(BTHumanoids.Motion.new(seed, seed.child("body", "build").random().below(6)))
 		else:
 			var build := (index - 25) / 2
 			var high := index % 2 == 0
 			subject += " build %d %s" % [build, "high" if high else "low"]
-			var pelvis := BTBodies.Pelvis.FEMALE if high else BTBodies.Pelvis.MALE
-			survey(BTBodies.Motion.new(seed, build, pelvis, Limits.sample(1. if high else -1.)))
+			var pelvis := BTHumanoids.Pelvis.FEMALE if high else BTHumanoids.Pelvis.MALE
+			survey(BTHumanoids.Motion.new(seed, build, pelvis, Limits.sample(1. if high else -1.)))
 	print(JSON.stringify({"samples": samples, "worst": worst}))
 	quit()
