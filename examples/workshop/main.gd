@@ -4,6 +4,7 @@ const Character := preload("character.gd")
 const Presets := preload("presets.gd")
 const Heads := preload("heads.gd")
 const HeadEditor := preload("head_editor.gd")
+const Life := preload("life.gd")
 const ConditionEditor := preload("condition_editor.gd")
 const Outfits := preload("outfits.gd")
 const ProfileEditor := preload("profile_editor.gd")
@@ -57,6 +58,7 @@ var settings := Control.new()
 var editor := ProfileEditor.new()
 var head_editor := HeadEditor.new()
 var head_edits := {}
+var history := {}
 var condition_editor := ConditionEditor.new()
 var condition_timeline := BTBodies.Condition.new()
 var condition_initial := {}
@@ -387,6 +389,40 @@ func create_controls():
 	progress = label(ui, 924, 742, 100, 44, "", 17, BRIGHT, true)
 
 
+func open_history():
+	condition_running = false
+	var dialog := Life.Editor.new()
+	add_child(dialog)
+	dialog.open(history,history.get("age",condition_actor().rig.profile.values.age_years),apply_history,condition_sample.get("age_years"))
+
+
+func history_pair() -> bool:
+	return form == BTBodies.Form.HUMAN and history.get("paired",false)
+
+
+func apply_history(data: Dictionary) -> String:
+	var error := Life.Editor.validate(data)
+	if error:
+		return error
+	var age: Variant = condition_sample.get("age_years",data.get("age",overrides.get("age_years")))
+	error = outfits.fitting.conflict(faces,person_for("body"),head_edits,age,outfits.fitting.request,data,condition_sample)
+	if error:
+		return error
+	history = data.duplicate(true)
+	if history:
+		form = BTBodies.Form.HUMAN
+		movement_comparison = ""
+		outfits.compare.select(0)
+	rebuild()
+	condition_editor.status.text = ""
+	condition_editor.refresh_clock()
+	return ""
+
+
+func state_for(index: int, task: Dictionary) -> Dictionary:
+	return Life.resolve(person_for("body"),history,index,task).condition if history else task
+
+
 func open_condition():
 	close_editor()
 	settings.hide()
@@ -438,7 +474,7 @@ func apply_condition_sample(sample: Dictionary) -> String:
 	if sample == condition_sample:
 		return ""
 	for body: BTBodies.Body in bodies:
-		if not body.validate_condition(sample):
+		if not body.validate_condition(state_for(bodies.find(body),sample)):
 			return body.last_error
 	var requested := motion.selected if condition_task < 0 else condition_task
 	var shape_changed := BTBodies.Condition.shape(sample) != BTBodies.Condition.shape(condition_sample)
@@ -455,13 +491,13 @@ func apply_condition_sample(sample: Dictionary) -> String:
 		rebuild()
 	else:
 		for body: BTBodies.Body in bodies:
-			if not body.set_condition(sample):
+			if not body.set_condition(state_for(bodies.find(body),sample)):
 				condition_sample = previous
 				condition_task = previous_task
 				for actor: BTBodies.Body in bodies:
 					if actor == body:
 						break
-					actor.set_condition(previous)
+					actor.set_condition(state_for(bodies.find(actor),previous))
 				return body.last_error
 		update_motion_choices()
 		if motion.is_item_disabled(motion.selected) or (on_route() and not all_routes_active()):
@@ -552,6 +588,8 @@ func set_identity_lock(domain: String, locked: bool):
 
 func compare_movement(preset: String):
 	movement_comparison = preset
+	if preset and history:
+		history.paired = false
 	if not preset.is_empty() and form == COMPARE:
 		form = BTBodies.Form.HUMAN
 	rebuild()
@@ -598,8 +636,8 @@ func compare_outfits(other_build: int):
 		)
 		frames[1].add_child(other)
 		structure.fit(other)
-		if not condition_sample.is_empty():
-			other.set_condition(condition_sample)
+		if history or not condition_sample.is_empty():
+			other.set_condition(state_for(1,condition_sample))
 		bodies[1] = other
 		prepare_motion()
 	set_form(BTBodies.Form.HUMAN)
@@ -632,22 +670,23 @@ func apply_overrides(proposed: Dictionary):
 	rebuild()
 
 
-func age_controls(profile: BTBodies.Profile) -> BTFaces.Controls:
+func age_controls(profile: BTBodies.Profile, index := 0) -> BTFaces.Controls:
 	var age_edited := overrides.has("age_years") or condition_sample.has("age_years")
-	return Heads.controls(head_edits, profile.values.age_years if age_edited else null)
+	return Heads.controls(head_edits, profile.values.age_years if age_edited or history else null,
+		Life.sample(history,index,condition_sample))
 
 
 func fit_error(edits: Dictionary, traits: Dictionary, sample: Dictionary) -> String:
-	var age: Variant = sample.get("age_years", traits.get("age_years"))
-	return outfits.fitting.conflict(faces, person_for("body"), edits, age, outfits.fitting.request)
+	var age: Variant = sample.get("age_years", history.get("age",traits.get("age_years")))
+	return outfits.fitting.conflict(faces, person_for("body"), edits, age, outfits.fitting.request,history,sample)
 
 
 func can_change_person(world: int, id: String) -> bool:
 	var next := Seedpath.create(world).child("person", id)
 	var conflict := Heads.haircut_error(head_edits, faces.get_traits(next).hair_length)
 	if not conflict:
-		var age: Variant = condition_sample.get("age_years", overrides.get("age_years"))
-		conflict = outfits.fitting.conflict(faces, next, head_edits, age, outfits.fitting.request)
+		var age: Variant = condition_sample.get("age_years", history.get("age",overrides.get("age_years")))
+		conflict = outfits.fitting.conflict(faces, next, head_edits, age, outfits.fitting.request,history,condition_sample)
 	return accept_fit(conflict)
 
 
@@ -702,8 +741,8 @@ func rebuild():
 		)
 		frames[i].add_child(body)
 		structure.fit(body)
-		if not condition_sample.is_empty():
-			body.set_condition(condition_sample)
+		if history or not condition_sample.is_empty():
+			body.set_condition(state_for(i,condition_sample))
 		bodies.append(body)
 	var rig: BTBodies.Motion = bodies[0].rig
 	stats[0].text = "%d cm" % roundi(rig.height * 100.)
@@ -725,7 +764,7 @@ func set_form(index: int, update := true):
 	select(form_buttons, form)
 	detail.disabled = form != BTBodies.Form.HUMAN
 	for i in 2:
-		var shown := i == 0 or form == COMPARE or outfits.comparing() or not movement_comparison.is_empty()
+		var shown := i == 0 or form == COMPARE or history_pair() or outfits.comparing() or not movement_comparison.is_empty()
 		var variant: int = i + 1 if form == COMPARE else form
 		bodies[i].visible = shown
 		frames[i].visible = shown
@@ -734,10 +773,10 @@ func set_form(index: int, update := true):
 		names[i].text = FORMS[variant].to_upper()
 		if shown:
 			dress(bodies[i], VIEWS[variant])
-			if i == 1 and (outfits.comparing() or (variant == BTBodies.Form.HUMAN and not movement_comparison.is_empty())):
+			if i == 1 and (history_pair() or outfits.comparing() or (variant == BTBodies.Form.HUMAN and not movement_comparison.is_empty())):
 				outfits.fit_other(bodies[i])
 	if update:
-		if condition_sample.is_empty():
+		if not history and condition_sample.is_empty():
 			if structure.visible:
 				structure.refresh()
 			refresh()
@@ -757,7 +796,7 @@ func dress(body: BTBodies.Body, variant: BTBodies.Form):
 		if variant == BTBodies.Form.HUMAN:
 			var level := Heads.DETAILS.find(head_edits.get("face_detail", "Automatic"))
 			body.auto_head_detail = level == Heads.DETAILS.find("Automatic")
-			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile),
+			head = faces.generate_portrait(body.rig.identity, age_controls(body.rig.profile,bodies.find(body)),
 					1 if body.auto_head_detail else level)
 			body.skin_color = head.get("skin_color")
 			body.set_detail(detail.selected)
@@ -849,7 +888,7 @@ func prepare_motion():
 
 func duration() -> float:
 	var actor := condition_actor()
-	if not condition_sample.is_empty() or (actor.figure.form == BTBodies.Form.ROBOT and actor.machine.has("purpose")):
+	if history or not condition_sample.is_empty() or (actor.figure.form == BTBodies.Form.ROBOT and actor.machine.has("purpose")):
 		return actor.motion_duration()
 	if on_route():
 		return bodies[0].activity.duration
@@ -890,7 +929,7 @@ func pose(i: int):
 		if not movement_comparison.is_empty():
 			var progress := phase if shared_phase else phase * duration() / body.motion_duration()
 			body.seek_motion(clampf(progress, 0., 1.) if on_route() else fposmod(progress, 1.))
-		elif not condition_sample.is_empty() or (body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose")):
+		elif history or not condition_sample.is_empty() or (body.figure.form == BTBodies.Form.ROBOT and body.machine.has("purpose")):
 			body.seek_motion(phase)
 		elif on_route():
 			body.seek_time(phase * bodies[0].activity.duration)
@@ -909,6 +948,8 @@ func pose(i: int):
 		platform.draw_support(body.pose.pelvis, unit)
 	if body.figure.form == BTBodies.Form.HUMAN:
 		names[i].text = outfits.caption(body) + "   /   " + BTBodies.Detail.find_key(body.active_detail)
+	if history_pair():
+		names[i].text = "%s   /   Age %.2f" % [Life.Editor.SIDES[i].to_upper(),body.rig.profile.values.age_years]
 	if not movement_comparison.is_empty():
 		names[i].text = "CURRENT" if i == 0 else movement_comparison.to_upper()
 	var head := body.get_head()
@@ -1020,7 +1061,7 @@ func open_lab(tab: Tab):
 
 
 func example() -> String:
-	var paired := form == COMPARE or outfits.comparing() or not movement_comparison.is_empty()
+	var paired := form == COMPARE or history_pair() or outfits.comparing() or not movement_comparison.is_empty()
 	var source := source_for("body")
 	var outfit_source := source_for("outfit")
 	var code := (
@@ -1053,7 +1094,7 @@ func example() -> String:
 		var variant: BTBodies.Form = VIEWS[1 + i if form == COMPARE else form]
 		var key: String = BTBodies.Form.find_key(variant)
 		var variable := key.to_lower()
-		if i == 1 and (outfits.comparing() or not movement_comparison.is_empty()):
+		if i == 1 and (history_pair() or outfits.comparing() or not movement_comparison.is_empty()):
 			variable = "other"
 			build_name = BTBodies.Build.find_key(bodies[i].rig.type)
 		code += (
@@ -1061,11 +1102,13 @@ func example() -> String:
 			% [variable, key, build_name, profile, proportions, JSON.stringify(movement_for(i), "", true, true)]
 		)
 		code += structure.example(variable)
-		if has_condition:
+		if history:
+			code += Life.example(variable,history,i,has_condition)
+		elif has_condition:
 			code += "%s.set_condition(condition)\n" % variable
 		if variant in HEAD_TYPES:
 			var age_edited := overrides.has("age_years") or condition_sample.has("age_years")
-			code += Heads.example(variable, variant, head_edits, age_edited, not parked())
+			code += Heads.example(variable, variant, head_edits, age_edited or not history.is_empty(), not parked(), 1., not history.is_empty())
 		if variant == BTBodies.Form.HUMAN:
 			code += '%s.skin_color = %s.get_head().get("skin_color")\n' % [variable, variable]
 			code += "%s.set_detail(BTBodies.Detail.%s)\n" % [variable, BTBodies.Detail.find_key(detail.selected)]

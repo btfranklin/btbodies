@@ -1,5 +1,6 @@
 extends RefCounted
 ## Store the choices that built a character, including which values are still seeded.
+const Life := preload("life.gd")
 const Heads := preload("heads.gd")
 const Targets := preload("targets.gd")
 const Patterns := BTBodies.Body.Wardrobe.Patterns
@@ -25,6 +26,8 @@ static func capture(app) -> Dictionary:
 		"movement_comparison": app.movement_comparison, "shared_phase": app.shared_phase,
 		"silhouette": app.silhouette,
 	}
+	if app.history:
+		data.history = app.history
 	if not app.condition_initial.is_empty() or not app.condition_changes.is_empty():
 		data.condition = {
 			"initial": app.condition_initial, "changes": app.condition_changes,
@@ -152,6 +155,13 @@ static func validate(app, data: Dictionary) -> String:
 	if state.has("resume") and not app.ACTIONS.has(state.resume):
 		return "Unknown action to resume."
 	data.condition = state
+	var history: Variant = data.get("history",{})
+	error = Life.Editor.validate(history)
+	if error:
+		return error
+	if history.get("paired",false) and comparison:
+		return "Choose a single comparison."
+	data.history = history
 	var effective := BTBodies.Condition.resolve(limbs, timeline.sample(state.seconds))
 	if data.get("motion") != "Park" and (not app.ACTIONS.has(data.get("motion")) or not Structure.supports(effective.limbs, app.ACTIONS[data.motion])):
 		return "The selected action needs working limbs."
@@ -176,8 +186,8 @@ static func validate(app, data: Dictionary) -> String:
 	if data.headwear:
 		if data.layers.has("hat"):
 			return "Choose a head covering in one place."
-		var age: Variant = timeline.sample(state.seconds).get("age_years", data.traits.get("age_years"))
-		var reason: String = app.outfits.fitting.conflict(app.faces, person, data.head, age, data.headwear)
+		var age: Variant = timeline.sample(state.seconds).get("age_years", history.get("age", data.traits.get("age_years")))
+		var reason: String = app.outfits.fitting.conflict(app.faces, person, data.head, age, data.headwear, history, timeline.sample(state.seconds))
 		if reason:
 			return reason
 	if not data.tailoring.is_empty() and Patterns.change({}, data.tailoring).is_empty():
@@ -204,6 +214,7 @@ static func restore(app, saved: Dictionary) -> String:
 	app.shared_phase = data.shared_phase
 	app.silhouette = data.silhouette
 	app.head_edits = data.head
+	app.history = data.history
 	app.condition_initial = data.condition.initial
 	app.condition_changes = data.condition.changes
 	app.condition_timeline = BTBodies.Condition.new(data.condition.initial, data.condition.changes)

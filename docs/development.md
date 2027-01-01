@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/cbd350b694db54b2ab97e58ea3605ee6f36a9349.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/c415e93be073f6248d697dfbe7b08bb78ea4e3bf.zip).
 
 ```sh
 python3 tools/setup.py
@@ -161,10 +161,10 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[revision with hair aging](https://github.com/btfranklin/btfaces/commit/cbd350b694db54b2ab97e58ea3605ee6f36a9349)
+[revision with life history](https://github.com/btfranklin/btfaces/commit/c415e93be073f6248d697dfbe7b08bb78ea4e3bf)
 by hashing the extracted add-on files. It preserves installed copies.
 An existing BTFaces installation needs portraits from age 6,
-`pigment_age`, `sample_hair_motion()`, `fit_headwear()`, `hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
+`BTFaces.History`, `history_editor.gd`, `pigment_age`, `sample_hair_motion()`, `fit_headwear()`, `hair_cost()`, `BTFaces.Hairstyles`, `BTFaces.Articulated`, `skin_color` and `fit_neck`.
 Setup reports when the installed files
 differ from the workshop revision. To use the workshop revision, keep a
 backup of `addons/btfaces` outside the project and rerun
@@ -741,3 +741,24 @@ per-link span error, peak overlap of free controls with sampled balls,
 collar mismatch and CPU pose time in microseconds. Pose time excludes
 GPU work and includes the scene sampler. The [comparison builder](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#wind-comparisons)
 verifies clocks and identities and assembles the films.
+
+## Life history review
+
+Use [history_cast.gd](../tools/history_cast.gd) from this checkout to
+capture the previous and candidate pairs. Import each project first.
+Set `before` and `after` to the same absolute capture directories used
+for [BTFaces](https://github.com/btfranklin/btfaces/blob/main/docs/comparisons.md#life-history-comparisons).
+
+```sh
+godot --path "$old_bodies" --audio-driver Dummy --resolution 128x128 --disable-vsync --script "$PWD/tools/history_cast.gd" -- "$before/people" 0 1 --reference
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/history_cast.gd -- "$after/people" 0 1
+godot --audio-driver Dummy --resolution 128x128 --disable-vsync --script tools/history_cast.gd -- "$after/inputs" 0 1 --inputs
+```
+
+The last numbers specify shard index and count. Keep the same controls
+and camera across runs. Review the 25 clothed wearers, the two motion
+cycles for person 00, and their portraits with and without a desert
+wrap. The people CSV records speed, cycle duration, stride, skull
+position, limb lengths, base color, cut and weather. The contacts CSV
+records the collar and guide checks. Its time column holds normalized
+phase. Pose timings are unused. Compare matching ages and phases.

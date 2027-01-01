@@ -868,3 +868,34 @@ and new age. Reapply the chosen headwear to its measured fitting profile.
 The workshop can hold hair pigment and density at separate ages while
 keeping a shared anatomical age. These settings belong to its optional
 BTFaces portrait. The body add-on has no BTFaces runtime dependency.
+
+## Life history
+
+A game can supply a resolved sample without installing a face library.
+
+```gdscript
+var person := Seedpath.create(2857927792).child("person", "port/00")
+var body := BTBodies.new().generate(person, BTBodies.Form.HUMAN)
+var history := {"sun": .7, "hardship": .4, "nutrition": .9, "training": .35}
+var result := BTBodies.History.resolve(person, history, {"age_years": 55.})
+if result.error.is_empty() and body.set_condition(result.condition):
+    body.skin_color = BTBodies.History.skin_color(person, Color("916044"), history)
+    add_child(body)
+    body.walk()
+else:
+    body.free()
+```
+
+Use finite values from 0 to 1 for `sun`, `hardship`, `nutrition`, `health`
+and `recovery`. Nutrition and health default to 1, the others to zero.
+Signed `weight` and `training` range from −1 to 1 and default to zero.
+The host keeps cumulative exposures and supplies the age. The optional
+third argument takes explicit condition values, including zero. Check
+`result.error` before using `result.condition`. Inspect `result.limits`
+for a combined weight clamp and `body.condition_limits()` for task limits.
+
+Pass the original skin color on every evaluation. With a BTFaces
+portrait, use its final `skin_color` directly instead of applying the tint
+again. Use the same identity, age and sample on both sides. Pass each
+condition to the original body once and refit clothing and headwear
+when measurements change. Keep the original inputs for future samples.

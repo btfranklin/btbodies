@@ -84,12 +84,13 @@ static func anatomy(edits: Dictionary) -> Dictionary:
 	return result
 
 
-static func controls(edits: Dictionary, age: Variant) -> BTFaces.Controls:
+static func controls(edits: Dictionary, age: Variant, exposure := {}) -> BTFaces.Controls:
 	var traits := anatomy(edits)
-	if traits.is_empty() and age == null:
+	if traits.is_empty() and age == null and not exposure:
 		return null
 	var result := BTFaces.Controls.new()
 	result.age_years = age
+	result.history = exposure
 	for key in traits:
 		result.set(key, traits[key])
 	return result
@@ -135,7 +136,7 @@ static func direct(head: BTFaces.Articulated, variant: int, edits: Dictionary):
 			edits.get("focus", 0.), edits.get("signal", 0.))
 
 
-static func example(variable: String, variant: int, edits: Dictionary, age: bool, play: bool, size := 1.) -> String:
+static func example(variable: String, variant: int, edits: Dictionary, age: bool, play: bool, size := 1., history := false) -> String:
 	var code := ""
 	var head := variable + ".get_head()"
 	if variant == BTBodies.Form.HUMAN:
@@ -146,6 +147,8 @@ static func example(variable: String, variant: int, edits: Dictionary, age: bool
 			code += "var %s := BTFaces.Controls.new()\n" % controls_name
 			if age:
 				code += "%s.age_years = %s.rig.profile.values.age_years\n" % [controls_name, variable]
+			if history:
+				code += "%s.history = %s_history\n" % [controls_name,variable]
 			for key in traits:
 				code += "%s.%s = %s\n" % [controls_name, key, var_to_str(traits[key])]
 			args += ", " + controls_name

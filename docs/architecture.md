@@ -179,3 +179,16 @@ and loose ends. Goggles use the eye spacing and ear supports. The dust
 cover reserves depth from the nose, beard and jaw excursion. All pieces
 mount under the same rigid frame, including items drafted at other
 markers. A pose update moves this frame without another fitting pass.
+
+## Life history
+
+The [adapter](../addons/btbodies/history.gd) accepts one sample from
+the host and returns a condition dictionary, reasons for clamping and
+an error string. The [workshop bridge](../examples/workshop/life.gd)
+samples the optional BTFaces calendar for both panes. It applies a
+condition key for age, weight or training to both representations.
+Task fatigue and recovery use seconds. Facial recovery follows years.
+Shape changes regenerate the fit, while a change in effort can use the
+existing pose solver. Both views take color from their own attached
+portrait. Keep [preset settings](workshop.md#life-history) separate from
+derived state so a scrub in either direction has the same result.

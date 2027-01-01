@@ -10,6 +10,7 @@ and limits of the current implementation.
 
 | Task | Game code | Workshop | How it works |
 | --- | --- | --- | --- |
+| Compare life histories | [Optional samples](../addons/btbodies/README.md#life-history) | [Life history](workshop.md#life-history) | [Condition and recovery](../spec/BEHAVIOR.md#life-history) |
 | Save and edit a complete character | [Identity and motion](../spec/BEHAVIOR.md#identity-and-motion) | [Character presets](workshop.md#character-presets) and [head settings](workshop.md#head-settings) | [Preset storage](../spec/BEHAVIOR.md#workshop-presets) |
 | Generate a child or teenager | [Childhood and adolescence](../addons/btbodies/README.md#childhood-and-adolescence) | [Age and height](workshop.md#proportions) | [Growth](../spec/BEHAVIOR.md#physical-profiles) |
 | Age a character, recover or repair a limb | [Condition samples](../addons/btbodies/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
@@ -45,8 +46,8 @@ and limits of the current implementation.
 
 ## Plans and history
 
-- [Individual aging, hair and headwear](future.md#individual-aging-hair-and-headwear)
-  is a proposed joint plan with BTFaces for head fitting, garments, motion and condition.
+- **Completed** · [Individual aging, hair and headwear](https://github.com/btfranklin/btfaces/blob/main/docs/aging-hair-headwear.md)
+  records the nine joint stages with BTFaces. See [life history review](development.md#life-history-review).
 - [Future work](future.md) tracks outstanding proposals.
 
 - **Completed** · [Evolution design](BTBODIES_EVOLUTION.md) records the

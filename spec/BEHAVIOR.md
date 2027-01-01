@@ -912,3 +912,20 @@ regional fractions and pattern. Loading regenerates the current portrait
 and fits the saved outfit in order. Age changes leave the saved cut and
 time holds intact. The runtime body accepts fitted heads independently
 of the generator used to create them.
+
+## Life history
+
+[BTBodies.History](../addons/btbodies/README.md#life-history) maps a
+validated sample onto the existing [condition](#physical-condition).
+The seed controls pigment, mass and stamina sensitivity. The host
+chooses experiences. The body library has no timeline or face dependency
+for this operation. Omitted inputs produce the original condition.
+Training, weight and nutrition influence the profile. Low health,
+hardship and poor nutrition can increase exertion and fatigue or reduce
+endurance. Recovery enters the existing fatigue calculation once.
+
+Explicit task fields take priority. The adapter preserves movement
+preferences, identity, adult bone lengths and contact constraints.
+Existing weight, joint, load and action limits still apply. A caller
+must check the result of `body.set_condition()`. Repeated samples use
+the original rig and cannot accumulate changes by replay.

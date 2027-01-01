@@ -14,6 +14,9 @@ person, or let the seed choose them. Try [Personality](docs/workshop.md#movement
 to compare two ways of moving on the same body. Switch to silhouettes
 and watch the first step, arm swing and turn.
 
+Use [Life history](docs/workshop.md#life-history) to see how one person at
+a fixed age moves and looks after different experiences.
+
 The library also generates [human bodies](addons/btbodies/README.md#human-bodies)
 with three levels of detail. Prepare a person during loading, then use
 the same [activity plan](addons/btbodies/README.md#plan-an-activity) for all forms.

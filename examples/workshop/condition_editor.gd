@@ -2,6 +2,7 @@ extends Control
 ## Author changes at explicit times. The same clock drives scrubbing and replay.
 signal closed
 
+const Life := preload("life.gd")
 const SOCKETS := BTBodies.Structure.SOCKETS
 const BODY_FIELDS := ["age_years", "training", "weight", "fatigue", "effort", "endurance", "recovery"]
 const LIMB_FIELDS := ["joint", "injury", "wear", "kind", "state", "replacement", "coordination"]
@@ -64,7 +65,8 @@ func build(app):
 	app.panel(self, 0, 0, 1, 824, app.LINE)
 	app.label(self, 32, 20, 222, 40, "Physical condition", 23, app.BRIGHT)
 	app.button(self, 258, 20, 96, 40, "Done", func(): closed.emit())
-	menu(demo, 32, 72, 322, ["Load a demo"] + DEMOS.keys())
+	app.button(self, 218, 72, 136, 38, "Life history", app.open_history)
+	menu(demo, 32, 72, 178, ["Load a demo"] + DEMOS.keys())
 	demo.set_item_disabled(0, true)
 	demo.item_selected.connect(load_demo)
 	clock = app.label(self, 32, 116, 322, 27, "", 15, app.BRIGHT)
@@ -179,6 +181,22 @@ func refresh_clock():
 	]
 	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	summary.tooltip_text = summary.text
+	if workshop.history:
+		var notes := PackedStringArray()
+		for i in 2 if workshop.history_pair() else 1:
+			var result := Life.resolve(workshop.person_for("body"),workshop.history,i,workshop.condition_sample)
+			var subject: BTBodies.Body = workshop.bodies[i]
+			if subject.rig.profile.limited:
+				var fields := PackedStringArray()
+				for key in subject.rig.profile.limited:
+					fields.append(key.capitalize())
+				notes.append("%s limits · %s" % [Life.Editor.SIDES[i].capitalize(),", ".join(fields)])
+			for note in result.limits:
+				if note not in notes:
+					notes.append(note)
+		if not status.text or status.text == status.tooltip_text or status.text == "Multiple limits · hover for details.":
+			status.tooltip_text = "\n".join(notes)
+			status.text = status.tooltip_text if notes.size() < 2 else "Multiple limits · hover for details."
 
 
 func seek(seconds: float):

@@ -144,7 +144,7 @@ func select_tab(index: int):
 	tailoring.visible = index == 1
 	fitting.visible = index == 2
 	wind.visible = index == 3
-	compare.disabled = index >= 2
+	compare.disabled = index >= 2 or workshop.history_pair()
 	if wearer and visible:
 		if index >= 2 and comparing():
 			select_comparison(0)
@@ -172,6 +172,7 @@ func fit(body: BTBodies.Body):
 
 
 func open():
+	compare.disabled = workshop.history_pair()
 	task.select(workshop.motion.selected)
 	for i in task.item_count:
 		task.set_item_disabled(i, workshop.motion.is_item_disabled(i))
@@ -210,7 +211,9 @@ func select_recipe(index: int):
 	changes.clear()
 	motion.set_pressed_no_signal(true)
 	fit(wearer)
-	if comparing():
+	if workshop.history_pair():
+		fit_other(workshop.bodies[1])
+	elif comparing():
 		select_comparison(compare.selected)
 	refresh()
 	if fitting.visible:
@@ -224,7 +227,7 @@ func equip(key: String, value: Variant):
 		edits.erase(key)
 		if value != original[key]:
 			edits[key] = value
-		if comparing():
+		if comparing() or workshop.history_pair():
 			workshop.bodies[1].equip(key, value)
 	refresh()
 
@@ -235,7 +238,7 @@ func change(value: Variant, key: String):
 			changes.erase(key)
 		else:
 			changes[key] = value
-		if comparing():
+		if comparing() or workshop.history_pair():
 			if key == "fabric" and comparing_fabric():
 				select_comparison(compare.selected)
 			else:
@@ -245,14 +248,14 @@ func change(value: Variant, key: String):
 
 func toggle_motion():
 	wearer.coat_motion = motion.button_pressed
-	if comparing():
+	if comparing() or workshop.history_pair():
 		workshop.bodies[1].coat_motion = motion.button_pressed
 	refresh()
 
 
 func inspect():
 	wearer.cutaway = cutaway.button_pressed
-	if comparing():
+	if comparing() or workshop.history_pair():
 		workshop.bodies[1].cutaway = cutaway.button_pressed
 	refresh()
 

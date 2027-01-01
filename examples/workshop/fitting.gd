@@ -1,5 +1,6 @@
 extends Control
 ## Keep the requested pattern and its policy separate from inspection state.
+const Life := preload("life.gd")
 const Hats := BTBodies.Headwear
 const Heads := preload("heads.gd")
 var app
@@ -14,18 +15,22 @@ var message: Label
 var request := {}
 
 
-static func conflict(faces: BTFaces, seed: Seedpath.Seed, edits: Dictionary, age: Variant, values: Dictionary) -> String:
+static func conflict(faces: BTFaces, seed: Seedpath.Seed, edits: Dictionary, age: Variant, values: Dictionary, history := {}, task := {}) -> String:
 	if not values:
 		return ""
 	if values.size() != 3 or values.get("choice") is not String or values.get("alternatives") is not Array \
 			or values.get("restyle") is not bool or not Hats.valid(values.choice, values.alternatives):
 		return "Invalid headwear settings."
-	var head := faces.generate_portrait(seed, Heads.controls(edits, age), 2)
-	if not head:
-		return faces.last_error
-	var plan := Hats.plan(head, values.choice, values.restyle, values.alternatives)
-	head.free()
-	return plan.reason if plan.decision == "incompatible" else ""
+	for i in 2 if history.get("paired",false) else 1:
+		var controls := Heads.controls(edits, age, Life.sample(history,i,task))
+		var head := faces.generate_portrait(seed, controls, 2)
+		if not head:
+			return faces.last_error
+		var plan := Hats.plan(head, values.choice, values.restyle, values.alternatives)
+		head.free()
+		if plan.decision == "incompatible":
+			return plan.reason
+	return ""
 
 
 func build(workshop):
@@ -70,12 +75,22 @@ func try_choice(index: int):
 	var alternatives := []
 	if value != "none" and fallback.selected > 0 and fallback.selected != index:
 		alternatives.append(Hats.STYLES[fallback.selected])
+	var proposed := {"choice": value, "restyle": restyle.button_pressed, "alternatives": alternatives}
+	if app.history_pair():
+		var reason := conflict(app.faces,app.person_for("body"),app.head_edits,
+			app.bodies[0].rig.profile.values.age_years,proposed,app.history,app.condition_sample)
+		if reason:
+			refresh()
+			message.text = reason
+			return
 	var result: Dictionary = app.outfits.wearer.equip_headwear(value, restyle.button_pressed, alternatives)
 	if result.decision == "incompatible":
 		refresh()
 		message.text = "Incompatible · " + result.reason
 		return
-	request = {"choice": value, "restyle": restyle.button_pressed, "alternatives": alternatives}
+	request = proposed
+	if app.history_pair():
+		apply(app.bodies[1])
 	app.outfits.edits.erase("hat")
 	app.outfits.refresh()
 	refresh()

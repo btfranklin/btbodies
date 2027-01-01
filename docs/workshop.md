@@ -577,3 +577,31 @@ A zero is an explicit choice. A bare fallback keeps the selected cut in
 the preset. The application regenerates the head and refits equipment.
 Inspect the new fit under [Headwear](#headwear). When comparing two ages,
 keep the identity, outfit and controls fixed.
+
+## Life history
+
+Open **Condition → Life history**. Choose an example in each column or
+edit the dated JSON keys. Try **Outdoor work** and **Hardship and
+recovery** at age 55. Select **Compare both** and **Apply**. Walk or lift
+a case, then apply age 70. The two panes use the same person, base
+build, clothes, camera and motion phase. Compare the face, neck, waist,
+shoulders and carriage. The condition panel shows the primary speed and
+task limits. Hover over a limit for details.
+
+Use increasing ages from 6 to 85. Each field carries forward until
+changed. Values interpolate between keys and hold at the ends. A single
+key gives a constant sample. See the [input ranges](../addons/btbodies/README.md#life-history).
+Sun and hardship accumulate. Record any past protection in the supplied
+exposure. Wearing a wrap today leaves earlier exposure intact.
+
+The condition timeline can set age, weight and training explicitly on
+both sides. A keyed age temporarily takes priority over the dialog age.
+Task recovery controls exertion in seconds. The recovery field in a life
+history can also change complexion over years. To compare fabrics or
+builds, turn off **Compare both**. Comparing movement uses the primary
+history. **Clear history** keeps the separate condition timeline.
+
+**Save** and **Load** in this dialog use the workshop's own
+`user://life-history.json`. Select **Apply** after loading. A
+[character preset](#character-presets) stores both paths, the selected
+age and comparison option with identity, task time and clothing.
