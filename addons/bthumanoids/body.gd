@@ -491,9 +491,17 @@ func _apply_locks():
 			l.hand_basis = rotation * l.hand_basis
 
 
-func dress(recipe: String, clothing_identity: Seedpath.Seed = null) -> bool:
+func dress(recipe: String, clothing_identity: Seedpath.Seed = null,
+		slots := {}, edits := {}) -> bool:
 	var source := clothing_identity if clothing_identity else rig.identity
-	return _wear(Outfit.recipe(recipe, source), true, source)
+	var base := Outfit.recipe(recipe, source)
+	var items := Outfit.combine(base, slots)
+	if items.is_empty():
+		return false
+	# Keep the pattern chosen by the recipe, just as successive equip calls do.
+	var garment: String = "shirt" if base.outer == "none" else base.outer
+	var options := Wardrobe.Patterns.change(Wardrobe.Patterns.defaults(source, garment), edits)
+	return not options.is_empty() and _wear(items, options, source)
 
 
 func tailor(edits: Dictionary) -> bool:
@@ -520,7 +528,7 @@ func equip_headwear(choice: String, restyle := false, alternatives := []) -> Dic
 	if plan.get("decision") == "incompatible":
 		last_error = plan.reason
 		return plan
-	if not _wear(Outfit.change(outfit, "hat", choice != "none"), false, null, request, plan):
+	if not _wear(Outfit.change(outfit, "hat", choice != "none"), {}, null, request, plan):
 		return Headwear.refused("The outfit could not be fitted.")
 	return plan.duplicate(true)
 
@@ -542,10 +550,10 @@ func _apply_hat(head: Node3D, plan: Dictionary):
 		wardrobe.accessories.fit_layers(head, _arrangement)
 
 
-func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null, request := {}, plan := {}) -> bool:
+func _wear(items: Dictionary, options := {}, source: Seedpath.Seed = null, request := {}, plan := {}) -> bool:
 	if items.is_empty() or figure.form != Figure.Form.HUMAN:
 		return false
-	var changing: bool = reset or items.hat != outfit.hat or not request.is_empty()
+	var changing: bool = not options.is_empty() or items.hat != outfit.hat or not request.is_empty()
 	if items.hat and get_head():
 		last_error = Wardrobe.Accessories.hat_error(get_head())
 		if not last_error.is_empty():
@@ -557,14 +565,14 @@ func _wear(items: Dictionary, reset := false, source: Seedpath.Seed = null, requ
 				return false
 	if not wardrobe or (source and not wardrobe.identity.equals(source)):
 		var fitted := Wardrobe.new(rig, human.data.sections, source)
-		if not fitted.fit(items, {}, reset):
+		if not fitted.fit(items, options):
 			fitted.free()
 			return false
 		if wardrobe:
 			wardrobe.free()
 		wardrobe = fitted
 		figure.add_child(wardrobe)
-	elif not wardrobe.fit(items, {}, reset):
+	elif not wardrobe.fit(items, options):
 		return false
 	outfit = items
 	if changing:

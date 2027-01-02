@@ -18,7 +18,7 @@ var count := 0
 var guides := []
 
 
-func sew(fit: Dictionary, item: Dictionary, section: bool) -> ArrayMesh:
+func sew(fit: Dictionary, item: Dictionary, section: bool) -> void:
 	sliced = section
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match item.slot:
@@ -26,6 +26,9 @@ func sew(fit: Dictionary, item: Dictionary, section: bool) -> ArrayMesh:
 		"jaw": _cover(fit, item)
 		"crown": _crown(fit, item)
 	tool.generate_normals()
+
+
+func finish(item: Dictionary) -> ArrayMesh:
 	var cloth := StandardMaterial3D.new()
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cloth.roughness = .39 if item.material in ["steel","glass"] else .87

@@ -87,11 +87,81 @@ static func plan(head: Node3D, choice: String, restyle := false, alternatives :=
 
 
 ## Draw in the local frame of the head's hat marker, even for face pieces.
-static func build(parent: Node3D, profile: Dictionary, result: Dictionary, section := false):
+class Preparation:
+	var _worker := Thread.new()
+	var _target: WeakRef
+	var _profile: Dictionary
+	var _items: Array
+	var _cancelled := false
+
+	static func _sew(profile: Dictionary, items: Array) -> Array:
+		var shells := []
+		for item in items:
+			var shell := Millinery.new()
+			shell.sew(profile, item, false)
+			shells.append(shell)
+		return shells
+
+	func advance() -> bool:
+		if not _worker:
+			return true
+		if _worker.is_alive():
+			return false
+		var shells: Array = _worker.wait_to_finish()
+		_worker = null
+		var head := _target.get_ref() as Node3D
+		if not _cancelled and head:
+			head.set_meta(&"_bt_sewn", {"profile": _profile, "items": _items, "shells": shells})
+		return true
+
+	func request_cancel() -> void:
+		_cancelled = true
+
+	func cancel() -> void:
+		request_cancel()
+		if _worker:
+			_worker.wait_to_finish()
+			_worker = null
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and _worker and _worker.is_started():
+			_worker.wait_to_finish()
+
+
+## Sew the planned layers on a worker. One pending set per head, consumed
+## only when the measurements and every layer still match.
+static func prepare(head: Node3D, result: Dictionary) -> Preparation:
+	if not supports(head) or result.get("items", []).is_empty() or result.decision == "incompatible":
+		return null
+	var job := Preparation.new()
+	job._target = weakref(head)
+	job._profile = head.call("get_head_fit")
+	job._items = result.items.duplicate(true)
+	if job._worker.start(Preparation._sew.bind(job._profile, job._items), Thread.PRIORITY_LOW) != OK:
+		return null
+	return job
+
+
+static func mount(parent: Node3D, head: Node3D, result: Dictionary):
+	var profile: Dictionary = head.call("get_head_fit")
+	var shells := []
+	if head.has_meta(&"_bt_sewn"):
+		var ready: Dictionary = head.get_meta(&"_bt_sewn")
+		head.remove_meta(&"_bt_sewn")
+		if profile == ready.profile and result.items == ready.items:
+			shells = ready.shells
+	build(parent, profile, result, false, shells)
+
+
+static func build(parent: Node3D, profile: Dictionary, result: Dictionary, section := false, shells := []):
 	var origin: Transform3D = profile.anchors.HatAnchor
-	for item in result.items:
+	for i in result.items.size():
+		var item: Dictionary = result.items[i]
 		var layer := MeshInstance3D.new()
 		layer.name = item.id
-		layer.mesh = Millinery.new().sew(profile, item, section)
+		var shell: Millinery = shells[i] if shells else Millinery.new()
+		if not shells:
+			shell.sew(profile, item, section)
+		layer.mesh = shell.finish(item)
 		layer.transform = origin.affine_inverse() * item.frame
 		parent.add_child(layer)

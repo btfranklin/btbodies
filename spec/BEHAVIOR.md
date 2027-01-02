@@ -777,6 +777,11 @@ height. Paused camera and detail updates keep this pose and clock.
 
 ## Clothing and equipment
 
+A single `dress` call can apply a recipe, slot changes and tailoring.
+Validate dependencies on the final set of layers. Preserve the recipe's
+pattern defaults when replacing the outer garment. An invalid combination
+leaves both the current equipment and pattern unchanged.
+
 The [wardrobe](../addons/bthumanoids/wear/wardrobe.gd) belongs to a human
 instance. [Recipes](../addons/bthumanoids/wear/outfit.gd) validate changes
 before replacing the read-only outfit. The person's `clothing/outfit` and

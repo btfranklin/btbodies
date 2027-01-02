@@ -23,14 +23,22 @@ static func recipe(name: String, person: Seedpath.Seed) -> Dictionary:
 
 
 static func change(items: Dictionary, slot: String, value: Variant) -> Dictionary:
-	if not items.has(slot) or typeof(items[slot]) != typeof(value):
-		return {}
-	if slot == "footwear" and value not in ["bare", "shoes", "boots"]:
-		return {}
-	if slot == "outer" and value not in ["none", "jacket", "coat"]:
+	return combine(items, {slot: value})
+
+
+static func combine(items: Dictionary, slots: Dictionary) -> Dictionary:
+	if items.is_empty():
 		return {}
 	var result := items.duplicate()
-	result[slot] = value
+	for slot in slots:
+		var value: Variant = slots[slot]
+		if not items.has(slot) or typeof(items[slot]) != typeof(value):
+			return {}
+		if slot == "footwear" and value not in ["bare", "shoes", "boots"]:
+			return {}
+		if slot == "outer" and value not in ["none", "jacket", "coat"]:
+			return {}
+		result[slot] = value
 	if not result.shirt and (result.outer != "none" or result.strap or result.scarf):
 		return {}
 	if (result.holster and not result.belt) or (result.belt and not result.trousers):

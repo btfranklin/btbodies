@@ -134,4 +134,4 @@ func fit_layers(head: Node3D, result: Dictionary):
 		layer.free()
 	crown.mesh = null
 	if result:
-		Headwear.build(crown, head.call("get_head_fit"), result)
+		Headwear.mount(crown, head, result)

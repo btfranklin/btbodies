@@ -198,7 +198,19 @@ func check_hat(person: Seedpath.Seed):
 	assert(alternate.adjustment == "alternate" and alternate.choice == "cap")
 	var helmet := body.equip_headwear("helmet", true)
 	assert(helmet.adjustment == "lower_tie" and helmet.items[0].expansion == 0.)
+	var planned := BTHumanoids.Headwear.plan(portrait, "hat_over_scarf", true)
+	var shells := BTHumanoids.Headwear.prepare(portrait, planned)
+	assert(shells)
+	while not shells.advance():
+		OS.delay_msec(1)
 	var layered := body.equip_headwear("hat_over_scarf", true)
+	var reference := Node3D.new()
+	BTHumanoids.Headwear.build(reference, portrait.get_head_fit(), planned)
+	for i in 2:
+		var actual: ArrayMesh = crown.get_child(i).mesh
+		var direct: ArrayMesh = reference.get_child(i).mesh
+		assert(actual.surface_get_arrays(0) == direct.surface_get_arrays(0))
+	reference.free()
 	assert(layered.items.size() == 2 and crown.get_child_count() == 2)
 	assert(layered.items[1].minimum >= layered.items[1].clearance)
 	assert(body.equip_headwear("goggles_over_wrap", true).items[1].slot == "eyes")

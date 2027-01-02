@@ -745,6 +745,11 @@ Both methods return false and leave the outfit intact on invalid input
 or another form. Switching away from Human hides the outfit. Switching
 back restores it. A new body needs its own outfit.
 
+For a complete outfit, pass slot and tailoring dictionaries together.
+For example, `body.dress("fitted", seed, {"belt": true, "holster": true}, {"roll": .4})`
+fits the final combination once. The recipe supplies the starting cut.
+Slot order does not matter. Invalid layers or tailoring leave the wearer unchanged.
+
 - Use booleans for `shirt`, `trousers`, `gloves`, `hat`, `belt`,
   `holster`, `strap`, `scarf` and `pack`.
 - Choose `bare`, `shoes` or `boots` for `footwear` and `none`,
@@ -806,6 +811,15 @@ The body refits the field hat and disconnects the listener on detachment.
 A portrait that implements the fitting interface also arranges the hair.
 
 ### Fitted headwear
+
+To sew the layers during loading, pass a successful
+`BTHumanoids.Headwear.plan(head, choice, restyle)` to
+`BTHumanoids.Headwear.prepare(head, plan)`. Poll the returned job with
+`advance()` once per frame. On completion, call `equip_headwear` on the
+wearer or `Headwear.mount(parent, head, plan)` for a portrait. The head
+keeps one prepared set. Changed layers or measurements trigger a fresh fit.
+Use `request_cancel()` and keep polling, or `cancel()` to join on shutdown.
+Prepare covered hair separately with the BTFaces portrait before sewing.
 
 Attach a human portrait to a human body before selecting a pattern.
 
