@@ -65,6 +65,20 @@ func run():
 	assert(not body.apply_pose({}, 0.) and not body.apply_pose(sample, NAN))
 	await process_frame
 	assert(body.get_head().transform == head_at and body.elapsed == 4.2)
+	# An extreme host tilt pivots around the wrist and updates the
+	# resolved hand point, leaving the host's original pose intact.
+	var free: Dictionary = sample.sides[1]
+	var offset := rig.profile.wrist_offset() * (rig.height / 1740.)
+	var axis: Vector3 = free.wrist.direction_to(free.elbow)
+	var palm := BTHumanoids.Body.Hand.PALM.normalized()
+	free.hand_basis = Basis(Quaternion(palm, axis)) * Basis(Vector3.RIGHT, 1.2)
+	free.hand = free.wrist - free.hand_basis * offset
+	var requested: Vector3 = free.hand
+	assert(body.apply_pose(sample, 4.5))
+	var resolved: Dictionary = body.pose.sides[1]
+	assert(free.hand == requested and resolved.wrist == free.wrist)
+	assert(resolved.hand.distance_to(requested) > .01)
+	assert(resolved.hand.is_equal_approx(resolved.wrist - resolved.hand_basis * offset))
 	var stride := rig.walk(.31)
 	assert(body.apply_pose(stride, 5.))
 	assert(body.pose.sides[0].heel == stride.sides[0].heel)

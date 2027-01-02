@@ -32,6 +32,54 @@ func check_wrist(baked: Renderer.Bake, skin: Model, side: int, row: int):
 		previous = weight
 
 
+# A combined swing and roll must rotate skin around the shaft without
+# pulling any point on the forearm axis away from the actual bones.
+func check_roll(renderer: Renderer, rig: Model.Motion):
+	var rest := rig.stand()
+	var sample := rig.walk(.21)
+	sample.action = &"gesture"
+	for step in range(-4, 5):
+		for side in 2:
+			var limb: Dictionary = sample.sides[side]
+			var axis: Vector3 = limb.wrist.direction_to(limb.elbow)
+			var palm := Model.Hand.PALM * Vector3(2 * side - 1, 1., 1.)
+			var flat := Basis(Quaternion(palm.normalized(), axis))
+			var turn := Basis(axis, step * .41) * flat
+			limb.hand_basis = Basis(turn.z.slide(axis).normalized(), .64) * turn
+			limb.curl = .35
+			limb.support_y = 0.
+		renderer.apply(sample, 0., false, 1.)
+		var palette: PackedVector4Array = renderer.material.get_shader_parameter("frames")
+		for side in 2:
+			var before: Dictionary = rest.sides[side]
+			var after: Dictionary = sample.sides[side]
+			var roll := transform_at(palette, Renderer.ActionSkin.ROLL + side)
+			var hand := transform_at(palette, 10 + side * Binding.SIDE)
+			for t in [0., .5, 1.]:
+				var p: Vector3 = before.elbow.lerp(before.wrist, t) - rest.pelvis
+				var target: Vector3 = after.elbow.lerp(after.wrist, t)
+				assert((roll * p).distance_to(target) < .00001)
+			assert(absf(roll.basis.get_rotation_quaternion().angle_to(hand.basis.get_rotation_quaternion()) - .64) < .0001)
+
+
+func check_digit_links(palette: PackedVector4Array, skin: Model, side: int, closure: PackedFloat32Array):
+	var mirror := Vector3(side * 2. - 1., 1., 1.)
+	var hand := skin.hand
+	for digit in 5:
+		var curl := closure[(digit + 1) % 5]
+		var bind := Model.Hand.chain(digit, 0., 0., hand.length, hand.taper)
+		var pose := Model.Hand.chain(digit, curl, 0., hand.length, hand.taper)
+		for link in 3:
+			var bone := Renderer.ActionSkin.DIGITS + 15 * side + 3 * digit + link
+			var frame := transform_at(palette, bone)
+			var root := Vector3.BACK * bind[0].z * (hand.palm_span - 1.)
+			var source := (bind[link] + root - hand.wrist_origin) * mirror * skin.unit * .001
+			var target := (pose[link] + root - hand.wrist_origin) * mirror * skin.unit * .001
+			assert((frame * source).distance_to(target) < .00001)
+			var axis := frame.basis * ((bind[link + 1] - bind[link]) * mirror)
+			assert(axis.distance_to((pose[link + 1] - pose[link]) * mirror) < .0001)
+
+
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/03")
 	var rig := Model.Motion.new(person, 4)
@@ -76,16 +124,34 @@ func _initialize():
 	var row: int = material.get_shader_parameter("action_row") + baked.rows
 	for side in 2:
 		check_wrist(baked, skin, side, row)
+		check_digit_links(palette, skin, side, pose.sides[side].closure)
 		for digit in 5:
 			var tip := skin.digit_tips[side * 10 + 5 + digit]
 			var channel := baked.image.get_pixel(tip % baked.WIDTH, row + tip / baked.WIDTH).a
 			assert(int(channel) == 2 + (digit + 1) % 5)
+	# Change only the index finger while both wrists keep their turns.
+	pose.sides[1].closure[1] = .1
+	renderer.apply(pose, 0., false, 1.)
+	palette = material.get_shader_parameter("frames")
+	for side in 2:
+		check_digit_links(palette, skin, side, pose.sides[side].closure)
 	pose.action = &"seat"
 	pose.seat = Vector3(0., .428, -.33)
 	renderer.apply(pose, 0., false, 1.)
 	controls = material.get_shader_parameter("controls")
 	assert(is_equal_approx(controls[4].x, pose.seat.y))
 	assert(is_equal_approx(controls[4].y, pose.seat.z))
+	# A fist in free space and a supported grasp use the same curl.
+	# Only the latter cups the palm against a handle.
+	for limb in pose.sides:
+		limb.curl = 1.
+		limb.closure.fill(1.)
+	for amount in [0., .5, 1.]:
+		pose.sides[1].grip_weight = amount
+		renderer.apply(pose, 0., false, 1.)
+		controls = material.get_shader_parameter("controls")
+		assert(is_zero_approx(controls[0].y) and is_equal_approx(controls[2].y, amount))
+	check_roll(renderer, rig)
 	renderer.free()
 	print("Completed check_action_skin")
 	quit()

@@ -533,13 +533,14 @@ func upper_limb(
 		var i := 14 + clampi(j - 4, 0, 4) - clampi(j - 12, 0, 4)
 		var k := 9 + clampi(j, 0, 4) - clampi(j - 8, 0, 4)
 		thumb.append(layers[i][k])
-	var close: float = limb.get("curl", 1. if grip else .52)
+	var close: float = limb.get("curl", 1. if grip else .36)
 	var spread: float = limb.get("spread", 0.)
 	var key := int(grip) * 2 + int(correct)
-	var custom := limb.has("curl")
+	var custom := limb.has("curl") or limb.has("closure") or spread != 0.
 	var digits: PackedVector3Array
 	if custom or not fingers.has(key):
-		hand.pose(Hand.PALM.normalized(), close, correct, Vector3.ZERO, grip)
+		hand.pose(Hand.PALM.normalized(), close, correct, Vector3.ZERO, grip,
+			limb.get("closure", PackedFloat32Array()), spread)
 		digits = hand.points.slice(hand.palm.rings * hand.palm.sides)
 		if not custom:
 			fingers[key] = digits
@@ -553,8 +554,6 @@ func upper_limb(
 			var row := PackedVector3Array()
 			for j in range(0, hand.finger.sides, 2):
 				var p := digits[(digit * Hand.DIGIT_RINGS + i) * hand.finger.sides + j]
-				if digit < 4:
-					p.z += (1.5 - digit) * spread * smoothstep(0., 60., i) * 9.
 				row.append(anchor + mirror * (basis * p) * unit)
 			rows.append(row)
 		if digit < 4:
@@ -562,6 +561,16 @@ func upper_limb(
 		chains.append(rows)
 	var holes := Digits.sockets(self, last, roots, skin_color, flip)
 	holes.append(Digits.rotate(thumb, 11))
+	if not grip:
+		# Carry the thenar mound into the thumb. Distribute the long,
+		# oblique step out of the socket over the first joint.
+		for j in 16:
+			var rim := points[holes[4][j]]
+			var knuckle: Vector3 = chains[4][6][j]
+			for i in 6:
+				var t := (i + 1.) / 7.
+				var p: Vector3 = chains[4][i][j]
+				chains[4][i][j] = rim.lerp(knuckle, t).lerp(p, smoothstep(.05, 1., t))
 	for d in 5:
 		finish_digit(holes[d], chains[d], flip)
 	palms[int(not flip)] = Vector2i(hand_start, points.size())

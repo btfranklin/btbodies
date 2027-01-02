@@ -694,13 +694,39 @@ and 19 rows per strip. It belongs to one resolved rig.
 
 Activities use one additional neutral sample and two adjacent bone
 weights per vertex. The [action skin](../addons/bthumanoids/human/action_skin.gd)
-blends joint transforms as dual quaternions, applies wrist-relative finger
-shapes and uses an independent support height for each foot. It accounts
+blends joint transforms as dual quaternions and uses an independent
+support height for each foot. It accounts
 for the seated surface and expands the chest during breathing. Wrist flexion
 spans the last 29 mm of the forearm and the first 26 mm of the palm at
 reference stature. The base of the thumb follows the hand. This adds
 311,296 bytes per unique shape to the shared texture. The three detail
 levels use the same bindings.
+
+Each arm has a frame that follows the palm's roll while keeping the
+forearm axis fixed. Roll builds from 56 mm below the elbow to 87 mm
+above the wrist at reference stature. The wrist then takes the bend.
+For free [host poses](../addons/bthumanoids/README.md#pose-human-hands),
+flexion and extension share an elliptical limit with side bend. The
+semi-axes are 62 degrees of flexion or extension and 22 degrees toward
+the thumb or 34 toward the little finger. These are animation limits.
+A solved case, rail or rung takes priority.
+
+Each human hand adds three wrist-relative transforms per digit. The
+open mesh stores each vertex's digit and position along the chain.
+The knuckle controls spread, the little finger leads the curl and
+the terminal joint follows the middle joint. The thumb opposes the
+fingers along its own arc. The shader blends adjacent links around
+each joint and eases the thumb into its socket.
+
+On a free hand, wrist to knuckle distances follow an arc of 85, 90,
+84 and 74 mm from index to little finger at reference stature. Curling a
+finger keeps its root on that arc. The reference middle knuckle lies
+about halfway from wrist to fingertip. During a supported grasp the
+whole palm cups against the handle. The target weight scales this
+correction from 0.45 to full closure. These transforms use
+the existing neutral and lift samples at every detail level. Each
+renderer reuses a hand’s local transforms while its spread and five
+digit controls stay the same, even as the wrist moves.
 
 For the two cycles the motion solver runs at the requested time. The
 vertex shader interpolates four local samples with cubic weights and transforms the result by the

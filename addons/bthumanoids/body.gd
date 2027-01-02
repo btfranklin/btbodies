@@ -18,6 +18,7 @@ var prop_transform := Transform3D.IDENTITY
 const Motion := preload("motion.gd")
 const Cache := preload("human/cache.gd")
 const Human := Cache.Renderer
+const Hand := Human.Binding.Model.Hand
 const Detail := Human.Detail
 const Condition := preload("condition.gd")
 const ConditionPose := preload("condition_pose.gd")
@@ -436,10 +437,15 @@ func apply_pose(sample: Dictionary, seconds: float) -> bool:
 	pose.action = sample.get("action", &"external")
 	pose.displacement = displacement
 	for limb: Dictionary in pose.sides:
-		limb.get_or_add("curl", .4)
+		limb.get_or_add("curl", 1. if Hand.has_grip(pose, limb) else .4)
 		limb.get_or_add("support_y", minf(limb.heel.y, minf(limb.ball.y, limb.toe.y)))
 		limb.get_or_add("planted", false)
 	_apply_locks()
+	if figure.form == Figure.Form.HUMAN:
+		for i in 2:
+			var limb: Dictionary = pose.sides[i]
+			if limb.has("hand_basis") and not Hand.has_grip(pose, limb):
+				Hand.fit_wrist(limb, i)
 	_refresh()
 	return true
 
@@ -452,6 +458,8 @@ static func _complete_pose(sample: Dictionary) -> bool:
 	for limb in sample.sides:
 		if limb is not Dictionary or not limb.has_all(["shoulder", "elbow", "wrist", "hand", "scapula",
 				"clavicle", "hip", "knee", "ankle", "heel", "ball", "toe"]):
+			return false
+		if not Hand.valid_controls(limb):
 			return false
 		if limb.get("planted", false) and limb.has("support_normal") and not limb.has("pivot"):
 			return false

@@ -2,7 +2,8 @@
 uniform sampler2D corrections : filter_nearest, repeat_disable;
 uniform ivec4 keys;
 uniform vec4 weights;
-uniform vec4 frames[57];
+// Action palette: body, wrists, forearm roll, then 3 links per digit.
+uniform vec4 frames[106];
 uniform int rows;
 uniform float cycle_breath;
 uniform int action_row = 0;
@@ -35,20 +36,6 @@ void pose_vertex(int a, int b, float t, inout vec3 point, inout vec3 normal) {
 	normal = normalize(rotate_by(q, normal));
 }
 
-// Use the relaxed walk hand and the fully closed lift hand as keys
-// between open fingers and a locked grasp. All three are wrist-relative.
-vec3 finger_field(ivec2 address, vec3 open, float t) {
-	vec3 loose = texelFetch(corrections, address, 0).xyz;
-	vec3 closed = texelFetch(corrections, address + ivec2(0, action_row - 2 * rows), 0).xyz;
-	vec3 tangent = 0.5 * (closed - open);
-	if (t < 0.52) {
-		float f = t / 0.52;
-		return mix(open, loose, smoothstep(0.0, 1.0, f)) - f * f * (1.0 - f) * tangent;
-	}
-	float f = (t - 0.52) / 0.48;
-	return mix(loose, closed, smoothstep(0.0, 1.0, f)) + f * (1.0 - f) * (1.0 - f) * tangent;
-}
-
 void action_vertex(ivec2 address, int bone, out vec3 point, out vec3 normal) {
 	vec4 p = texelFetch(corrections, address + ivec2(0, action_row), 0);
 	vec4 n = texelFetch(corrections, address + ivec2(0, action_row + rows), 0);
@@ -57,14 +44,24 @@ void action_vertex(ivec2 address, int bone, out vec3 point, out vec3 normal) {
 	int side = bone < 11 ? 0 : 1;
 	if (n.w >= 2.0) {
 		int digit = int(n.w) - 2;
-		float curl = controls[2 * side].y;
-		if (digit == 0) {
-			curl = controls[2 * side].z;
-		} else if (digit < 5) {
-			curl = controls[2 * side + 1][digit - 1];
+		if (digit < 5) {
+			int base = 23 + side * 15 + ((digit + 4) % 5) * 3;
+			int link = p.w < 30.0 ? 0 : 1;
+			float joint = 20.0 * float(link + 1);
+			float blend = smoothstep(joint - 9.0, joint + 9.0, p.w);
+			pose_vertex(base + link, base + link + 1, blend, point, normal);
+			if (digit == 0) {
+				float root = smoothstep(14.0, 26.0, p.w);
+				point = mix(p.xyz, point, root);
+				normal = mix(n.xyz, normal, root);
+			}
 		}
-		point = finger_field(address, point, curl);
-		normal = finger_field(address + ivec2(0, rows), normal, curl);
+		// A supported grip cups the whole palm against the handle.
+		// Curling individual fingers in free space keeps the palm open.
+		float contact = controls[2 * side].y;
+		ivec2 grip = address + ivec2(0, action_row - 2 * rows);
+		point = mix(point, texelFetch(corrections, grip, 0).xyz, contact);
+		normal = mix(normal, texelFetch(corrections, grip + ivec2(0, rows), 0).xyz, contact);
 		pose_vertex(19 + side, 19 + side, 0.0, point, normal);
 	} else {
 		if (bone <= 2) {

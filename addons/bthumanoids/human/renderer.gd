@@ -13,6 +13,7 @@ var material := ShaderMaterial.new()
 var neck := MeshInstance3D.new()
 var pigment := StandardMaterial3D.new()
 var data: Geometry
+var hands: Array[ActionSkin.HandPose] = [ActionSkin.HandPose.new(), ActionSkin.HandPose.new()]
 
 
 class Geometry extends RefCounted:
@@ -64,7 +65,7 @@ func apply(pose: Dictionary, phase: float, show_neck: bool, unit: float):
 	var joints := Binding.frames(pose)
 	if pose.has("action"):
 		material.set_shader_parameter("action_row", ActionSkin.ROW * data.rows)
-		data.action.apply(material, joints, pose)
+		data.action.apply(material, joints, pose, hands)
 	else:
 		material.set_shader_parameter("action_row", 0)
 		material.set_shader_parameter("cycle_breath", pose.get("breath", 0.))
@@ -77,6 +78,7 @@ func apply(pose: Dictionary, phase: float, show_neck: bool, unit: float):
 			frames.append(Vector4(axes.x.x, axes.x.y, axes.x.z, joint.origin.x))
 			frames.append(Vector4(axes.y.x, axes.y.y, axes.y.z, joint.origin.y))
 			frames.append(Vector4(axes.z.x, axes.z.y, axes.z.z, joint.origin.z))
+		frames.resize(ActionSkin.PALETTE_SIZE)
 		material.set_shader_parameter("frames", frames)
 	neck.visible = show_neck
 	if show_neck:

@@ -30,6 +30,59 @@ func verify_links():
 					assert(pose[1].x > Grip.RADIUS and pose[2].y < -Grip.RADIUS)
 
 
+func check_free_hand():
+	for digit in 5:
+		var closed := Grip.thumb(1.) if digit == 4 else Grip.finger(digit, 1.)
+		var open := Hand.chain(digit, 0.)
+		if digit < 4:
+			var palm := (Grip.WRIST - open[0]).dot(Hand.PALM.normalized())
+			var finger: float = (open[0] - open[3]).length() + Grip.PAD[digit]
+			var fraction := palm / (palm + finger)
+			assert(fraction > .47 and fraction < .53)
+		for step in 41:
+			var joints := Hand.chain(digit, step / 40., .8)
+			for link in 3:
+				var distance := joints[link].distance_to(joints[link + 1])
+				assert(absf(distance - closed[link].distance_to(closed[link + 1])) < .0001)
+			assert(joints[0].is_equal_approx(open[0]))
+	var middle := Hand.chain(1, 0.)[3]
+	for digit in [0, 2, 3]:
+		assert((Hand.chain(digit, 0.)[3] - middle).dot(Hand.PALM.normalized()) > 6.)
+	var previous := 0.
+	for digit in 4:
+		var relaxed := Hand.chain(digit, .4)
+		var bend := (relaxed[1] - relaxed[0]).angle_to(relaxed[2] - relaxed[1])
+		assert(bend > previous)
+		previous = bend
+	var loose := Hand.chain(0, .1)[3].distance_to(Hand.chain(3, .1)[3])
+	var fan := Hand.chain(0, .1, 1.)[3].distance_to(Hand.chain(3, .1, 1.)[3])
+	assert(fan > loose + 20.)
+
+
+func check_free_wrist():
+	for side in 2:
+		var up := Hand.PALM * Vector3(2 * side - 1, 1., 1.)
+		var palm := Hand.frame(up, Vector3.RIGHT)
+		for angle in [-1.32, -.1, .1, 1.32]:
+			var turn := Basis(Vector3.UP, 1.6) * Basis(Vector3.BACK, angle) * Basis(Vector3.RIGHT, angle * .55)
+			var basis := turn * palm.transposed()
+			var wrist := Vector3(.3, .9, .14)
+			var offset := Vector3(.03, .06, -.025)
+			var limb := {"hand_basis": basis, "hand": wrist - basis * offset,
+				"elbow": wrist + Vector3.UP * .26, "wrist": wrist}
+			Hand.fit_wrist(limb, side)
+			var actual: Basis = limb.hand_basis
+			assert(limb.wrist == wrist and limb.hand.is_equal_approx(wrist - actual * offset))
+			var axis := (actual * palm).transposed() * Vector3.UP
+			var flex := atan2(axis.x, axis.y)
+			var dev := asin(axis.z)
+			var radius := Vector2(flex / deg_to_rad(62.), dev / deg_to_rad(22. if dev > 0. else 34.)).length()
+			if absf(angle) < .2:
+				assert(actual.is_equal_approx(basis))
+			else:
+				assert(is_equal_approx(radius, 1.))
+
+
 func check_contact(hand: Hand, closed: bool):
 	var palm_size := hand.palm.sides * hand.palm.rings
 	var digit_size := hand.finger.sides * hand.finger.rings
@@ -69,6 +122,8 @@ func check_contact(hand: Hand, closed: bool):
 func _initialize():
 	var hand := Hand.new()
 	verify_links()
+	check_free_hand()
+	check_free_wrist()
 	var rest := wrist_area(hand, 0., false)
 	for angle in [-67., 67.]:
 		var raw := wrist_area(hand, angle, false) / rest

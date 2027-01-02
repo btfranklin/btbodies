@@ -685,6 +685,34 @@ contact events and samples facial expressions. An isolated pose has no
 motion history, so hair and fabric respond to pose, gravity and wind
 without estimating inertia from a walk cycle.
 
+### Pose human hands
+
+Set the hand controls on each side before calling `apply_pose`. The
+following pose opens the index finger while the other fingers curl.
+
+```gdscript
+var sample := body.rig.stand()
+var hand: Dictionary = sample.sides[1]
+hand.curl = .6
+hand.closure = PackedFloat32Array([.55, .04, .62, .7, .75])
+hand.spread = .22
+body.apply_pose(sample, seconds)
+```
+
+Use `curl` for the whole hand, from 0 for open to 1 for closed.
+The default is 0.4 for a free hand and 1 for a solved grip. An optional `closure` overrides the five digits in
+thumb, index, middle, ring and little finger order. Use `spread` from
+0 to 1 to fan the open fingers. It fades as the grip closes.
+
+Supply a rotation in `hand_basis` to orient the palm. Keep `hand`
+consistent with the rotated wrist offset. The body limits combined wrist
+bend and side tilt for free human hands and moves the hand about the wrist.
+Read the resulting frame from `body.pose.sides`. A case, rail or rung
+keeps its solved contact. Set `grip_weight` from 0 to 1 to blend in
+the handle fit during a reach. A free hand can close without cupping
+around a handle. The host still owns elbow placement, forearm
+roll and clearance from other hands and props.
+
 ## Clothing and equipment
 
 Dress a human at any time. The node keeps its rig, head, motion and clock.

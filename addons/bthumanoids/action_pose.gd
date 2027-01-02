@@ -359,6 +359,7 @@ func _arm(pose: Dictionary, limb: Dictionary, side: float, swing: float, run: fl
 	limb.elbow = elbow
 	limb.hand_basis = palm
 	limb.hand = wrist - palm * offset
+	limb.grip_weight = amount
 	limb.curl = curl
 	limb.closure = PackedFloat32Array([smoothstep(.18, 1., curl), smoothstep(.105, 1., curl),
 		smoothstep(.07, .98, curl), smoothstep(.035, .945, curl), smoothstep(0., .91, curl)])

@@ -3,6 +3,9 @@ extends RefCounted
 const Grip := preload("res://addons/bthumanoids/grip.gd")
 const Surface := preload("surface.gd")
 const PALM := Vector3(.27, 1., -.48)
+# Distance from the wrist crease to the metacarpal heads is longer
+# than the projection of the knuckles against a cylindrical handle.
+const KNUCKLES := [85., 90., 84., 74.]
 const WRIST_RING := 60
 const STEPS := 20
 const CAP := 9
@@ -72,7 +75,91 @@ static func section(a: Basis, b: Basis, d: float, span: float, correct: bool) ->
 	return Transform3D(basis, -d * blend.y)
 
 
-func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, contact := true):
+static func has_grip(pose: Dictionary, limb: Dictionary) -> bool:
+	return pose.has("box") or limb.get("rail", false) or limb.get("rung", -1) >= 0
+
+
+static func valid_controls(limb: Dictionary) -> bool:
+	for key in ["curl", "spread", "grip_weight"]:
+		if limb.has(key) and (typeof(limb[key]) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(limb[key])):
+			return false
+	if limb.has("closure"):
+		if limb.closure is not PackedFloat32Array or limb.closure.size() != 5:
+			return false
+		for value in limb.closure:
+			if not is_finite(value):
+				return false
+	if limb.has("hand_basis"):
+		if limb.hand_basis is not Basis or not limb.hand_basis.is_finite():
+			return false
+		var basis: Basis = limb.hand_basis
+		if basis.determinant() <= 0. or not basis.is_equal_approx(basis.orthonormalized()):
+			return false
+		if limb.elbow.is_equal_approx(limb.wrist):
+			return false
+	return true
+
+
+# Resolve a free wrist in palm coordinates. Flexion and side bend share
+# a range of motion. Preserve the requested twist and the wrist pivot.
+static func fit_wrist(limb: Dictionary, side: int):
+	var axis: Vector3 = limb.wrist.direction_to(limb.elbow)
+	var basis: Basis = limb.hand_basis
+	var up := PALM
+	up.x *= side * 2 - 1
+	var palm := basis * frame(up, Vector3.RIGHT)
+	var local := palm.transposed() * axis
+	var flex := atan2(local.x, local.y)
+	var deviation := asin(clampf(local.z, -1., 1.))
+	var reach := Vector2(flex / deg_to_rad(62.), deviation / deg_to_rad(22. if deviation > 0. else 34.)).length()
+	if reach <= 1.:
+		return
+	var allowed := Vector3.UP.rotated(Vector3.RIGHT, deviation / reach).rotated(Vector3.BACK, -flex / reach)
+	var adjust := Basis(Quaternion(palm * allowed, axis))
+	limb.hand_basis = adjust * basis
+	limb.hand = limb.wrist + adjust * (limb.hand - limb.wrist)
+
+
+# The handle supplies joint lengths and the final contact tangents.
+# In a loose hand the little finger leads, the DIP follows the PIP,
+# and abduction comes from the knuckle, fading as the hand closes.
+static func chain(index: int, curl: float, spread := 0., length := 1., taper := 0.) -> PackedVector3Array:
+	var t := clampf(curl, 0., 1.)
+	var fan := clampf(spread, 0., 1.) * (1. - smoothstep(.18, .88, t))
+	if index == 4:
+		# Opposition sweeps the thumb across the palm before the tip folds.
+		var closed := Grip.thumb(1.)
+		var thumb := PackedVector3Array([closed[0] - PALM.normalized() * 6.])
+		var rest := [Vector3(-.33, -.34, .9), Vector3(-.44, -.63, .65), Vector3(-.35, -.84, .45)]
+		for i in 3:
+			var link := closed[i + 1] - closed[i]
+			var start: Vector3 = rest[i].normalized().rotated(Vector3.RIGHT, -.26 * fan)
+			var reach := smoothstep(.08 * i, 1., t)
+			thumb.append(thumb[i] + start.slerp(link.normalized(), reach) * link.length())
+		return thumb
+	var closed := Grip.finger(index, 1., length, taper)
+	# The outer knuckles sit closer to the wrist, especially the fifth.
+	var palm := frame(PALM, Vector3.RIGHT)
+	var root := Vector3(0., -KNUCKLES[index], Grip.DEPTH[index])
+	var result := PackedVector3Array([Grip.WRIST + palm * root])
+	var lead := (index - 1.5) * t * (1. - t)
+	var bend := t + .22 * lead
+	var angle := lerpf(.04, Vector3.DOWN.angle_to(closed[1] - closed[0]), t) + .22 * lead
+	var splay := (1.5 - index) * (.03 * (1. - t) + .14 * fan)
+	var align := Basis.IDENTITY.slerp(palm, .88 - .23 * smoothstep(.05, .95, t))
+	for i in 3:
+		var link := closed[i + 1] - closed[i]
+		if i > 0:
+			var target := (closed[i] - closed[i - 1]).angle_to(link)
+			var f := bend if i == 1 else bend * (.64 + .36 * bend)
+			angle += lerpf(.07 if i == 1 else .035, target, f)
+		var direction := Vector3.DOWN.rotated(Vector3.BACK, -angle).rotated(Vector3.RIGHT, -splay)
+		result.append(result[i] + align * direction * link.length())
+	return result
+
+
+func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, contact := true,
+		closure := PackedFloat32Array(), spread := 0.):
 	points.clear()
 	normals.clear()
 	uv.clear()
@@ -81,8 +168,13 @@ func pose(arm: Vector3, close: float, correct: bool, approach := Vector3.ZERO, c
 	points.append_array(wrist)
 	normals.append_array(palm.normals(wrist))
 	for i in 5:
-		var chain := Grip.thumb(close) if i == 4 else Grip.finger(i, close, length, taper)
-		digit(i, chain, approach, correct, contact)
+		var curl := closure[(i + 1) % 5] if closure.size() == 5 else close
+		var joints: PackedVector3Array
+		if contact:
+			joints = Grip.thumb(curl) if i == 4 else Grip.finger(i, curl, length, taper)
+		else:
+			joints = chain(i, curl, spread, length, taper)
+		digit(i, joints, approach, correct, contact)
 
 
 # Signed millimetres from the wrist. The palm has denser sections.
@@ -112,9 +204,14 @@ func palm_points(
 		# Flatten the palm into a fan across the four knuckles.
 		var fan := smoothstep(6., 67., d)
 		var center := wrist_origin + transform.origin + approach
-		center = center.lerp(Vector3(21., 76. - d, 0.) + approach, fan)
+		if contact:
+			center = center.lerp(Vector3(21., 76. - d, 0.) + approach, fan)
+		else:
+			# Follow the metacarpals through the heel instead of pushing
+			# the back of the hand outward to clear an imaginary bar.
+			center -= hand.y * (KNUCKLES[1] - 69.) * smoothstep(8., 56., d)
 		var basis := transform.basis
-		if fan > 0.:
+		if contact and fan > 0.:
 			basis = (
 				hand.slerp(Basis.IDENTITY, fan)
 				if d >= 45.
@@ -126,17 +223,26 @@ func palm_points(
 			)
 		var taper := sqrt(maxf(.0001, 1. - pow(maxf(0., (d - 58.) / 16.), 2.)))
 		# Carry the thickness of the wrist into the heel of the hand.
-		var depth := 20.5 + 14.5 * smoothstep(7., 175., -d)
+		var depth := 21. + 14. * smoothstep(7., 175., -d)
 		depth = (depth - 5. * fan - 3.5 * smoothstep(4., 44., d)) * taper
-		var width := (27.5 + 12.5 * smoothstep(12., 187., -d) + 15.5 * smoothstep(0., 44., d)) * taper
+		var width := (28. + 12. * smoothstep(12., 187., -d) + 15.5 * smoothstep(0., 44., d)) * taper
+		if not contact:
+			var heel := smoothstep(-14., 29., d) * taper
+			width += 1.6 * heel - 5.5 * smoothstep(20., 62., d)
+			depth += 1.55 * heel - 2. * smoothstep(42., 58., d)
 		for j in sides:
 			var angle := TAU * (float(j) / sides - .5)
 			var x := cos(angle)
 			var z := sin(angle)
 			var tendon := pow(maxf(x, 0.), 2.) * Surface.bell(d - 39., 34.)
 			var relief := tendon * (1.25 * cos(z * 12.8 - 2.2) + 1.1)
+			if not contact:
+				# Four shallow metacarpal heads break up the straight ridge
+				# where the palm meets the sockets. Stagger the outer pair.
+				var knuckle := Surface.bell(d - 52. - 6. * z * z, 11.)
+				relief += knuckle * maxf(0., x) * (-1.35 - 1.25 * cos(z * 13.))
 			relief += 4. * Surface.bell(d - 27., 20.) * maxf(0., -x) * maxf(0., z)
-			relief += 2.3 * Surface.bell(d + 7., 9.) * pow(maxf(0., -z), 8.)
+			relief += 1.9 * Surface.bell(d + 7., 14.) * pow(maxf(0., -z), 8.)
 			if correct:
 				relief += .55 * compression * Surface.bell(d, 26.)
 			var radial := Vector3(x * (depth + relief * taper), 0., z * width)
@@ -145,6 +251,8 @@ func palm_points(
 			radial.x *= flesh
 			radial.z *= flesh * lerpf(1., palm_span, smoothstep(-95., 0., d))
 			var p := center + basis * radial
+			if not contact:
+				p += hand.y * (16. if z < 0. else 8.) * z * z * fan
 			wrist.append(press(p) if contact and correct else p)
 			if step > 1:
 				continue
@@ -168,15 +276,18 @@ static func press(p: Vector3) -> Vector3:
 	return p
 
 
+static func link_frame(joints: PackedVector3Array, link: int, thumb: bool) -> Basis:
+	var up := (joints[link] - joints[link + 1]).normalized()
+	return frame(up, Vector3(-1., 0., .65) if thumb else up.cross(Vector3.BACK))
+
+
 func digit(index: int, chain: PackedVector3Array, approach: Vector3, correct: bool, contact: bool):
 	var thumb := index == 4
 	var radius: float = 10. if thumb else Grip.PAD[index]
 	var frames: Array[Basis] = []
 	var lengths := [0.]
 	for i in 3:
-		var up := (chain[i] - chain[i + 1]).normalized()
-		var back := Vector3(-1., 0., .65) if thumb else up.cross(Vector3.BACK)
-		frames.append(frame(up, back))
+		frames.append(link_frame(chain, i, thumb))
 		lengths.append(lengths.back() + chain[i].distance_to(chain[i + 1]))
 	var skin := PackedVector3Array()
 	for i in DIGIT_RINGS:
@@ -199,6 +310,8 @@ func digit(index: int, chain: PackedVector3Array, approach: Vector3, correct: bo
 		var crease := Surface.bell(d, 1.4) + .45 * Surface.bell(d - 2.65, 1.)
 		var pad := Surface.bell(d, 6.5)
 		var size := radius * (1.08 - .17 * smoothstep(5., lengths[3], along))
+		if not contact:
+			size *= 1.07 - .13 * smoothstep(lengths[1], lengths[3], along)
 		if thumb:
 			size += 6. * (1. - smoothstep(0., 34., along))
 		# Bury the first section in the palm and round the base of each knuckle.
@@ -224,7 +337,11 @@ func digit(index: int, chain: PackedVector3Array, approach: Vector3, correct: bo
 			depth += plate * .44
 			var radial := Vector3(depth * x, 0., (size + .6 * pad) * z) * cos(tip)
 			var p := center + roll.basis * radial
-			p.z = approach.z + palm_span * (p.z - approach.z)
+			if contact:
+				p.z = approach.z + palm_span * (p.z - approach.z)
+			else:
+				# Move the socket with the palm without stretching the links.
+				p.z += (palm_span - 1.) * chain[0].z
 			skin.append(press(p) if contact and correct else p)
 			var ao := 1. - .32 * pow(absf(z), 4.) - .11 * inside - .1 * pad * inside
 			colors.append(Color(ao, plate, crease * (.25 + .72 * inside)))
