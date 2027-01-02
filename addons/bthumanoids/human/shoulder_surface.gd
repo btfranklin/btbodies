@@ -2,6 +2,13 @@ extends RefCounted
 ## A changing cross section from the shared armhole to the sleeve.
 ## Positions are reference millimetres in right-side pose space.
 const ROWS := 12
+const CUFF_WIDTH := 44.
+const CUFF_DEPTH := 49.
+var relaxed: float
+var rim: Vector3
+var lead: Vector3
+var cap: Vector3
+var tangent: Vector3
 var aperture := PackedVector3Array()
 var start := Vector3.ZERO
 var end: Vector3
@@ -42,9 +49,19 @@ func _init(boundary: PackedVector3Array, socket: Vector3, chest: Basis, arm: Bas
 	cuff = Basis(upper, rotated, upper.cross(rotated))
 
 	end = socket + upper * 130.
+	# At rest, the acromion leads into the outer deltoid. Use the
+	# partially twisted cuff axis so elbow roll cannot drag the cap.
+	relaxed = smoothstep(.65, .97, upper.dot(-chest.y))
+	rim = boundary[0]
+	# From the trapezius the outline flattens briefly over the bony tip
+	# before turning down the outside of the upper arm.
+	lead = socket + chest.y * 45. + chest.x * 18. * girth
+	cap = socket + cuff.y * 41. * girth + upper * 14.
+	tangent = upper * 31. + cuff.y * 3. * girth
 	var span := start.distance_to(end)
 	sweep = smoothstep(0., .70, -upper.dot(chest.x))
-	first_handle = start + normal * span * lerpf(.59, .92, sweep)
+	var departure := normal - .31 * relaxed * chest.y
+	first_handle = start + departure * span * lerpf(.62 - .17 * relaxed, .94, sweep)
 	last_handle = end - upper * span / 3.
 	# Follow the same shortest rotation as the interpolated sections. Its
 	# turning direction stays in section space as the sleeve wraps the arm.
@@ -55,25 +72,37 @@ func _init(boundary: PackedVector3Array, socket: Vector3, chest: Basis, arm: Bas
 	curvature = normal.angle_to(upper) / span
 
 
+# Two cubics meet with the same tangent, and finish parallel to the arm.
+func outer_contour(f: float) -> Vector3:
+	if f <= .5:
+		return rim.bezier_interpolate(lead, cap - tangent, cap, 2. * f)
+	var edge := end + cuff.y * CUFF_WIDTH * girth
+	return cap.bezier_interpolate(cap + tangent, edge - cuff.x * 32., edge, 2. * f - 1.)
+
+
 func section(f: float) -> PackedVector3Array:
 	var center := start.bezier_interpolate(first_handle, last_handle, end, f)
 	var frame := opening.slerp(cuff, pow(f, lerpf(1., .71, sweep)))
 	var blend := smoothstep(0., 1., pow(f, .60))
 	var bulge := sin(PI * f)
 	var row := PackedVector3Array()
+	var shift := Vector3.ZERO
 	for j in aperture.size():
 		var a := TAU * j / aperture.size()
 		var u := cos(a)
 		var v := sin(a)
-		var profile := aperture[j].lerp(Vector3(0., u * 43. * girth, v * 49. * girth), blend)
+		var profile := aperture[j].lerp(Vector3(0., u * CUFF_WIDTH * girth, v * CUFF_DEPTH * girth), blend)
 		# The deltoid swells over the socket and narrows at the insertion.
 		# The medial fold remains shallower beneath the arm.
-		profile.y += u * bulge * (8. + 2. * u + 4. * muscle)
-		profile.z += v * bulge * (8. + 3. * muscle - 4. * exp(-((u + .66) / .23) ** 2))
+		profile.y += u * bulge * (3. + .50 * u + 2. * muscle)
+		profile.z += v * bulge * (5. + 2. * muscle - 4. * exp(-((u + .66) / .23) ** 2))
 		# A contour reaching the radius of curvature would fold inside out.
 		# Ease the inner tissue toward that limit between the two fixed rims.
 		var inside := maxf(0., profile.dot(inner_bend))
 		var compressed := inside / (1. + curvature * inside)
 		profile -= inner_bend * ((inside - compressed) * bulge)
-		row.append(center + frame * profile)
+		var point := center + frame * profile
+		if j == 0:
+			shift = (outer_contour(f) - point) * relaxed
+		row.append(point + shift * smoothstep(-.22, 1., u))
 	return row

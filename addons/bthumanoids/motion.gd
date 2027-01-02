@@ -63,22 +63,22 @@ func _init(person: Seedpath.Seed, index: int, pelvis := Pelvis.GENERATED, overri
 	var shape: Array = TYPES[index]
 	identity = person
 	seed = person.child("body")
-	profile = Profile.new(person, overrides)
+	# One frame choice coordinates the collar and the hip sockets.
+	var frame: float = [0., -1., 1.][pelvis]
+	profile = Profile.new(person, overrides, frame)
 	var v := profile.values
 	height = profile.stature(shape[1])
 	var youth := profile.youth
 	legs = height * lerpf(shape[2], .436, .82 * youth)
 	thigh = legs * (.505 + variation("femur") * .012)
 	shin = legs - thigh
-	var breadth := lerpf(.26, 1., profile.maturity)
-	span = height * lerpf(.192, shape[3], breadth) * (1. + .105 * breadth * v.shoulder_breadth)
+	span = height * profile.shoulder_fraction(shape[3])
 	# Let a larger upper arm pass the side of the chest on narrow builds.
 	# Bring the forearm back in to keep the hand near its usual track.
 	var half_span := span * 870. / height
 	arm_clearance = smoothstep(1.10, 1.30, profile.upper_arm) * smoothstep(190., 156., half_span)
 	# Overlapping proportions, with the same individual variation in each preset.
-	var bias: float = [0., -.005, .005][pelvis]
-	width = height * (.105 - .006 * youth + (bias + .008 * v.pelvis) * profile.maturity)
+	width = height * (.105 - .006 * youth + (.005 * frame + .008 * v.pelvis) * profile.maturity)
 	# Feet fall closer to the midline than the sockets. Let the femur
 	# take up most of a change in span while the stance foot stays planted.
 	track = height * (.067 + .010 * v.step_width + .008 * youth) + .25 * (width - height * .105)

@@ -148,12 +148,42 @@ func check_torso(person: Seedpath.Seed):
 	assert(spans[1].x > spans[0].x and spans[1].y > spans[0].y)
 
 
+# Measure the visible surface in a standing pose, independently of the
+# collar's tilt in world space. Check both sides on all six builds.
+func check_contours(model: Body):
+	var pose := model.rig.stand()
+	model.pose(pose, true)
+	var points := model.points
+	var starts := BTHumanoids.Body.Human.Binding.new(model).starts
+	for side in 2:
+		var arm := starts[8 + side * BTHumanoids.Body.Human.Binding.SIDE]
+		var cap := arm + (Body.Sleeve.ROWS / 2 - 1) * Body.N
+		var slope := (points[cap] - points[arm]) / model.unit
+		assert(slope.dot(pose.chest.y) < -30.)
+		assert(slope.dot(pose.chest.x) * (2 * side - 1) > 25.)
+		# Track the surface tangent through the join with the upper arm.
+		var cuff := arm + (Body.Sleeve.ROWS - 1) * Body.N
+		for k in range(cuff - Body.N, cuff + 3 * Body.N):
+			var entry := points[k] - points[k - Body.N]
+			var exit := points[k + Body.N] - points[k]
+			assert(entry.angle_to(exit) < deg_to_rad(16.))
+		# The lower calf tapers toward the ankle on both legs.
+		var knee := starts[4 + side * BTHumanoids.Body.Human.Binding.SIDE]
+		var diameter := INF
+		for row in range(16, model.leg.rings - model.leg.knee_ring, 4):
+			var k := knee + row * Body.N
+			var width := points[k].distance_to(points[k + Body.N / 2])
+			assert(width < diameter)
+			diameter = width
+
+
 func _initialize():
 	var person := Seedpath.create(2857927792).child("person", "port/00")
 	check_torso(person)
 	for build in Motion.TYPES.size():
 		var rig := Motion.new(person, build)
 		var model := Body.new(rig, Color("ce8862"))
+		check_contours(model)
 		for phase in [0., .25, .5, .75]:
 			check_pose(model, rig.walk(phase))
 			check_pose(model, rig.lift(phase))

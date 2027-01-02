@@ -35,6 +35,7 @@ var fingers: float
 var foot_length: float
 var foot_breadth: float
 var shoulder_drop: float
+var frame: float
 var hand_clearance: float
 var signature := PackedFloat64Array()
 var measurements := {}
@@ -49,7 +50,8 @@ static func valid(overrides: Dictionary) -> bool:
 	return true
 
 
-func _init(person: Seedpath.Seed, overrides: Dictionary):
+func _init(person: Seedpath.Seed, overrides: Dictionary, frame_bias := 0.):
+	frame = frame_bias
 	var body := person.child("body")
 	var seed := body.child("profile")
 	var gait := {"cadence": "tempo", "stride": "stride", "arm_swing": "arms", "pelvis": "pelvis"}
@@ -107,8 +109,29 @@ func _init(person: Seedpath.Seed, overrides: Dictionary):
 		calf = lerpf(calf, .91, .55 * youth)
 		neck = lerpf(neck, .94, .50 * youth)
 		foot_length *= 1. + .035 * youth
+	# The same build can carry different amounts of soft tissue. Keep
+	# the frame bias gradual and separate from the seeded artist controls.
+	var feminine := maxf(frame, 0.)
+	var masculine := maxf(-frame, 0.)
+	shoulder_drop = lerpf(shoulder_drop, 17. + .63 * shoulder_drop, maturity)
+	upper_arm *= 1. - .14 * feminine * maturity
+	forearm *= 1. - (.025 + .085 * feminine) * maturity
+	waist = lerpf(waist, .97 + .8 * (waist - 1.) - .078 * feminine, maturity)
+	hips += .035 * feminine * maturity
+	abdomen *= 1. - .34 * maturity
+	var volume := lerpf(chest, 16. + .55 * chest + 5. * fat, feminine)
+	volume = lerpf(volume, .32 * chest + 4. * muscle, masculine)
+	chest = maxf(0., lerpf(chest, volume, maturity))
 	# Reserve space on the outer thigh for the widest descending knuckles.
 	hand_clearance = .078 + maxf(0., .05 * (thigh - 1.) + .055 * hips + .012 * (palm - 1.))
+
+
+# The span ends at the sockets. The deltoids and clothing add their
+# own width. Preserve differences between builds without counting them twice.
+func shoulder_fraction(build: float) -> float:
+	var breadth := lerpf(.26, 1., maturity)
+	var ratio: float = lerpf(.192, build, breadth) * (1. + .105 * breadth * values.shoulder_breadth)
+	return lerpf(ratio, .198 - .010 * frame + .54 * (ratio - .217), maturity)
 
 
 func stature(adult: float) -> float:

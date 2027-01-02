@@ -23,7 +23,7 @@ static func profile(d: float, k: float, a: float) -> Vector3:
 	var back := maxf(-z, 0.)
 	var lateral := maxf(x, 0.)
 
-	var width := 46. + 30. * bell(d - 70., 218.) + 20. * bell(d + 68., 121.)
+	var width := 43. + 33. * bell(d - 70., 218.) + 20. * bell(d + 68., 121.)
 	var depth := 48. + 38. * bell(d - 61., 224.) + 24. * bell(d + 98., 149.)
 	var offset := -9. * bell(d, 113.) + 8. * bell(d - 208., 100.)
 	# Gluteal contour, greater trochanter and the long lateral band.
@@ -36,7 +36,7 @@ static func profile(d: float, k: float, a: float) -> Vector3:
 	relief += 10. * bell(k + 68., 54.) * front * bell(x + .64, .3)
 	relief += 8. * bell(k + 148., 85.) * front * bell(x - .79, .37)
 	relief -= 3.2 * bell(k + 78., 58.) * front * bell(x - .41, .19)
-	width += 4. * bell(k + 4., 27.) - 14. * smoothstep(141., 318., k)
+	width += 1.4 * bell(k + 4., 45.) - 14. * smoothstep(141., 318., k)
 	depth -= 6. * bell(k - 31., 49.) + 15. * smoothstep(144., 315., k)
 	# Patellar rim, shallow grooves on either side of the tendon and
 	# the head of the fibula just below the outside of the joint.
@@ -46,13 +46,13 @@ static func profile(d: float, k: float, a: float) -> Vector3:
 	relief += 3.5 * bell(k - 26., 15.) * lateral * bell(z + .28, .28)
 	relief -= 2.7 * bell(k - 11., 11.) * lateral * bell(z + .23, .43)
 	relief += 4. * bell(k - 34., 19.) * pow(front, 15.)
-	relief += 4. * bell(k - 9., 20.) * pow(absf(x), 9.)
+	relief += 1.8 * bell(k - 9., 25.) * pow(absf(x), 9.)
 	relief -= 4. * bell(k, 22.) * pow(back, 5.)
 	# Two heads of the calf and a shallow ridge over the tibia.
 	relief += 21. * bell(k - 116., 83.) * back * bell(x + .38, .58)
 	relief += 15. * bell(k - 97., 75.) * back * bell(x - .47, .52)
 	relief += 5. * bell(k - 139., 114.) * pow(front, 16.)
-	relief += 6. * bell(k - 121., 76.) * absf(x)
+	relief += 9. * bell(k - 121., 76.) * absf(x)
 	return Vector3((width + relief) * x, 0., offset + (depth + relief) * z)
 
 

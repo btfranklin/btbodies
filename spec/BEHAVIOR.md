@@ -115,6 +115,12 @@ attached portrait with the resolved age.
 
 Muscle and soft tissue influence the arms, neck, ribs, waist and legs
 in different amounts. The independent controls refine local girths.
+The adult frame sets the center of the shoulder span to 19.8% of height
+for generated bodies, 20.8% for the male preset and 18.8% for the female
+preset. Add 54% of the difference between the individually adjusted build
+ratio and 21.7%. These are joint centers. The deltoid and sleeve add their
+own width. All forms share the resulting rig. The human surface also
+uses the frame to distribute volume around the chest, waist, hips and arms.
 Shoulder breadth shifts both sockets. Slope rotates each collarbone
 about its sternum attachment. The jersey curves from the waist around the lower ribs. Chest fullness
 displaces the surface sideways and forward. It has a longer slope above
@@ -638,11 +644,21 @@ elbow-to-wrist axis. Normals span the joins.
 
 The collar and the top of the shirt follow the clavicles and shoulder
 blades. On the corrected side, the rounded armhole opens into a curved
-deltoid section. Its frame carries part of the upper arm twist. The
+deltoid section. When the arm hangs down, two cubic curves with a shared
+tangent trace the outside of the shoulder from the trapezius over the
+socket. As the arm rises, the moving section takes over. The upper arm
+continues the sleeve ellipse into the elbow bend plane. Its frame
+carries part of the upper arm twist. The
 remaining twist spreads down the arm before the elbow. The elbow and knee
 follow their respective bend planes. The shin carries the upper calf
 contour into the Achilles with a cubic curve per column. Its two tangents
 come from the muscle above and the ankle below.
+
+The back curves inward above the belt. Each upper leg blends from the
+waist and inseam to the moving thigh. A symmetric average along each
+limb softens changes in slope while preserving both end rings, so palm
+and ankle attachment points stay fixed. The runtime skin bakes these
+contours during preparation.
 
 The palm divides into four finger sockets. The thumb branches from a
 separate opening on the side of the palm. Five sockets span the forefoot.

@@ -59,7 +59,8 @@ separate head. Read `actor.rig.identity` for the original seed.
   it with `BALANCED`, `LONG_LEGS`, `LONG_TORSO`, `BROAD`, `COMPACT` or `TALL`.
 - The optional fourth argument defaults to `BTHumanoids.Pelvis.GENERATED`.
   Use `BTHumanoids.Pelvis.MALE` or `BTHumanoids.Pelvis.FEMALE` to bias hip joint
-  spacing toward narrower or wider proportions. The ranges overlap.
+  spacing toward narrower or wider proportions and coordinate the adult
+  shoulder span and soft tissue. The ranges overlap.
   Spacing affects foot placement and pelvic roll. The presets describe
   geometry only and do not assign gender. Read `body.rig.width` for the
   distance between the hip joints in metres.
@@ -476,8 +477,14 @@ and collar radii in metres under `measurements`. Cadence is in steps per
 minute. Generate another body to change a trait. Use `body.rig.stand()`
 for a static pose dictionary in a custom renderer.
 
-The pelvis selector shifts the center of the `pelvis` control. Torso
-shape, muscle, age and gait have their own settings. For an explicit age,
+The pelvis selector sets a starting frame. With the same build and
+controls, the female preset places the adult hip sockets farther apart and
+shoulders closer together than the male preset. It also favors a fuller
+chest and hips, a narrower waist and slimmer arms. The generated preset
+keeps a central shoulder span and lets the seed drive chest fullness.
+Use `shoulder_breadth`, `shoulder_slope` and the local girth controls to
+vary the shape within each preset. The selection leaves the face and
+movement preferences alone. For an explicit age,
 pass `age_years` in the overrides to `generate` or in the controls to
 `BTFaces.resolve`. Both paths use one age for the head and body.
 

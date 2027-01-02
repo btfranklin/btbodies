@@ -30,7 +30,7 @@ The two figures in **Compare** share identity, build, profile and phase. Enter a
 person ID and press Enter, or click **Next** to advance through port IDs.
 The six named builds fix proportions while allowing seeded variation.
 Use **From seed** to generate the build too. The **Pelvis** selector
-sets hip joint spacing independently of the build. Leave it at **From
+sets hip joint spacing and the adult frame independently of the build. Leave it at **From
 seed** for the natural range of the generator or choose **Male** or
 **Female** to shift that range. Read **Hip joint span** to see the
 distance between the sockets. Change forms at any time.
@@ -333,9 +333,9 @@ through 13 and diverge gradually through 18. Individual movement
 preferences still apply at every age.
 
 To compare walks, pause partway through a step and change **Pelvis**.
-Look at the distance between the knees and the angle of the hips. Then
-try changing just **Shoulder breadth** or **Thigh fullness**. Each
-setting is independent of the pelvis selection. The [profile guide](../addons/bthumanoids/README.md#physical-profiles)
+Look at the distance between the knees, the angle of the hips and the
+slope from the neck to the upper arms. Then try changing **Shoulder
+breadth** or **Thigh fullness** within that frame. The [profile guide](../addons/bthumanoids/README.md#physical-profiles)
 lists all controls and the units for the resolved measurements.
 
 ![Workshop editor for seeded traits](images/proportions.jpg)

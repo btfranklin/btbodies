@@ -68,7 +68,11 @@ func overrides():
 	assert(rig.profile.values.calf == -1. and rig.profile.values.age_years == 85.)
 	var other := Motion.new(person, 0, Pelvis.MALE, changes)
 	assert(rig.width > other.width and rig.track > other.track and rig.roll_amplitude > other.roll_amplitude)
-	assert(rig.span == other.span and rig.stride == other.stride and rig.period == other.period)
+	assert(rig.span < other.span and rig.profile.upper_arm < other.profile.upper_arm)
+	assert(rig.stride == other.stride and rig.period == other.period)
+	# An individually broad frame can be wider than the opposite preset.
+	var narrow := Motion.new(person, 0, Pelvis.MALE, changes.merged({"shoulder_breadth": -1.}, true))
+	assert(rig.span > narrow.span)
 	var slim := Motion.new(person, 0, Pelvis.FEMALE, {"shoulder_breadth": -1., "foot_length": -1.})
 	assert(rig.span > slim.span and rig.foot > slim.foot)
 	assert(rig.profile.measurements.shoulder_span == rig.span)

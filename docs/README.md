@@ -17,6 +17,7 @@ and limits of the current implementation.
 | Generate a child or teenager | [Childhood and adolescence](../addons/bthumanoids/README.md#childhood-and-adolescence) | [Age and height](workshop.md#proportions) | [Growth](../spec/BEHAVIOR.md#physical-profiles) |
 | Age a character, recover or repair a limb | [Condition samples](../addons/bthumanoids/README.md#physical-condition) | [Timeline](workshop.md#physical-condition) | [Condition and limits](../spec/BEHAVIOR.md#physical-condition) |
 | Direct timing and carriage | [Movement personalities](../addons/bthumanoids/README.md#movement-personalities) | [Personality](workshop.md#movement-personalities) | [Movement and contact rules](../spec/BEHAVIOR.md#movement-personalities) |
+| Shape shoulders, torso and limbs | [Physical profiles](../addons/bthumanoids/README.md#physical-profiles) | [Full body](workshop.md#full-body) | [Surface and joints](../spec/BEHAVIOR.md#full-body-surface) |
 | Change proportions and gait | [Profiles](../addons/bthumanoids/README.md#physical-profiles) | [Proportions](workshop.md#proportions) | [Pelvis and gait](../spec/BEHAVIOR.md#pelvic-proportions-and-gait) |
 | Walk, turn on a planted leg, climb or carry | [Activities](../addons/bthumanoids/README.md#plan-an-activity) | [Routes](workshop.md#routes) | [Contacts and interruption](../spec/BEHAVIOR.md#activities) |
 | Cross uneven ground or take a recovery step on deck | [Moving supports](../addons/bthumanoids/README.md#moving-supports) | [Gangway](workshop.md#gangway) | [Footprints and handoffs](../spec/BEHAVIOR.md#moving-supports) |

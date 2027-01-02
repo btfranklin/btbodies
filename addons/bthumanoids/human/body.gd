@@ -5,6 +5,7 @@ const HeadAttachment := preload("../head_attachment.gd")
 const Leg := preload("leg.gd")
 const Foot := preload("foot.gd")
 const Shoulder := preload("shoulder.gd")
+const Sleeve := preload("shoulder_surface.gd")
 const Elbow := preload("elbow.gd")
 const Hand := preload("hand.gd")
 const Grip := Hand.Grip
@@ -72,13 +73,13 @@ func shirt_front(p: Vector3, x: float, z: float, row: int) -> Vector3:
 	var fullness := smoothstep(0., 40., volume)
 	var apex := 14.55 + .95 * shape.age + .52 * fullness
 	var d := row - apex + .65 * (side - .5)
-	var vertical := Leg.bell(d, 4.15 if d < 0. else 2.55)
+	var vertical := Leg.bell(d, 4.65 if d < 0. else 3.52)
 	var angle := asin(clampf(side, 0., 1.))
 	var across := Leg.bell(angle - .60, .48)
 	var bridge := .36 * Leg.bell(angle, .285)
 	var panel := vertical * (across + bridge)
-	p.z += volume * panel * 1.44 * smoothstep(.22, .76, z)
-	p.x += signf(x) * volume * vertical * .60 * Leg.bell(angle - .83, .47) * smoothstep(.12, .72, z)
+	p.z += volume * panel * 1.29 * smoothstep(.22, .76, z)
+	p.x += signf(x) * volume * vertical * .35 * Leg.bell(angle - .83, .47) * smoothstep(.12, .72, z)
 	return p
 
 
@@ -127,7 +128,7 @@ func torso(body: Dictionary):
 				back_slope = maxf(back_slope, 51. - clearance)
 			var f := float(i - TOP) / 8.
 			center += chest.y * unit * (47. - 168. * f)
-			width = lerpf(breadth * .59, breadth * .87, smoothstep(-.22, .62, f))
+			width = lerpf(breadth * .67, breadth * .87, smoothstep(-.22, .62, f))
 			depth = lerpf(65., 115., smoothstep(-.1, .76, f))
 		else:
 			var f := float(i - BOTTOM) / 16.
@@ -150,15 +151,20 @@ func torso(body: Dictionary):
 			var p := Vector3(width * x, 0., depth * z)
 			if i >= TOP:
 				p.z += 10. * maxf(z, 0.) * sin(absf(x) * PI) * Leg.bell(i - 12., 3.)
-				p.z -= 7. * Leg.bell(x, .15) * maxf(0., -z)
+				# Two shoulder blades share a shallow groove along the spine.
+				# The back draws in above the belt and rolls out over the pelvis.
+				var lumbar := Leg.bell(i - 22., 4.5)
+				var groove := 4. * Leg.bell(x, .17) * Leg.bell(i - 14., 8.)
+				p.z += maxf(0., -z) * (groove + 9. * lumbar - 7. * smoothstep(24., 30., i))
+				p.y += 4. * x * x * Leg.bell(i - TOP, 4.)
 				p.y -= 9. * z * Leg.bell(i - TOP, 2.)
 				p.y -= (back_slope + 6.) * maxf(0., -z) * Leg.bell(i - TOP, 3.)
 			if i >= TOP and i <= 21:
 				# Raise the floor of the axilla, then hollow the ribs under
 				# the arm so the medial surface can pass clear of the chest.
 				var hollow := hollow_at_arm(i, x)
-				p.y += 43. * hollow
-				p.x -= signf(x) * 24. * hollow
+				p.y += 15. * hollow
+				p.x -= signf(x) * 15. * hollow
 			if i < TOP:
 				# The fitted neck meets the top ring. Drop the front of the
 				# fabric towards the sternal notch and round the rear band.
@@ -168,7 +174,8 @@ func torso(body: Dictionary):
 				var anterior := maxf(0., z)
 				var posterior := maxf(0., -z)
 				p.z += 6. * anterior * Leg.bell(i - 7.4 + lateral, 1.2) * sin(PI * lateral)
-				p.z -= 5. * posterior * Leg.bell(i - 10. - lateral, 2.1) * sin(PI * lateral)
+				p.z += 13. * posterior * Leg.bell(i - 12., 6.)
+				p.z -= 4. * posterior * Leg.bell(i - 11. - lateral, 3.5) * sin(PI * lateral)
 				p.z += 5. * anterior * Leg.bell(i - 13., 2.2) * sin(PI * lateral)
 				p.z += 3. * posterior * Leg.bell(x, .13) * Leg.bell(i - 15., 5.)
 			# Round the four corners of each armhole on the rib cage. Fade
@@ -187,21 +194,21 @@ func torso(body: Dictionary):
 				# The fitted shirt follows the ribs, soft abdomen and iliac crest.
 				# Keep the rib flare clear of the inside of the upper arm.
 				var rib := Leg.bell(i - 13., 4.9)
-				var middle := Leg.bell(i - 21., 4.7)
-				var seat := smoothstep(21., 31., i)
+				var middle := Leg.bell(i - 20.5, 5.4)
+				var seat := smoothstep(20., 31., i)
 				var room := 1. - .8 * hollow_at_arm(i, x)
 				p.x *= 1. + (shape.ribs.x - 1.) * rib * room + (shape.waist - 1.) * middle
 				# The waist ends above the hip joint. Let the outside continue
 				# widening across the join, reaching its crest on the upper leg.
-				p.x *= 1. + (.68 * shape.hips - .035) * seat
+				p.x *= 1. + (.71 * shape.hips + .011) * seat
 				p.z *= 1. + (shape.ribs.y - 1.) * rib + .74 * (shape.waist - 1.) * middle + shape.hips * seat
-				p.z += maxf(0., z) * shape.abdomen * Leg.bell(i - 22.8, 4.5)
+				p.z += maxf(0., z) * shape.abdomen * Leg.bell(i - 22.3, 6.4)
 				if i >= 9 and i < 25:
 					var fullness := smoothstep(0., 32., shape.chest)
-					var rise := Leg.bell(i - 15.45, 3.45)
+					var rise := Leg.bell(i - 14.5, 4.1)
 					# Widen the ribs above the waist. Reserve room on
 					# the sides for a thick arm on a narrow frame.
-					var curve: float = (6. + 16. * fullness - 6. * shape.values.waist) * rise
+					var curve: float = (5. + 8. * fullness - 3. * shape.values.waist) * rise
 					curve -= 7. * fullness * Leg.bell(i - 21., 2.8)
 					var lateral := smoothstep(.68, 1., absf(x))
 					curve -= 19. * rig.arm_clearance * lateral * rise
@@ -228,6 +235,16 @@ func torso(body: Dictionary):
 		if i > 0:
 			join(loops.back(), ids, false, i > TOP and i <= BOTTOM)
 		loops.append(ids)
+	# Round the collarbone into the chest without moving the neck rim
+	# or borrowing vertices across the openings for the arms.
+	var source := points.duplicate()
+	for i in range(TOP - 1, loops.size() - 1):
+		for j in CHEST:
+			var a := loops[i - 1][j]
+			var b := loops[i][j]
+			var c := loops[i + 1][j]
+			if a >= 0 and b >= 0 and c >= 0:
+				points[b] = source[b].lerp((source[a] + source[c]) * .5, .48)
 	# Each armhole has eight edges along each of its four sides.
 	armholes.clear()
 	for s in [-1, 1]:
@@ -238,6 +255,11 @@ func torso(body: Dictionary):
 				j if j <= 4 else 4 if j <= 12 else 16 - j if j <= 20 else -4 if j <= 28 else j - N
 			)
 			hole.append(loops[TOP + h][posmod((24 if s < 0 else 0) + s * offset, CHEST)])
+		# Follow the opening around each corner. At a deep reach the
+		# shoulder blade can pull an isolated corner inside the armhole.
+		for j in range(4, N, 8):
+			var middle := (points[hole[j - 1]] + points[hole[j + 1]]) * .5
+			points[hole[j]] = points[hole[j]].lerp(middle, .74)
 		armholes.append(hole)
 	var belt: PackedInt32Array = loops.back()
 	var seam := PackedInt32Array([belt[12]])
@@ -277,6 +299,7 @@ func lower_limb(
 	var lower := foot.pose(limb, correct)
 	var anchor := Vector3(limb.heel.x, 0., limb.heel.z) * 1000.
 	var turn := Vector3(-mirror.x, 1., 1.) * (unit * shape.foot_length)
+	var leg_start := points.size()
 	# Leg angles begin at the back. Foot angles begin on the medial side.
 	for i in range(leg.hip_ring, leg.rings):
 		var row := PackedVector3Array()
@@ -286,11 +309,18 @@ func lower_limb(
 			if i < leg.hip_ring + 16:
 				var edge := points[hips[0 if flip else 1][j]]
 				var medial := smoothstep(.2, 1., -cos(TAU * j / N))
-				var f := smoothstep(-70., 72., d)
+				var t := (i - leg.hip_ring + 1) / 17.
+				var f := smoothstep(0., 1., t) * (1. - medial)
 				var target: Vector3 = (
 					limb.hip * 1000. + mirror * thigh[(leg.hip_ring + 16) * N + (j + 8) % N]
 				)
-				p = edge.lerp(p, f).lerp(edge.lerp(target, (i - leg.hip_ring + 1) / 17.), medial)
+				# Follow the waist into the rounded seat. The inner seam
+				# stays straight so the legs can move independently.
+				var flow := edge.lerp(target, t)
+				var back := maxf(0., -sin(TAU * j / N))
+				var outside := maxf(0., cos(TAU * j / N))
+				flow += bones.waist * Vector3(7. * outside, 0., -20. * back) * mirror * unit * sin(PI * t)
+				p = flow.lerp(p, f)
 				p.x = (
 					body.pelvis.x * 1000.
 					+ mirror.x * maxf(3. * unit, mirror.x * (p.x - body.pelvis.x * 1000.))
@@ -315,6 +345,7 @@ func lower_limb(
 		var ids := ring(row, color, i)
 		join(last, ids, flip)
 		last = ids
+	fair_limb(leg_start)
 	var foot_start := points.size()
 	for i in range(8, foot.sole.rings - 6):
 		var row := PackedVector3Array()
@@ -404,7 +435,8 @@ func upper_limb(
 	var boundary := PackedVector3Array()
 	for id in armhole:
 		boundary.append(points[id] * mirror / unit)
-	var sleeve := preload("shoulder_surface.gd").new(boundary, origin * mirror / unit, chest, arm, shape.upper_arm, shape.muscle)
+	var sleeve := Sleeve.new(boundary, origin * mirror / unit, chest, arm, shape.upper_arm, shape.muscle)
+	var arm_start := points.size()
 	# Transport the shoulder contours from the rib cage to the moving arm.
 	for i in range(1, sleeve.ROWS + 1):
 		var f := float(i) / sleeve.ROWS
@@ -445,10 +477,20 @@ func upper_limb(
 			var v := atan2(normal.dot(axis), normal.dot(inside))
 			var p := Elbow.surface(x, v)
 			var girth := lerpf(shape.upper_arm, shape.forearm, smoothstep(-52., 65., x))
-			var tendon := Leg.bell(x, 40.)
+			var tendon := .52 * Leg.bell(x, 60.)
 			girth = lerpf(girth, 1., .65 * tendon)
 			p.y *= girth + .036 * shape.muscle * Leg.bell(x + 100., 56.) * maxf(cos(v), 0.)
 			p.z *= girth
+			# Start with the actual ellipse of the sleeve. The elbow crease
+			# can face a different direction, especially during a lift.
+			if x < -48.:
+				var weight := 1. - smoothstep(start, -48., x)
+				var width := Sleeve.CUFF_WIDTH * cos(a)
+				var depth := Sleeve.CUFF_DEPTH * sin(a)
+				var cuff := (turn.x * width + turn.z * depth).rotated(down, roll_offset)
+				cuff *= shape.upper_arm * lerpf(1., .76, smoothstep(start, 0., x))
+				p.y = lerpf(p.y, cuff.dot(inside), weight)
+				p.z = lerpf(p.z, cuff.dot(axis), weight)
 			var q := Vector3(c * x - k * p.y, k * x + c * p.y, p.z)
 			if correct:
 				q = Elbow.target(p, c, s, q)
@@ -456,6 +498,7 @@ func upper_limb(
 		var ids := ring(row, skin_color, i)
 		join(last, ids, flip)
 		last = ids
+	fair_limb(arm_start)
 	# A relaxed hand follows the forearm. The lift instead fixes the hand
 	# to the handle, letting the wrist accommodate the moving forearm.
 	var basis := Basis.IDENTITY if grip else Basis(Quaternion(Hand.PALM.normalized(), -lower))
@@ -522,3 +565,16 @@ func upper_limb(
 	for d in 5:
 		finish_digit(holes[d], chains[d], flip)
 	palms[int(not flip)] = Vector2i(hand_start, points.size())
+
+
+# A symmetric five-ring average follows the length of the limb. Keep
+# the end rings fixed at the joints. Never mix opposite sides of a limb.
+func fair_limb(start: int) -> void:
+	var samples := points.slice(start)
+	for i in range(N, samples.size() - N):
+		var near := samples[i - N] + samples[i + N]
+		if i < 2 * N or i >= samples.size() - 2 * N:
+			points[start + i] = .5 * samples[i] + .25 * near
+		else:
+			var far := samples[i - 2 * N] + samples[i + 2 * N]
+			points[start + i] = .32 * samples[i] + .24 * near + .10 * far
