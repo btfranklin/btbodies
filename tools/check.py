@@ -116,7 +116,7 @@ def main():
             ),
         )
         godot(project, "--import")
-        for name in ("check_humanoids", "identity", "check_profiles", "check_activity", "check_movement", "check_supports", "check_action_skin", "check", "forms_check", "check_extremities", "check_structure", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "check_human", "check_contacts", "check_reach", "check_accessories", "check_outfit", "check_patterns", "check_cloth_motion", "check_wind", "workshop", "check_presets", "check_condition", "check_condition_pose", "check_condition_workshop", "check_history"):
+        for name in ("check_humanoids", "identity", "check_profiles", "check_activity", "check_movement", "check_supports", "check_action_skin", "check", "forms_check", "check_extremities", "check_structure", "check_heads", "check_elbow", "check_shoulder", "check_leg", "check_hand", "check_foot", "check_body", "check_human", "check_streaming", "check_contacts", "check_reach", "check_accessories", "check_outfit", "check_patterns", "check_cloth_motion", "check_wind", "workshop", "check_presets", "check_condition", "check_condition_pose", "check_condition_workshop", "check_history"):
             godot(
                 project,
                 "--script",

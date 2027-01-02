@@ -622,6 +622,62 @@ func _ready():
   The stored mesh positions describe the first walk sample. The supplied
   shirt and shorts are part of the surface material.
 
+### Prepare a skin during play
+
+Use `motion_for_identity(identity, build, pelvis, overrides, movement)` to
+obtain the same rig, including life history, without creating a node or
+baking a human skin. A distant figure can use this rig to start walking
+while the detailed body is loading.
+
+`prepare_skin` takes those same five arguments. It accepts a human
+identity and returns a `BTHumanoids.SkinPreparation` or null with
+`last_error`. Each cold request starts one worker. Keep one job active
+at a time for a crowd. Start and advance jobs on the main thread. The
+last advance creates meshes and uploads the texture, so budget for the
+upload. A cache hit is ready immediately.
+
+```gdscript
+var skin := people.prepare_skin(identity)
+if not skin:
+    push_error(people.last_error)
+    return
+while not skin.advance():
+    await get_tree().process_frame
+```
+
+Prepare the portrait separately with `faces.prepare_resolved`. Once both
+jobs finish, call `from_identity` with the matching inputs before the
+entries can be evicted. On departure, use `skin.request_cancel()` to
+discard the result and keep polling `skin.advance()` until it returns true.
+This signals completion of cancellation, with no new geometry. Cancel
+any pending portrait separately. During teardown, `skin.cancel()` or
+dropping the last reference waits for the worker to stop at a sample
+boundary. Existing bodies keep their own geometry.
+
+### Display a host pose
+
+Begin with a fresh `body.rig.stand()` or `body.rig.walk(cycle)` sample.
+Adjust its joint positions and frames in rig metres, +Y up and +Z
+forward. The body turns that space to Godot's −Z forward. For example,
+a host can supply a specific gaze and hand closure during a walk.
+
+```gdscript
+var sample := body.rig.walk(cycle)
+sample.look = Basis(Vector3.UP, .24)
+sample.sides[0].curl = .8
+if not body.apply_pose(sample, seconds):
+    push_error(body.last_error)
+```
+
+Supply a complete, physically valid pose. Preserve the solved segment
+lengths, joint frames and shoulder girdles. A planted foot with
+`support_normal` needs a `pivot` on the support. The method copies the
+sample, pauses playback and updates skin, clothing, head attachment
+and joint locks at the supplied time. The host moves the root, owns
+contact events and samples facial expressions. An isolated pose has no
+motion history, so hair and fabric respond to pose, gravity and wind
+without estimating inertia from a walk cycle.
+
 ## Clothing and equipment
 
 Dress a human at any time. The node keeps its rig, head, motion and clock.

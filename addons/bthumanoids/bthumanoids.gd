@@ -6,6 +6,7 @@ const Condition := preload("condition.gd")
 const History := preload("history.gd")
 const Body := preload("body.gd")
 const HeadAttachment := Body.HeadAttachment
+const SkinPreparation := Body.Cache.Preparation
 const Headwear := preload("wear/headwear.gd")
 const Outfit := Body.Outfit
 const Structure := Body.Structure
@@ -75,14 +76,36 @@ func from_identity(identity: BTFaces.Identity, build := Build.GENERATED, pelvis 
 ## Preload the same human geometry and portrait that from_identity will use.
 func prepare_identity(identity: BTFaces.Identity, build := Build.GENERATED, pelvis := Pelvis.GENERATED,
 		overrides := {}, movement := {}, level := 1) -> bool:
-	var rig := _identity_motion(identity, build, pelvis, overrides, movement)
+	var rig := motion_for_identity(identity, build, pelvis, overrides, movement)
 	if not rig:
 		return false
 	if not faces.prewarm_resolved(portrait_cache, identity, level):
 		last_error = faces.last_error
 		return false
-	human_cache.acquire(Condition.refit(rig, _initial_condition(identity)))
+	human_cache.acquire(rig)
 	return true
+
+
+## Resolve the effective rig without preparing a skin or a head.
+func motion_for_identity(identity: BTFaces.Identity, build := Build.GENERATED, pelvis := Pelvis.GENERATED,
+		overrides := {}, movement := {}) -> Motion:
+	var rig := _identity_motion(identity, build, pelvis, overrides, movement)
+	return Condition.refit(rig, _initial_condition(identity)) if rig else null
+
+
+## Start a private CPU bake. Advance on the main thread to publish the geometry.
+func prepare_skin(identity: BTFaces.Identity, build := Build.GENERATED, pelvis := Pelvis.GENERATED,
+		overrides := {}, movement := {}) -> SkinPreparation:
+	if not identity or identity.type != BTFaces.HeadType.HUMAN:
+		last_error = "Resolve a human identity before preparing a skin."
+		return null
+	var rig := motion_for_identity(identity, build, pelvis, overrides, movement)
+	if not rig:
+		return null
+	var job := human_cache.prepare(rig)
+	if not job:
+		last_error = "Could not start the skin preparation worker."
+	return job
 
 
 func _identity_motion(identity: BTFaces.Identity, build: Build, pelvis: Pelvis,

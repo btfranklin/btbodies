@@ -10,14 +10,18 @@ var binding: Binding
 var image: Image
 var rows: int
 var arrays := []
-var indices: Array[PackedInt32Array] = []
+var surfaces: Array[Array] = []
 var sections := {}
 
 
-func _init(rig: Model.Motion):
+func _init(rig: Model.Motion, stop: Semaphore = null):
+	if stop and stop.try_wait():
+		return
 	var skin := Model.new(rig, Color(0., 0., 0., 0.))
 	var stream := PackedByteArray()
 	for index in Binding.WALK + Binding.LIFT:
+		if stop and stop.try_wait():
+			return
 		var pose := Binding.sample_pose(rig, index)
 		skin.pose(pose, true)
 		var joints := Binding.frames(pose)
@@ -25,10 +29,14 @@ func _init(rig: Model.Motion):
 		if not binding:
 			binding = Binding.new(skin)
 			rows = ceili(float(skin.points.size()) / WIDTH)
+			if stop and stop.try_wait():
+				return
 			prepare_mesh(skin, normals)
 		for field in [binding.localize(skin.points, joints, false), binding.localize(normals, joints, true)]:
 			field.resize(rows * WIDTH)
 			stream.append_array(field.to_byte_array())
+	if stop and stop.try_wait():
+		return
 	var cycles := Image.create_from_data(WIDTH, stream.size() / (12 * WIDTH), false, Image.FORMAT_RGBF, stream)
 	cycles.convert(Image.FORMAT_RGBAH)
 	var rest := action.bake(skin, binding, WIDTH, rows)
@@ -102,7 +110,8 @@ func prepare_mesh(skin: Model, normals: PackedVector3Array):
 	arrays[Mesh.ARRAY_TEX_UV] = fabric
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = coords
-	indices = [skin.indices, DETAIL.get_meta("medium"), DETAIL.get_meta("far")]
+	arrays[Mesh.ARRAY_INDEX] = skin.indices
+	surfaces = [arrays, simplified(DETAIL.get_meta("medium")), simplified(DETAIL.get_meta("far"))]
 
 
 static func ring_length(points: PackedVector3Array, start: int) -> float:
@@ -141,10 +150,8 @@ func simplified(order: PackedInt32Array) -> Array:
 
 func meshes() -> Array[ArrayMesh]:
 	var result: Array[ArrayMesh] = []
-	arrays[Mesh.ARRAY_INDEX] = indices[0]
-	for level in indices.size():
+	for surface in surfaces:
 		var mesh := ArrayMesh.new()
-		var surface := arrays if level == 0 else simplified(indices[level])
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
 		result.append(mesh)
 	return result

@@ -715,6 +715,24 @@ Each instance keeps its own material, skin tone, head and clock. A form
 change retains the prepared mesh on the node until it is freed. See the
 [measurement procedure](../docs/development.md#runtime-skinning).
 
+The [streaming check](../tests/check_streaming.gd) compares a standalone
+`motion_for_identity` rig to the fully dressed actor. Both include the
+same history and movement inputs. [Skin preparation](../addons/bthumanoids/README.md#prepare-a-skin-during-play)
+uses a private rig and a worker for CPU sampling and mesh array reduction.
+Only `advance()` can publish finished geometry to the generator's cache.
+`request_cancel()` suppresses publication immediately. Subsequent
+`advance()` calls return true once the worker has joined. Explicit
+`cancel()` and last-reference release wait for the worker. Repeated
+advances of a completed job return true without another upload. Cache
+eviction follows the same rules as synchronous preparation.
+
+A [host pose](../addons/bthumanoids/README.md#display-a-host-pose)
+uses the action skin and stores an independent copy of the sample.
+It interrupts playback without sending contacts. The elapsed time drives
+condition and weather. Unspecified hands use a relaxed curl of 0.4.
+An unmarked foot uses the lowest of its heel, ball and toe as the sole
+height. Paused camera and detail updates keep this pose and clock.
+
 ## Clothing and equipment
 
 The [wardrobe](../addons/bthumanoids/wear/wardrobe.gd) belongs to a human

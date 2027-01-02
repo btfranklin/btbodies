@@ -417,10 +417,54 @@ func park() -> void:
 	_refresh()
 
 
+## Pose a body from a host solver. Start from this rig's stand() or walk().
+## The caller owns placement and contact events. Keep the source sample reusable.
+func apply_pose(sample: Dictionary, seconds: float) -> bool:
+	if not is_finite(seconds) or not _complete_pose(sample):
+		last_error = "Supply a complete rig pose and a finite time."
+		return false
+	last_error = ""
+	activity = null
+	_payload = 0.
+	playing = false
+	lifting = false
+	elapsed = seconds
+	phase = fposmod(seconds / rig.period, 1.)
+	displacement = sample.get("displacement", Transform3D.IDENTITY)
+	prop_transform = sample.get("prop_transform", Transform3D.IDENTITY)
+	pose = sample.duplicate(true)
+	pose.action = sample.get("action", &"external")
+	pose.displacement = displacement
+	for limb: Dictionary in pose.sides:
+		limb.get_or_add("curl", .4)
+		limb.get_or_add("support_y", minf(limb.heel.y, minf(limb.ball.y, limb.toe.y)))
+		limb.get_or_add("planted", false)
+	_apply_locks()
+	_refresh()
+	return true
+
+
+static func _complete_pose(sample: Dictionary) -> bool:
+	if not sample.has_all(["pelvis", "back", "chest", "axis", "collar", "neck", "skull", "neck_scale", "span", "sides"]):
+		return false
+	if sample.sides is not Array or sample.sides.size() != 2 or sample.back is not Array or sample.back.size() < 3:
+		return false
+	for limb in sample.sides:
+		if limb is not Dictionary or not limb.has_all(["shoulder", "elbow", "wrist", "hand", "scapula",
+				"clavicle", "hip", "knee", "ankle", "heel", "ball", "toe"]):
+			return false
+		if limb.get("planted", false) and limb.has("support_normal") and not limb.has("pivot"):
+			return false
+	return true
+
+
+func _clock() -> float:
+	return elapsed if pose.has("action") else phase * (4. if lifting else rig.period)
+
+
 func _apply_locks():
 	if not _condition.is_empty():
-		var seconds := elapsed if activity else phase * (4. if lifting else rig.period)
-		ConditionPose.apply(pose, rig, _limits, phase, seconds)
+		ConditionPose.apply(pose, rig, _limits, phase, _clock())
 	if _powered():
 		_machine_plan.fit(pose, rig, limbs)
 	for i in 2:
@@ -828,12 +872,11 @@ func _refresh_figure():
 	var worn := wardrobe if torso else null
 	if not worn and not head:
 		return
-	var seconds := elapsed if activity else phase * (4. if lifting else rig.period)
-	var past := Air.history(rig, pose, activity, elapsed, phase)
-	if _air.settings.get("reset", false) or (not activity and pose.has("displacement")):
-		past = Callable()
+	var past := Callable()
+	if not _air.settings.get("reset", false) and (activity or not pose.has("displacement")):
+		past = Air.history(rig, pose, activity, elapsed, phase)
 	var needs_guides: bool = head and (head.has_method("sample_hair_motion") or (worn and outfit.hat))
-	_air.sample(pose, seconds, unit, worn, outfit, past, active_detail == Detail.FAR, needs_guides)
+	_air.sample(pose, _clock(), unit, worn, outfit, past, active_detail == Detail.FAR, needs_guides)
 	if worn:
 		worn.apply(pose, active_detail, human.material, coverage, head,
 			outfit, coat_motion, cutaway, past, _air.frame)
