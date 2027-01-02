@@ -12,10 +12,10 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 SEEDPATH_URL = "https://github.com/btfranklin/seedpath/releases/download/v0.1.0/seedpath-godot-0.1.0.zip"
 SEEDPATH_SHA256 = "c4bbf4190830b251b68d5f33cfd6ed3283bdebd2335cb81baeab63efa522785e"
-# Use the tested source snapshot until a release includes profile-aware hair loss.
-REVISION = "7cb6580f19e38a4c0239269f774175a1e9b4dc83"
+# Use the tested source snapshot until a release includes background portrait preparation.
+REVISION = "df549c6bf3ee10a48a1365b0fecfa6b7da4a2ac0"
 FACES_URL = f"https://codeload.github.com/btfranklin/btfaces/zip/{REVISION}"
-FACES_SHA256 = "a8f07ee8318b292f1fa4f75ca96dbde0eebe1a9939e5aadfba60cad2755af471"
+FACES_SHA256 = "c44cbdf2d456fa8cbea409605757c9b3b9ce6279cc49115c417cbe40d5d3df6d"
 
 
 def addon_digest(folder):

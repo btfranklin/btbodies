@@ -5,7 +5,7 @@
 Install Godot 4.8 or later, Python 3 and Perfect Doc. Run these from the
 root of the checkout. The first command preserves an existing installation.
 For offline setup pass `--archive` with the official Seedpath 0.1.0 Godot ZIP
-and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/7cb6580f19e38a4c0239269f774175a1e9b4dc83.zip).
+and `--faces-archive` with the [BTFaces source ZIP](https://github.com/btfranklin/btfaces/archive/df549c6bf3ee10a48a1365b0fecfa6b7da4a2ac0.zip).
 
 ```sh
 python3 tools/setup.py
@@ -165,7 +165,7 @@ python3 tools/check.py
 ## BTFaces and the workshop
 
 The setup script installs Seedpath and the BTFaces add-on. It checks the
-[tested BTFaces revision](https://github.com/btfranklin/btfaces/commit/7cb6580f19e38a4c0239269f774175a1e9b4dc83)
+[tested BTFaces revision](https://github.com/btfranklin/btfaces/commit/df549c6bf3ee10a48a1365b0fecfa6b7da4a2ac0)
 by hashing the extracted add-on files. It preserves installed copies.
 When a local installation differs, setup reports it. Run
 `python3 tools/check.py` to exercise the installed API in Godot. This
