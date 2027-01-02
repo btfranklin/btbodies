@@ -26,6 +26,7 @@ are rig dimensions, so a robot antenna can extend beyond the nominal height.
 world seed, person ID, form (including Compare), build, pelvis and explicit
 body, gait, movement and [head edits](../docs/workshop.md#head-settings). Age is
 shared. The head's four regional aging curves follow this age.
+Presets keep the human facial profile alongside the head edits.
 Presets store explicit onset, duration, strength and facial volume edits.
 Seven signed fullness fields and cheek descent use the corresponding
 eye, midface or lower face progress from BTFaces. The other

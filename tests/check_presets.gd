@@ -38,7 +38,7 @@ func run():
 	editor.slider.value = 31.
 	editor.apply.pressed.emit()
 	assert(app.head_edits == {"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "curly", "pigment_age": 31.})
-	app.apply_head({"width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "twin_braids",
+	app.apply_head({"facial_profile": .875, "width": .75, "eyes_onset": 42.5, "temple_volume": -.6, "forehead_lines": .87, "hair_style": "twin_braids",
 		"pigment_age":31., "density_age":67.5, "brow_gray":.0, "gray_pattern":"patches", "crown_loss":.4,
 		"hair_length": 1.15, "hair_part": -.52, "hair_drop": .79, "thinning": 0., "beard_style": "clean", "brows": false,
 		"skin_strength": 0., "lower_duration": 37.25, "skin_tone": .45, "expression": "concern", "smile": 0., "idle": false, "face_detail": "Medium"})
@@ -115,6 +115,7 @@ func run():
 	assert(is_equal_approx(app.head_edits.forehead_lines, .87))
 	assert(app.head_edits.eyes_onset == 42.5 and app.head_edits.lower_duration == 37.25)
 	assert(app.head_edits.skin_strength == 0.)
+	assert(app.head_edits.facial_profile == .875 and app.bodies[0].identity.traits.facial_profile == .875)
 	person = app.bodies[0]
 	portrait = person.get_head()
 	assert(portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == vertices)

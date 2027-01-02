@@ -131,6 +131,10 @@ field** returns to the generated or default value. **Reset all** clears head
 edits for every form. **Apply to head** commits the draft to the preview.
 **Close** discards it. Use **Presets** to keep the result after quitting.
 
+- In **Face**, move **Facial Profile** from −1 (masculine) through 0
+  (original) to +1 (feminine). The profile follows the shared age,
+  blending in between 13 and 18. It leaves the body build, pelvis and
+  haircut choices independent. Save the result with the other head edits.
 - In **Portrait detail**, check the level, scalp triangles and strands
   at the time you opened the editor. **Automatic** uses the projected
   head height. A forced level stays selected through motion, zoom and
